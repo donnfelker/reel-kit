@@ -3,7 +3,7 @@ with the word diff, tail and stream-length checks. Never overwrites: a second bu
 
 keep_config.json:
 {
-  "inputs": ["raw/IMG_3801.mov", "raw/IMG_3802.mov"],
+  "inputs": ["raw/clip-1.mov", "raw/clip-2.mov"],
   "mode": "silence",                 # "silence": shorten silences >= silence.min to silence.keep; "paragraph": keep segments whole
   "segments": [{"in": 0, "start": 6.55, "end": 19.45, "gain_db": 0, "note": "P1 take 3"}],
   "silence": {"min": 0.6, "db": -40, "keep": 0.6},   # a long pause is shortened to keep s, never removed

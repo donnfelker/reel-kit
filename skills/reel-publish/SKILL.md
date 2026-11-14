@@ -1,11 +1,13 @@
 ---
 name: reel-publish
-description: Finish a reel for posting - write the Instagram/Facebook caption and YouTube title and description in the creator's voice, lint them against the writing rules and length limits, post or schedule it after review the way the user publishes (directly, through Postiz/Blotato/another scheduler, or by hand; asked once and saved), then log the project and its decisions in DECISIONS.md in the videos folder. Use when a reel is rendered and the user wants copy, to post it, or a record of what was decided.
+description: Finish a reel for posting: write the Instagram/Facebook caption and YouTube title and description in the creator's voice, lint them against the writing rules and length limits, post or schedule it after review the way the user publishes (directly, through Postiz/Blotato/another scheduler, or by hand; asked once and saved), then log the project and its decisions in DECISIONS.md in the videos folder. Use when a reel is rendered and the user wants copy, to post it, or a record of what was decided. Not for a new reel: /reel-kit:talking-head runs this stage as part of the whole flow.
 ---
 
 # Reel publish and decision record
 
-`K=${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/bin/reelkit`. Copy rules live in talking-head Stage 13. This file is the order and the commands.
+> Part of the `/reel-kit:talking-head` flow, which runs this skill at the right stage. For a new reel, start with `/reel-kit:talking-head`; use this skill directly only to redo this one part. `$STATE` is the user's state folder (`$K state` prints it). When you start this stage and when you stop for the user, write `reel.json` → `status` (`stage`, `waiting_on`, `updated`) so `/reel-kit:talking-head` can resume.
+
+`K=${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/bin/reelkit`. Copy rules live in talking-head `references/stages.md`, Stage 13. This file is the order and the commands.
 
 ## 1. Copy
 
@@ -30,13 +32,13 @@ description: Finish a reel for posting - write the Instagram/Facebook caption an
    Fix every problem (dashes, banned words, length). No invented personal claims: say the creator did or built something only if they said so on camera or told you.
 5. Copy the caption to the clipboard (`pbcopy` on macOS, `wl-copy` or `xclip -selection clipboard` on Linux), show both files, and stop. Users sometimes edit them by hand, so re-read them before posting.
 
-## 2. Publish (only after the user reviewed the copy and named the platforms)
+## 2. Publish (only after the user confirms platforms and timing at Stop 4)
 
 Re-read both copy files first; the user may have edited them. The file to post is the final master (the `_sm7b_ig-master` MP4 if that's what shipped). Skip any platform the user says it's already on. Post now unless they asked for a time.
 
 ### 2a. How this user publishes (asked once, then remembered)
 
-Read `$REEL_KIT_HOME/profile.json` → `publish`. If it's missing or `null`, ask once with AskUserQuestion, then **write the answer to `profile.publish` before going on** and tell the user it's saved (to change it later: "change how I publish", or edit `profile.json`).
+Read `$STATE/profile.json` → `publish`. If it's missing or `null`, ask once with AskUserQuestion, then **write the answer to `profile.publish` before going on** and tell the user it's saved (to change it later: "change how I publish", or edit `profile.json`).
 
 | Choice | Saved as |
 |---|---|
@@ -68,7 +70,7 @@ Match the connected accounts to the requested platforms. If anything fails, say 
   3. `postsListTool` to confirm it queued.
 - **Any other scheduler (Blotato, Buffer, ...):** read its docs first (its MCP tool descriptions, or context7/web for the API), upload the MP4 the way it expects, and create one post per platform: Instagram and Facebook as Reels with `instagram-caption.txt`, YouTube as a public Short with `youtube.txt`. When it works, save the steps that worked to `profile.publish.notes` so the next run doesn't have to work them out again.
 - **Direct:** per platform, in a new tab: Instagram (instagram.com, Create, Reel), the Facebook Page (Meta Business Suite, Reel), YouTube (studio.youtube.com, Upload; it becomes a Short when under 3 minutes). Upload the MP4 with `file_upload`, paste the copy, set the Reel/Short options, screenshot the filled form, then publish (the user already approved the post at the publish stop). If a page looks different from what you expect or a step fails twice, stop and ask. Don't keep retrying.
-- **Manual:** `open -R <final>.mp4`, `pbcopy < instagram-caption.txt`, print the YouTube title and description. Done.
+- **Manual:** show the file (`open -R <final>.mp4` on macOS, `xdg-open <folder>` on Linux), copy the caption (`pbcopy < instagram-caption.txt` on macOS, `wl-copy` or `xclip -selection clipboard` on Linux), print the YouTube title and description. Done.
 
 ### 2d. Report
 
@@ -76,9 +78,9 @@ Each post's status and link. Record `published` (method and links) in `projects.
 
 ## 3. Record
 
-1. Append the project line to `$REEL_KIT_HOME/projects.jsonl`:
+1. Append the project line to `$STATE/projects.jsonl`:
    - date, folder, title, preset, theme, captions, title slot;
-   - options used, length;
+   - options used, templates used and saved, length;
    - what changed after review, and where it was published.
 2. Add a section for the video at the top of `<videos_root>/DECISIONS.md` (profile `videos_root`), newest first. Number the decisions (D1, D2...); each says what was decided, why (quote the user where possible) and which files it touched. Cover:
    - takes and retakes, and A-cut choices;
@@ -90,4 +92,6 @@ Each post's status and link. Record `published` (method and links) in `projects.
    - post copy.
 
    Run `$K lint <videos_root>/DECISIONS.md` afterward.
-3. Run the talking-head retro: if the same non-default choice was picked on 2 of the last 3 projects, propose making it the default.
+3. Make sure every correction from this run is in `$STATE/learnings.md` (talking-head, Learning loop); add any that were missed.
+4. Set `reel.json` → `status` to `{"stage": "done"}`.
+5. Run the talking-head retro: if the same non-default choice was picked on 2 of the last 3 projects, propose making it the default.

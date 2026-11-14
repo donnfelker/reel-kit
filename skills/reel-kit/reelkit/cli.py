@@ -44,6 +44,9 @@ def main(argv=None):
     sub.add_parser("sfxlist", help="every SFX name the build can use, and where it comes from")
     a = sub.add_parser("themepreview", help="PNG of a theme: title, captions, cards, swatches"); a.add_argument("theme")
     a.add_argument("--still", help="an image or video of the creator to draw on"); a.add_argument("--at", type=float, default=1.0); a.add_argument("--out")
+    a = sub.add_parser("template", help="save, list or show plate templates in $REEL_KIT_HOME/templates")
+    a.add_argument("action", choices=["save", "list", "show", "categories"]); a.add_argument("target", nargs="?", help="plate id (save) or template name (show)")
+    a.add_argument("--name"); a.add_argument("--category"); a.add_argument("--description")
     sub.add_parser("state", help="print the state folder, profile, themes and SFX folders in use")
     o = ap.parse_args(argv)
     out = lambda d: print(json.dumps(d, indent=1, ensure_ascii=False))
@@ -117,10 +120,24 @@ def main(argv=None):
     elif o.cmd == "themepreview":
         from .preview import preview
         out(preview(o.theme, o.out, o.still, o.at))
+    elif o.cmd == "template":
+        from . import templates as tp
+        if o.action == "categories":
+            out(tp.CATEGORIES)
+        elif o.action == "list":
+            out(tp.listing(o.category))
+        elif o.action == "show":
+            out(tp.get(o.target))
+        else:
+            if not (o.target and o.name):
+                die("template save <plate id> --name <name> [--category <category>]")
+            out(tp.save(video_root(), o.target, o.name, o.category, o.description))
     elif o.cmd == "state":
         from .core import STATE, profile, sfx_dirs
         out({"state": str(STATE), "profile": profile() or None, "design_system": (profile() or {}).get("design_system"),
              "themes": sorted(p.stem for p in (STATE / "themes").glob("*.json")) + ["clean (bundled)"],
+             "templates": sorted(p.stem for p in (STATE / "templates").glob("*.json")),
+             "learnings": (STATE / "learnings.md").exists(), "projects": sum(1 for _ in open(STATE / "projects.jsonl")) if (STATE / "projects.jsonl").exists() else 0,
              "sfx_dirs": [str(d) for d in sfx_dirs()]})
     elif o.cmd == "upload":
         from .publish import upload

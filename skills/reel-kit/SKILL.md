@@ -42,6 +42,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
 | Publish | `$K lint instagram-caption.txt --limit 2200`, `$K upload <mp4>` | the profile's `writing_rules` (dashes, banned words) + length; Postiz upload |
 | Look | `$K themepreview <theme> [--still <clip or image>]` | PNG of a theme drawn with the build's CSS (reel-design-system) |
 | SFX | `$K sfxlist`, `$K sfxadd <file> <name> [--ss --to] --source "<url> (<license>)"` | every usable SFX name; add a downloaded sound, trimmed and normalized to -15.7 dBFS (talking-head `references/sfx.md`) |
+| Templates | `$K template categories`, `$K template list [--category c]`, `$K template show <name>`, `$K template save <plate id> --name <n> [--category <c>]` | reusable plates in the state folder's `templates/`; category defaults to the plate's `category`; a plate with `"template": "<name>"` expands to the saved look with its own times and copy |
 | State | `$K state` | state folder, profile, design system, themes, SFX folders |
 
 ## reel.json
@@ -63,9 +64,9 @@ Ground rules (from talking-head, enforced by the kit where it can):
 ## keep_config.json (A-cut)
 
 ```json
-{"inputs": ["raw/IMG_3801.mov", "raw/IMG_3802.mov"], "mode": "paragraph",
+{"inputs": ["raw/clip-1.mov", "raw/clip-2.mov"], "mode": "paragraph",
  "segments": [{"in": 0, "start": 6.55, "end": 19.45, "gain_db": 0, "note": "P1"},
-              {"in": 1, "start": 24.55, "end": 35.2, "gain_db": 2.9, "note": "P3 retake from IMG_3802"}],
+              {"in": 1, "start": 24.55, "end": 35.2, "gain_db": 2.9, "note": "P3 retake from clip-2"}],
  "silence": {"min": 0.6, "db": -40, "keep": 0.6}, "protect": [{"in": 0, "at": 51.2}], "fade_ms": 12}
 ```
 - `mode: silence` (default) shortens each silence ≥ `silence.min` inside a segment to `silence.keep` seconds (0.6) and leaves shorter pauses alone. Pauses are pacing, so they are never cut to nothing. Old configs with `pad` still work. `paragraph` keeps each segment whole (cut only between paragraphs).
@@ -102,6 +103,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
   - `page`: full-screen paper with mono text from `file`, for a prompt to copy.
   - `split`: the cutout split window, described in reel-cutout.
   - `board`: motion graphics from items placed by center (chips, rows, a typed search box, wiki nodes and lines, chat bubbles, a gather box), each popping in on its own anchor; `gather_at` flies items into a box, `drift_at` scatters them, `sheet_at` adds contact-sheet frames per step. Full-frame boards go over a `blur` scene; chest boards sit below the captions. Spec in `plates.py`.
+- **Templates:** any plate can be `{"template": "<name>", "s": ..., "e": ..., <copy>}`. The saved plate is laid under it; fields on the plate win. Templates never hold times. `category` on a plate is a label for the storyboard and template saving; the build ignores it.
 - **Times** are seconds or word anchors: `"@debt"`, `"@never#2-0.15"` (2nd "never", 0.15 s early). Anchors survive A-cut changes.
 - **SFX** are automatic:
   - A whoosh on every plate enter and exit, and on every cut into or out of B-roll, photo or blur that no plate covers.

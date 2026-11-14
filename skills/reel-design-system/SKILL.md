@@ -1,9 +1,11 @@
 ---
 name: reel-design-system
-description: Set up the look every reel uses - colors, fonts, caption and card style - and save it so every later reel reuses it without asking. Use an existing design system (an installed design or brand skill, a brand guide, CSS tokens, a website), or build one from screenshots of videos and brands the user likes. Writes a reel theme, previews it on the user's own footage, and saves the choice to the profile. Use on the first reel, when the user says "set up my brand", "use my design system", "change my look", "make a new theme", or shares screenshots of a style they want, or to export/import a design system so a team builds reels in one look.
+description: Set up the look every reel uses: colors, fonts, caption and card style and save it so every later reel reuses it without asking. Use an existing design system (an installed design or brand skill, a brand guide, CSS tokens, a website), or build one from screenshots of videos and brands the user likes. Writes a reel theme, previews it on the user's own footage, and saves the choice to the profile. Use on the first reel, when the user says "set up my brand", "use my design system", "change my look", "make a new theme", or shares screenshots of a style they want, or to export/import a design system so a team builds reels in one look.
 ---
 
 # Reel design system
+
+> Part of the `/reel-kit:talking-head` flow, which runs this skill at the right stage. For a new reel, start with `/reel-kit:talking-head`; use this skill directly only to redo this one part. `$STATE` is the user's state folder (`$K state` prints it). When you start this stage and when you stop for the user, write `reel.json` → `status` (`stage`, `waiting_on`, `updated`) so `/reel-kit:talking-head` can resume.
 
 Every color and font in a reel comes from one theme file. This skill makes that theme from the user's design system (or builds a design system with them), shows it on their footage, and saves the decision so no later reel asks again.
 

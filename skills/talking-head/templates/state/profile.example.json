@@ -18,7 +18,7 @@
   "sfx_dir": null,
   "defaults": {
     "preset": "full",
-    "captions": "pill-groups",
+    "captions": "pills",
     "title_card": "none",
     "grade": "none",
     "voice_eq": "none",

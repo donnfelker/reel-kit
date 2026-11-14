@@ -1,23 +1,25 @@
 ---
 name: reel-cutout
-description: Cutout layouts for talking-head reels - remove the background, clean the matte with a person mask so ceiling fans and props don't ride along, check it frame by frame, and build the split window (A-roll shrinks into a frame at the bottom, the head breaks out above it, a B-roll or photo card plays on top with labels). Use when the user wants "me cut out below and B-roll on top", a cutout hook, or reports junk around their head in a cutout.
+description: Cutout layouts for talking-head reels: remove the background, clean the matte with a person mask so ceiling fans and props don't ride along, check it frame by frame, and build the split window (A-roll shrinks into a frame at the bottom, the head breaks out above it, a B-roll or photo card plays on top with labels). Use when the user wants "me cut out below and B-roll on top", a cutout hook, or reports junk around their head in a cutout. Not for a new reel: /reel-kit:talking-head runs this stage as part of the whole flow.
 ---
 
 # Reel cutout and split window
+
+> Part of the `/reel-kit:talking-head` flow, which runs this skill at the right stage. For a new reel, start with `/reel-kit:talking-head`; use this skill directly only to redo this one part. `$STATE` is the user's state folder (`$K state` prints it). When you start this stage and when you stop for the user, write `reel.json` → `status` (`stage`, `waiting_on`, `updated`) so `/reel-kit:talking-head` can resume.
 
 `K=${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/bin/reelkit`. Show the look on a contact sheet first (`$K sheet`), and build only after approval.
 
 ## 1. Background removal: on the windows only
 
-Removing the background is slow, so run it only on the stretches the split windows cover, and start it early in the background.
+Version: profile `hyperframes_version` (default 0.9.13). Removing the background is slow, so run it only on the stretches the split windows cover, and start it early in the background.
 ```sh
 ffmpeg -ss <cut_at> -to <window end + 0.6> -i work/acut-norm.mp4 -c:v libx264 -crf 17 -g 30 -an work/cutout/seg1.mp4
-npx --yes hyperframes@<pinned> remove-background work/cutout/seg1.mp4 -o work/cutout/seg1-cutout.webm --quality balanced
+npx --yes hyperframes@<version> remove-background work/cutout/seg1.mp4 -o work/cutout/seg1-cutout.webm --quality balanced
 ```
 
 ## 2. Clean the matte with a person mask
 
-The matting grabs objects near the head (the ceiling fan on Stop Stopping). Largest-blob and color cleanups ate hair inside the cap opening, so use the person mask instead:
+The matting grabs objects near the head (a ceiling fan, a lamp). Largest-blob and color cleanups eat hair at the edges and inside a hat, so use the person mask instead:
 ```sh
 work/.venv/bin/pip install mediapipe "opencv-python-headless<5" numpy
 curl -sSLo work/cutout/selfie_multiclass.tflite https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
@@ -58,8 +60,8 @@ This puts 12 frames over magenta, with the frame line in yellow. Look for blades
   - Labels repeat the lead-in ("I was… at the beach").
 - **SFX** are automatic: w1 in and out, w6 on each slide change, pops on labels, typing.
 
-Then `$K validate && $K sheet && $K build && $K render --name <slug>_<theme>_cutout` (reel-build). Look at frames inside each window in the grid. The Stop Stopping test render had all 16 SFX audible and came in at -14.6 LUFS.
+Then `$K validate && $K sheet` and show the sheet plus the `mattecheck` grids: this is the **cutout mock** stop, part of Stop 2 (Storyboard). Only after the user approves: `$K build && $K render --name <slug>_<theme>_cutout` (reel-build). Look at frames inside each window in the grid. A test render had all 16 SFX audible and came in at -14.6 LUFS.
 
 ## Cutout hooks and the full-reel cutout
 
-The full-reel cutout (head over a paper background, pill at y 1450) and cutout hook variants use talking-head Stage 11 and `scripts/variants/make_cutout_hook.py`. Offset the hook clip by the head-height difference so the head breaks out at the same height.
+The full-reel cutout (head over a paper background, pill at y 1450) and cutout hook variants use talking-head Stage 11 and `${CLAUDE_PLUGIN_ROOT}/skills/talking-head/scripts/variants/make_cutout_hook.py`. Offset the hook clip by the head-height difference so the head breaks out at the same height.

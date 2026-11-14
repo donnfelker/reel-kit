@@ -1,7 +1,7 @@
 ---
 name: talking-head
 version: 4.0.0
-description: Use when someone hands over a raw vertical talking-head clip and wants a finished Reel/Short mastered for Instagram (-14.5 LUFS, -1.5 dBTP). Runs the whole flow - A-cut, storyboard and contact sheet, motion plates with SFX (Full) or a pinned title card (Simple), word-pop captions, optional voice EQ and despeck, hook variants, the Instagram/Facebook caption and YouTube copy, and publishing (directly, through a scheduler, or by hand). It stops only for the A-cut, the storyboard, the render and copy review, and posting, and resumes from reel.json. On first use it sets up the creator's design system (theirs, or one built from screenshots they like) and saves it, then learns their preferences in a per-user state folder.
+description: Start here for any new reel. Use when the user hands over a raw vertical talking-head clip, or says "make a reel from this clip", "edit my talking-head video", "turn this into a Short" or "run the reel flow". Runs the whole flow and every other reel-kit skill in order: design system setup on first use, A-cut, storyboard and contact sheet, motion graphics with templates, SFX, captions, audio leveling, Instagram master (-14.5 LUFS), copy and publishing. Stops only for the A-cut, the storyboard, the render and copy review, and posting; resumes from reel.json; saves preferences, design system and templates in a per-user state folder so later reels are faster.
 ---
 
 # Talking head
@@ -13,7 +13,7 @@ Turn one raw 1080x1920 talking-head clip into a finished vertical Reel/Short in 
 ## Stage 0: Load state (every run, before anything else)
 
 1. Read `$STATE/profile.json`, `$STATE/learnings.md`, and the last 5 lines of `$STATE/projects.jsonl`.
-2. **No profile yet (first run):** create `$STATE`, copy `$SKILL/templates/state/profile.example.json` to `profile.json` and `$SKILL/templates/state/learnings.md` to `learnings.md`, then ask these in one message and write the answers into `profile.json`:
+2. **No profile yet, or an incomplete one** (no `profile.json`, `creator` still "Your Name", or no `platforms`; reel-design-system can create a bare profile first): create `$STATE` if needed. Copy `$SKILL/templates/state/profile.example.json` to `profile.json` and `$SKILL/templates/state/learnings.md` to `learnings.md` **only if those files don't exist**. An existing profile is never replaced: add the missing fields from the example and keep everything already there (`design_system`, `publish`, defaults). Then ask these in one message and write the answers into `profile.json`:
    - Name or channel name.
    - A voice or ghostwriter skill for captions, if they have one, and any writing rules (save as `writing_rules`: `no_dashes`, a `banned` word list, `notes`).
    - Where video folders live, and the folder naming.
@@ -21,7 +21,7 @@ Turn one raw 1080x1920 talking-head clip into a finished vertical Reel/Short in 
    - Default preset (Full or Simple).
 3. **Design system (once per user):** if `profile.design_system` is missing, run the reel-design-system skill before the A-cut is built. It asks whether they have a design system (a skill, a brand guide, a site) or helps them make one from screenshots they like, previews it on their clip, and saves it. Never ask again once it's saved; the user changes it by asking ("change my look"). An older profile with only `design_skill` counts as `{"kind": "skill", "skill": <design_skill>, "theme": <theme>}`: write that to `design_system` and go on.
 4. **Precedence:** a rule in `learnings.md` beats the profile, and the profile beats this file's defaults. When a learning contradicts a step here, follow the learning and say so in one line.
-5. If `design_system.skill` or `voice_skill` is set, load that skill at the stage that needs it (styling: Stage 5; captions: Stage 13). If `design_system.path` is set, read that DESIGN.md at Stage 5. The theme named in `design_system.theme` is what the code reads.
+5. If `design_system.skill` or `voice_skill` is set, load that skill at the stage that needs it (styling: the `storyboard` and `build` stages; captions: the `copy` stage). If `design_system.path` is set, read that DESIGN.md at the `storyboard` stage. The theme named in `design_system.theme` is what the code reads.
 
 ## Learning loop (during and after every run)
 
@@ -32,7 +32,7 @@ Turn one raw 1080x1920 talking-head clip into a finished vertical Reel/Short in 
   **How to apply:** <the concrete default or check it changes>
   ```
   Update an existing entry instead of adding a near-duplicate. Delete an entry the user reverses.
-- **After delivery (Stage 12 or 14), append one line to `$STATE/projects.jsonl`:** date, folder, title, preset, theme, captions, title-card slot, options used (grade, voice EQ, despeck, hooks), length, what changed after review, where it was published.
+- **Once, in the `record` stage (reel-publish section 3), append one line to `$STATE/projects.jsonl`:** date, folder, title, preset, theme, captions, title-card slot, options used (grade, voice EQ, despeck, hooks), templates used and saved, length, what changed after review, where it was published.
 - **Retro (one short message after delivery):** compare this run with the profile defaults. If the user picked the same non-default option on 2 or more of the last 3 projects, propose making it the default. Write to `profile.json` only after they say yes.
 - **Skill fixes vs. preferences:** a learning that is a bug or a missing step in this skill (a wrong command, a tool version issue, a check that should exist) is a skill fix, not a preference. Mark it `**Skill fix:** yes` in the entry and offer to patch `$SKILL` (or, if the skill came from someone else, to write the patch to `$STATE/skill-patches/` for them to send back).
 
@@ -72,7 +72,7 @@ File formats (`reel.json`, `keep_config.json`, `scenes.json`): the reel-kit skil
   raw/            source clip(s)
   transcripts/    whisper output, plus <stem>.words.json and <stem>.transcript.md for the raw clip and the A-cut
   work/           silences.json, keep_config.json, keep.json, acut_filter.txt, acut.mp4, acut-norm.mp4, .venv/
-  storyboard/     build_sheet.py (or build_storyboard.py), theme.css, stills/, contact-sheet.png
+  storyboard/     scenes.json, storyboard.md, theme.css, stills/, contact-sheet.png (all from `$K sheet`)
   project/        the HyperFrames build (theme.css, src/, compositions/, assets/, renders/)
   reel.json       title, title_y, keys, video, duration (shared by storyboard and project)
   instagram-caption.txt, youtube.txt
@@ -101,10 +101,10 @@ Ask which options apply at the A-cut checkpoint, not after the render. Show any 
 
 | Option | Choices | Skill default | Notes |
 |---|---|---|---|
-| Style preset | **Full** (motion plates, tags, SFX) or **Simple** (A-roll, a pinned title card and captions only) | Full | Simple skips Stage 6 plates and Stage 7 SFX. Template: `$SKILL/templates/simple/`. |
+| Style preset | **Full** (motion plates, tags, SFX) or **Simple** (A-roll, a pinned title card and captions only) | Full | Simple has no scenes.json: no plates and no plate SFX (`$K build` builds A-roll, title and captions). |
 | Theme | the saved design system's theme, `clean` (bundled), or any theme in `$STATE/themes/` | profile `design_system.theme` | `clean`: Montserrat 900 display and captions, Inter body, Roboto Mono code, white cards, near-black ink, one red-orange accent. All three fonts are SIL OFL and bundled in `assets/fonts/`. |
-| Pinned title card | a card for the whole reel, or none | none (Full), card (Simple) | Centered, ink on paper, Display 54 px, the user's line break and exact case, no accent unless asked. **Placement comes from the title placement check (Stage 5, step 5), never a fixed `top`**: nothing above y 220 (iPhone cutout and the Instagram header) and clear of the head in every frame. **Fully visible on frame 0**: host `data-start="0"`, no entrance animation, so it's in the thumbnail. |
-| Captions | pill groups (≤3 words, break on punctuation or a 0.35 s gap, active word in accent) or one word at a time | pill groups | Keep the same caption style across a user's videos unless they ask for a change. Template: `$SKILL/templates/captions_head.html`. |
+| Pinned title card | a card for the whole reel, or none | none (Full), card (Simple) | Centered, ink on paper, Display 54 px, the user's line break and exact case, no accent unless asked. **Placement comes from the title placement check (`$K titlecheck`, reel-storyboard step 2), never a fixed `top`**: nothing above y 220 (iPhone cutout and the Instagram header) and clear of the head in every frame. **Fully visible on frame 0**: host `data-start="0"`, no entrance animation, so it's in the thumbnail. |
+| Captions | pill groups (≤3 words, break on punctuation or a 0.35 s gap, active word in accent) or one word at a time | pill groups | Keep the same caption style across a user's videos unless they ask for a change. Set in `reel.json` `captions`: `pills` or `oneword`. |
 | Color grade | none, or a grade baked into the A-cut with ffmpeg | none | Grades are easy to get wrong on skin (a warm grade read as "too reddish"). If asked, show an ungraded/graded pair first and keep red changes small. Bake into a new file (`acut-graded.mp4`) so the contact sheet shows the real result. |
 | Voice EQ ("sound like an SM7B") | none or the SM7B chain | none | See below. Applied after the render, on a copy. |
 | Lint and specks on dark clothing | none or despeck | offer it if you see white dots on a dark shirt in the stills | See below. Run on the A-cut before the HyperFrames build so overlays aren't touched. |
@@ -113,7 +113,7 @@ Ask which options apply at the A-cut checkpoint, not after the render. Show any 
 ```
 highpass=f=85:poles=2,equalizer=f=150:t=q:w=0.9:g=3,equalizer=f=400:t=q:w=1.2:g=-3,equalizer=f=2600:t=q:w=1.5:g=-1.5,equalizer=f=4500:t=q:w=1.2:g=1.5,deesser=i=0.4:m=0.5:f=0.5,highshelf=f=7500:g=-7,lowpass=f=15000,acompressor=threshold=-20dB:ratio=3:attack=8:release=120:makeup=2
 ```
-Run it on the Stage 9 mix, then the Instagram master (`references/audio.md` section 3) on the EQ'd copy. Verify by band RMS against the original (`lowpass=f=120`, `bandpass=f=400:width_type=o:w=1`, `bandpass=f=5000:width_type=o:w=1`, `highpass=f=10000`, each with `astats`). Target: lows up ~3 dB, 400 Hz down ~1 dB, top above 10 kHz not brighter. A -3 dB shelf at 10 kHz came out brighter on top (the compressor and presence boost lift it); -7 dB at 7.5 kHz fixed it. Name the file `..._sm7b_ig-master_$TS.mp4`.
+`$K render --sm7b` applies it to the raw mix before the Instagram master (`references/audio.md` section 3). Verify by band RMS against the original (`lowpass=f=120`, `bandpass=f=400:width_type=o:w=1`, `bandpass=f=5000:width_type=o:w=1`, `highpass=f=10000`, each with `astats`). Target: lows up ~3 dB, 400 Hz down ~1 dB, top above 10 kHz not brighter. A -3 dB shelf at 10 kHz came out brighter on top (the compressor and presence boost lift it); -7 dB at 7.5 kHz fixed it. Name the file `..._sm7b_ig-master_$TS.mp4`.
 
 **Despeck** (`$SKILL/scripts/despeck.py`):
 ```sh
@@ -132,27 +132,55 @@ Per frame, a pixel is a speck when it is more than 14 levels above its 9 px medi
 
 | Stage | Skill | Ends at |
 |---|---|---|
+| `setup` (first run only): profile, then the design system (use theirs or build one) | Stage 0, reel-design-system | goes straight on once saved |
 | `acut`: transcribe, cut, level, reframe if needed | reel-acut | **Stop 1** |
 | `storyboard`: scenes, title check, contact sheet (B-roll and cutout prep if chosen) | reel-storyboard (reel-broll, reel-cutout) | **Stop 2** |
-| `build`: picture track, build, render, master; hooks and variants if chosen | reel-build (Stages 10 and 11) | goes straight on |
-| `copy`: caption, YouTube title and description, lint | reel-publish section 1 | **Stop 3** |
+| `hooks` (only if hooks were chosen at Stop 1): cut, rank, user picks | `references/stages.md` Stage 10 | **Hook pick stop** |
+| `build`: picture track, motion plates, SFX, captions, render, audio master, QA; hooks and variants if chosen | reel-build, reel-audio (Stages 10 and 11) | goes straight on |
+| `copy`: caption, YouTube title and description, lint; ask which plates to save as templates | reel-publish section 1, reel-build step 8 | **Stop 3** |
 | `publish`: post with the saved method | reel-publish section 2 | **Stop 4** |
 | `record`: projects.jsonl, DECISIONS.md, retro | reel-publish section 3 | `"stage": "done"` |
 
+**Nothing is skipped.** Every run does each of these, in this order, or says in one line why one doesn't apply (for example "Simple preset: no plates or SFX"):
+1. Design system loaded (or set up on the first run) and its theme applied.
+2. A-cut: transcribe (word-level `words.json` and readable `transcript.md`, for the raw clip and again for the A-cut), drop retakes, keep pauses at 0.6 s, level the dialogue to -14 LUFS, check framing and reframe if the face sits low.
+3. At Stop 1, ask whether they want motion graphics (Full) or a title card and captions only (Simple), plus the other options.
+4. Storyboard: one scene per beat, each plate classified (listicle, quote, stat, progress, comparison, definition, process, screenshot, code, cta, hook), saved templates reused, title placement checked, contact sheet made and shown.
+5. Build: motion plates (Full), SFX on every plate in and out (Full), captions, title card.
+6. Render, SFX audibility check, Instagram master (-14.5 LUFS, -1.5 dBTP), QA and frame grid.
+7. Offer to save the plates the user liked as templates.
+8. Copy, publish (only after Stop 4), then record the project and run the retro.
+
 **The stops.** Put everything the user needs to decide into one message per stop. Set `waiting_on` and end the turn.
-1. **A-cut.** Open `acut-norm.mp4`. Show its length, loudness and every dropped range, and include the self-checks. In the same message, ask about every workflow option (with the profile defaults pre-filled), hooks, the title text, the CTA and any on-screen text you'll need. If the user asked for the A-cut and contact sheet in one pass, go on and show both at Stop 2.
+1. **A-cut.** Open `acut-norm.mp4`. Show its length, loudness and every dropped range, and include the self-checks. In the same message, ask about every workflow option (with the profile defaults pre-filled), hooks, the title text, the CTA and any on-screen text you'll need. If the user asked for the A-cut and contact sheet in one pass, still ask the Full/Simple question and the options first (or use answers they already gave in this conversation), then show both at Stop 2. A profile default is never taken as the answer without showing it.
 2. **Storyboard.** Open the contact sheet and `storyboard.md`, and list the open questions. Nothing is built before the user approves.
-3. **Render and copy.** Show the final master path(s) with length, I, LRA and TP, open the frame grid, and include the self-checks. Show `instagram-caption.txt` and `youtube.txt` (the caption is already on the clipboard). Ask: any changes, or post to which platforms (profile `platforms` pre-filled), now or scheduled. The hook pick and cutout mock, if chosen, are extra stops before this one.
+3. **Render and copy.** Show the final master path(s) with length, I, LRA and TP, open the frame grid, and include the self-checks. Show `instagram-caption.txt` and `youtube.txt` (the caption is already on the clipboard). Ask: any changes, which new plates to save as templates (reel-build step 8), and post to which platforms (profile `platforms` pre-filled), now or scheduled. The hook pick, if chosen, is an extra stop before this one; the cutout mock is shown with the storyboard at Stop 2.
 4. **Publish.** The only stop before anything goes out. If `profile.publish` is unset, it's asked here once and saved (reel-publish 2a). Confirm platforms and timing, then post, record and run the retro without stopping again.
 
 **Changes at a stop.** Use the stage skill's "Changes after review", then re-run every later stage up to the same stop on your own. An A-cut change re-runs the title check and the sheet. A scene change re-runs validate, sheet, build and render. Then show that stop again.
 
 **Self-checks before every stop.** Run them, look at the output yourself, and report each in one line. Don't stop with a check skipped.
-- **Stop 1:** word diff clean; `tail_s` 0.05 to 0.5; last frame not black; longest kept pause about 0.6 s. At every join, look at the frames between the last word and the cut (4 fps tile) for turning away, looking down or reaching.
+- **Stop 1:** word diff clean; `tail_s` 0.05 to 0.5; last frame not black; longest kept pause about 0.6 s; face in y 350 to 1100 (reframed if it wasn't). At every join, look at the frames between the last word and the cut (4 fps tile) for turning away, looking down or reaching.
 - **Stop 2:** `$K validate` clean; title check passed for the slot used; the contact sheet has no overflow, nothing on the chin, nothing past x 940, nothing above y 220.
-- **Stop 3:** render report `sfx.not_audible` empty, `master.ok` true, last frame not black. On the frame grid, check that no card text wraps where the sheet showed one line. If a cutout ran, check its frames on magenta (reel-cutout). Both copy files pass `$K lint`.
+- **Stop 3:** render report `sfx.not_audible` empty, `master.ok` true, last frame not black. On the frame grid, check that no card text wraps where the sheet showed one line. If a cutout ran, check its frames on magenta (reel-cutout). Both copy files pass `$K lint`. The template question is in the message (or a line saying every plate came from a template).
 
 Stage-by-stage commands, checks and gotchas: `references/stages.md`.
+
+## What's saved, and where
+
+Everything a later run reuses is in `$STATE` (`$K state` lists it). Write to it as you go; a run that ends early keeps what it learned.
+
+| What | File | Written when | Read when |
+|---|---|---|---|
+| Profile: name, platforms, folder layout, defaults, writing rules | `profile.json` | first run; retro changes after a yes | every run, Stage 0 |
+| Design system (kind, skill or DESIGN.md path, theme) | `profile.json` → `design_system`, `themes/`, `design-system/` | first run, or "change my look" | Stage 0, storyboard, build |
+| Publish method | `profile.json` → `publish` | first publish | every publish |
+| Corrections and confirmed choices | `learnings.md` | the moment the user corrects something | every stage |
+| One line per finished reel (options, templates used and saved, what changed) | `projects.jsonl` | the `record` stage | Stage 0 (last 5), retro |
+| Plate templates (listicle, quote, stat, progress...) | `templates/<name>.json` | Stop 3, after the user says yes | storyboard |
+| Added sound effects and their licenses | `sfx/`, `sfx/SOURCES.md` | when a new sound is added | build |
+
+Per video (in the video folder, not `$STATE`): `transcripts/` holds Whisper's full output plus `<name>.words.json` (word-level timings) and `<name>.transcript.md` (readable) for the raw clip and the A-cut; `reel.json` → `status` holds where the run is, so `/reel-kit:talking-head` in that folder resumes instead of starting over.
 
 ## Acceptance checks
 
@@ -160,7 +188,7 @@ Before calling a render done:
 - [ ] Instagram master (`references/audio.md`): -14 to -15 LUFS integrated, true peak ≤ -1.5 dBTP on the encoded MP4, 35 Hz high-pass, LRA reported; 24-bit WAV and 320k AAC MP4 written
 - [ ] 1080x1920, 30 fps
 - [ ] `npx hyperframes check --json`: no errors
-- [ ] No pause ≥ 0.6 s, no clicks at cuts; tail ends after the last word
+- [ ] No pause longer than about 0.6 s (longer ones shortened to 0.6 s, never removed), no clicks at cuts; tail ends after the last word
 - [ ] Face in y 350 to 1100; nothing on the chin
 - [ ] All graphics inside x 80 to 940; nothing above y 220
 - [ ] Title or hook card fully visible at frame 0 (snapshot `--at 0`); title placement check passes for the slot used, re-run if the cut changed
@@ -173,7 +201,7 @@ Before calling a render done:
 
 ## Human checkpoints
 
-The four stops in **Run** above, plus the hook pick and cutout mock when chosen, any delete or overwrite (exact `! ...` command for the user), and any proposed profile default change from the retro.
+The four stops in **Run** above, plus the hook pick when chosen, any delete or overwrite (exact `! ...` command for the user), and any proposed profile default change from the retro.
 
 ## Decision rules
 
@@ -196,7 +224,7 @@ See `references/pitfalls.md`.
 - `scripts/sm7b_eq.txt`: SM7B-style voice chain.
 - `scripts/ig_master.sh`: Instagram master (high-pass, gain, true-peak limiter, WAV + AAC export, verification).
 - `scripts/variants/`: hook and cutout variant tools.
-- `templates/simple/`, `templates/full-example/`, `templates/captions_head.html`, `templates/storyboard/build_sheet.py`, `templates/acut/`, `templates/state/` (first-run profile and learnings).
+- `templates/state/`: the first-run profile and learnings. `templates/simple/`, `templates/full-example/`, `templates/storyboard/`, `templates/acut/` and `templates/captions_head.html` are the older hand-built versions, kept as reference only; the kit (`$K build`, `$K sheet`, `$K acut`) replaced them. Don't copy them into a project.
 - `references/stages.md`: every stage in detail (commands, checks, reasons), hooks and variants, copy rules.
 - `references/`: audio (loudness, take matching, Instagram master, SFX checks), parameters, layout, sfx, decision rules, pitfalls, a worked example.
 

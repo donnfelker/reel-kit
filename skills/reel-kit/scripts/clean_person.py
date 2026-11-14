@@ -4,7 +4,7 @@ Writes a per-frame report: alpha pixels above the frame line outside the dilated
 usage: python clean_person.py <matte.webm> <source.mp4> <out.webm> <report.json> [--line 725] [--model selfie_multiclass.tflite]
   line  = y of the split frame top in source px: matte above it, outside the person, is counted and removed
   model = https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
-Needs mediapipe (Tasks API; 1.x has no mp.solutions), opencv-python-headless<5, numpy. From Stop Stopping, 2026-11-10."""
+Needs mediapipe (Tasks API; 1.x has no mp.solutions), opencv-python-headless<5, numpy."""
 import sys, json, subprocess, numpy as np, cv2, mediapipe as mp
 from mediapipe.tasks.python import vision, BaseOptions
 import argparse

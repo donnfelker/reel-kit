@@ -1,9 +1,11 @@
 ---
 name: reel-build
-description: Turn an approved reel storyboard into a HyperFrames project and render it - motion plates (cards, counters, phone frames, prompt pages, cutout split windows), the title card, word-pop or one-word captions, and SFX on every plate in and out - then render, master and QA it. Use after the storyboard is approved, or when the user asks to re-render, change a plate, caption style or title, or fix something in a rendered reel.
+description: Turn an approved reel storyboard into a HyperFrames project and render it: motion plates (cards, counters, phone frames, prompt pages, cutout split windows), the title card, word-pop or one-word captions, and SFX on every plate in and out - then render, master and QA it. Use after the storyboard is approved, or when the user asks to re-render, change a plate, caption style or title, or fix something in a rendered reel. Not for a new reel: /reel-kit:talking-head runs this stage as part of the whole flow.
 ---
 
 # Reel build and render
+
+> Part of the `/reel-kit:talking-head` flow, which runs this skill at the right stage. For a new reel, start with `/reel-kit:talking-head`; use this skill directly only to redo this one part. `$STATE` is the user's state folder (`$K state` prints it). When you start this stage and when you stop for the user, write `reel.json` → `status` (`stage`, `waiting_on`, `updated`) so `/reel-kit:talking-head` can resume.
 
 `K=${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/bin/reelkit`. Plate types, caption styles and SFX rules are listed in the reel-kit skill. Never build or render before the user has approved the storyboard (reel-storyboard).
 
@@ -16,12 +18,12 @@ description: Turn an approved reel storyboard into a HyperFrames project and ren
 2. **Build:**
    ```sh
    $K build                                    # project/
-   $K build --simple --project project-plain   # the plain comparison cut
+   $K build --simple --project project-plain   # only when comparing against a plain cut
    ```
    - The kit copies every asset in (video, images, cutouts, SFX) and writes `index.html`, `compositions/title.html`, `compositions/captions.html` and `build.json`.
    - It prints the whoosh density: aim for about 1 per 4 s, since far fewer felt flat.
    - It won't write into a project it didn't create. Use a new `--project` folder for those.
-3. **Look before rendering:** `cd project && npx --yes hyperframes@<pinned> snapshot` at the moments you built, or run `$K sheet` again after any scene change.
+3. **Look before rendering:** `cd project && npx --yes hyperframes@<version> snapshot` (version: profile `hyperframes_version`, default 0.9.13) at the moments you built, or run `$K sheet` again after any scene change.
 4. **Render:**
    ```sh
    $K render --name <slug>_<theme>[_variant] [--sm7b]
@@ -35,7 +37,7 @@ description: Turn an approved reel storyboard into a HyperFrames project and ren
    6. QA: length, audio not longer than video, last frame not black.
    7. A frame grid.
 
-   Sunday's B-roll cut (48.5 s, 18 SFX) took 46 s end to end.
+   A 48 s reel with 18 SFX takes under a minute end to end.
 5. **Check the report and the grid yourself:**
    - `sfx.not_audible` is empty;
    - `master.ok` is true (-14 to -15 LUFS, TP ≤ -1.5 dBTP);
@@ -43,6 +45,13 @@ description: Turn an approved reel storyboard into a HyperFrames project and ren
    - on the grid, no card wraps onto a second line where the contact sheet showed one (orphans like "on.").
 
    Then give the user the path, length, I, LRA and TP.
+6. **Hooks and variants**, if chosen at Stop 1: run talking-head Stages 10 and 11 (`references/stages.md`) now, then master each the same way.
+7. **Go straight on to copy** (reel-publish section 1). Stop 3 is one message: the render report, the copy files, and the template question below.
+8. **Offer to save templates (part of Stop 3, never skipped):** list each plate that was built fresh (no `template` field), with its category and id, for example "h1 (listicle card), yrs (stat counter), flow (process board)". Ask in the same Stop 3 message which ones to save for future reels. For each yes:
+   ```sh
+   $K template save <plate id> --name <short-name>        # category comes from the plate; --category to override
+   ```
+   Saved templates live in `$STATE/templates/`, never store times, and keep this reel's copy only as an example. Next time the storyboard finds a plate in the same category, it reuses the template instead of designing it again. Skip the question only when every plate came from a template, and say so in one line.
 
 ## Rules the kit already applies (don't hand-edit around them)
 

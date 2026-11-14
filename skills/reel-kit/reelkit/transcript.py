@@ -1,7 +1,7 @@
 """Transcripts: Whisper -> <stem>.words.json (word-level, for the agent) + <stem>.transcript.md (readable).
 Also word lookup for time anchors like "@debt", "@never#2-0.15".
 """
-import json, pathlib, re, shutil, subprocess, tempfile
+import os, json, pathlib, re, shutil, subprocess, tempfile
 from .core import sh, die, dump, load
 
 MODEL = "mlx-community/whisper-large-v3-turbo"
@@ -82,10 +82,17 @@ def transcribe(media, outdir="transcripts", name=None, pause=0.6, force=False):
         return write(out, pause)
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
-        r = subprocess.run(["mlx_whisper", str(media), "--model", MODEL, "--word-timestamps", "True", "--output-dir", tmp,
-                            "--output-format", "all", "--language", "en", "--verbose", "False"], capture_output=True, text=True)
+        if shutil.which("mlx_whisper"):        # Apple Silicon
+            cmd = ["mlx_whisper", str(media), "--model", MODEL, "--word-timestamps", "True", "--output-dir", tmp,
+                   "--output-format", "all", "--language", "en", "--verbose", "False"]
+        elif shutil.which("whisper"):          # openai-whisper anywhere else: same JSON with per-word timings
+            cmd = ["whisper", str(media), "--model", os.environ.get("REELKIT_WHISPER_MODEL", "turbo"), "--word_timestamps", "True",
+                   "--output_dir", tmp, "--output_format", "all", "--language", "en", "--verbose", "False"]
+        else:
+            die("no Whisper found: `pip install mlx-whisper` (Apple Silicon) or `pip install openai-whisper`")
+        r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode:
-            die(f"mlx_whisper failed on {media}:\n{r.stderr[-1500:]}")
+            die(f"{cmd[0]} failed on {media}:\n{r.stderr[-1500:]}")
         made = list(pathlib.Path(tmp).iterdir())
         for f in made:
             shutil.copy(f, out.parent / f"{name}{f.suffix}")

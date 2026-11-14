@@ -4,6 +4,8 @@
 
 A Claude Code plugin. Built so a team can produce reels for one creator in that creator's design system.
 
+> **Start here: run `/reel-kit:talking-head` with your clip.** It is the only command you need. It kicks off the whole flow and runs every other skill in this plugin for you: design system setup, A-cut, storyboard and contact sheet, motion graphics, sound effects, audio leveling, captions, mastering, copy and publishing. The other skills are there for redoing one part later.
+
 ---
 
 ## Install
@@ -27,7 +29,7 @@ Then install the tools the kit calls (see [Requirements](#requirements)).
 
 ---
 
-## Getting started: the first reel
+## Getting started: the first reel (always start with `/reel-kit:talking-head`)
 
 1. **Record** a vertical (1080x1920) talking-head clip. Retakes in the same file are fine; the kit keeps the last full take.
 2. **Run:**
@@ -53,6 +55,21 @@ Then install the tools the kit calls (see [Requirements](#requirements)).
    | 4. Publish | the post plan | post now, schedule, or skip |
 
 5. **It learns.** Corrections are saved as rules for next time. If you pick the same non-default option on 2 of 3 reels, it offers to make it your default.
+6. **It builds a template library.** Every motion graphic is classified (listicle, quote, stat, progress, comparison, definition, process, screenshot, code, call to action, hook). At Stop 3 it asks which new ones you liked and saves them as templates. The next reel with a listicle or a quote reuses your saved template instead of designing it again, so each reel is faster and cheaper than the last.
+
+### What every run does
+
+Nothing is skipped. `/reel-kit:talking-head` does each step in order, or says in one line why a step doesn't apply.
+
+| # | Step | Stop? |
+|---|---|---|
+| 1 | Load your saved design system, or set one up on the first run | first run only |
+| 2 | A-cut: transcribe, drop retakes, keep natural pauses, level the dialogue | **Stop 1**: approve the cut; choose motion graphics (Full) or title and captions only (Simple) |
+| 3 | Storyboard: one scene per beat, classify each graphic, reuse saved templates, check title placement, make the contact sheet | **Stop 2**: approve the plan |
+| 4 | Build: motion plates, sound effects on every plate, captions, title card | |
+| 5 | Render, check every sound effect is audible, master for Instagram (-14.5 LUFS, -1.5 dBTP), QA | |
+| 6 | Write the caption and YouTube copy | **Stop 3**: review; save new templates |
+| 7 | Post or schedule, then record the reel and offer new defaults | **Stop 4**: confirm before anything goes out |
 
 ---
 
@@ -62,7 +79,7 @@ Then install the tools the kit calls (see [Requirements](#requirements)).
 
 | I want to... | Skill |
 |---|---|
-| Go from a raw clip to a posted reel | `talking-head` |
+| **Go from a raw clip to a posted reel (start here)** | `talking-head` |
 | Set up, change, import or export my look | `reel-design-system` |
 | Trim a raw clip, drop retakes, level the voice | `reel-acut` |
 | See the plan as a contact sheet before anything renders | `reel-storyboard` |
@@ -106,8 +123,11 @@ The plugin is generic. Everything about one creator lives in their **state folde
   projects.jsonl      one line per finished reel
   themes/             reel themes (colors + font files)
   design-system/      DESIGN.md and reference screenshots, if one was made or imported
+  templates/          motion-graphic templates you saved (listicle, quote, stat, progress...)
   sfx/                sound effects you added, with SOURCES.md (where each came from, its license)
 ```
+
+Every run reads this folder first and writes back as it goes, so later reels skip the questions you already answered and reuse what you already approved.
 
 `reelkit state` prints the folder in use. A folder from the older `talking-head-reel` skill (`~/.config/talking-head-reel`) is still read if it's the only one.
 

@@ -1,24 +1,26 @@
 ---
 name: reel-acut
-description: Build the A-cut of a raw talking-head clip: transcribe with word timestamps, find paragraphs and retakes from real silences, keep the last full take, cut, level the dialogue, and check words, tail and stream lengths. Use when someone hands over a raw recording (or a retake to splice in) and wants it trimmed before any plates, captions or storyboard.
+description: Build the A-cut of a raw talking-head clip: transcribe with word timestamps, find paragraphs and retakes from real silences, keep the last full take, cut, level the dialogue, and check words, tail and stream lengths. Use when someone hands over a raw recording (or a retake to splice in) and wants it trimmed before any plates, captions or storyboard. Not for a new reel: /reel-kit:talking-head runs this stage as part of the whole flow.
 ---
 
 # Reel A-cut
 
+> Part of the `/reel-kit:talking-head` flow, which runs this skill at the right stage. For a new reel, start with `/reel-kit:talking-head`; use this skill directly only to redo this one part. `$STATE` is the user's state folder (`$K state` prints it). When you start this stage and when you stop for the user, write `reel.json` → `status` (`stage`, `waiting_on`, `updated`) so `/reel-kit:talking-head` can resume.
+
 Everything later (storyboard, plates, captions, SFX) is timed to the A-cut, so it comes first and the user approves it before anything else. Commands are `reelkit` (see the reel-kit skill): `K=${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/bin/reelkit`, run from the video folder.
 
-Before starting, read `$REEL_KIT_HOME/learnings.md`. A learning beats this file. The kit default is: **never cut a pause shorter than 0.6 s, and shorten longer ones to 0.6 s instead of removing them.** Many creators pause for depth and cadence; a cut that's too deep kills it. A user who wants tighter cuts sets that in `learnings.md`. Retakes and false starts are still dropped whole.
+Before starting, read `$STATE/learnings.md`. A learning beats this file. The kit default is: **never cut a pause shorter than 0.6 s, and shorten longer ones to 0.6 s instead of removing them.** Many creators pause for depth and cadence; a cut that's too deep kills it. A user who wants tighter cuts sets that in `learnings.md`. Retakes and false starts are still dropped whole.
 
 ## Steps
 
 1. **Transcribe** each raw clip:
    ```sh
-   $K transcribe raw/IMG_3772.mov
+   $K transcribe raw/clip.mov
    ```
-   This writes `transcripts/IMG_3772.words.json` (read it for timing) and `IMG_3772.transcript.md` (read it to understand the take; give it to the user if they ask for the transcript).
+   This writes `transcripts/clip.json` (Whisper's full output, plus `.srt`, `.vtt`, `.txt`, `.tsv`), `clip.words.json` (word-level: every word with start, end, the gap before it and confidence; read it for timing) and `clip.transcript.md` (read it to understand the take; give it to the user if they ask for the transcript).
 2. **Paragraphs and retakes:**
    ```sh
-   $K paragraphs transcripts/IMG_3772.words.json --input raw/IMG_3772.mov --gap 1.5 --retranscribe --draft work/keep_config.json
+   $K paragraphs transcripts/clip.words.json --input raw/clip.mov --gap 1.5 --retranscribe --draft work/keep_config.json
    ```
    - Paragraphs come from real silences in the audio. Whisper's word times run across long gaps.
    - `--retranscribe` runs Whisper on each region on its own. Use it whenever there are retakes: it fixes drift and catches words Whisper dropped or invented in long gaps.
@@ -27,7 +29,7 @@ Before starting, read `$REEL_KIT_HOME/learnings.md`. A learning beats this file.
      - `ends mid-sentence: stall?`
      - `restarts inside`: a restart with no long pause before it. Split that segment by hand.
      - `DROP: short noise`: a blip Whisper hears as "Thank you."
-   - On IMG_3772 the draft matched the hand-picked cut within 0.05 s on every paragraph.
+   - On a test clip the draft matched a hand-picked cut within 0.05 s on every paragraph.
 3. **Edit the draft.** Check every DROP against `transcript.md`. Choose the mode:
    - `silence` (default): pauses under 0.6 s stay untouched; a longer pause is shortened to 0.6 s (`silence.keep`), never removed.
    - `paragraph`: segments kept whole, every pause inside left as recorded. Use it when a longer pause is clearly on purpose.
@@ -49,13 +51,18 @@ Before starting, read `$REEL_KIT_HOME/learnings.md`. A learning beats this file.
    - `tail_s` should be 0.05 to 0.5. A longer tail usually means a noise blip (reaching for the camera). End the last segment 0.1 to 0.3 s after the last word.
    - `longest_kept_pause_s`: in silence mode it should be about 0.6 s. Much shorter means a cut went too deep.
    - **Join frames:** at every join, tile the frames between the last kept word and the segment end at 4 fps (`$K grid work/acut-norm.mp4` around the join, or ffmpeg `fps=4,tile`) and look. If the speaker turns, looks down or reaches, end that segment 0.2 to 0.3 s after the last word. Check each segment start the same way.
-   - For several clips: check each paragraph's loudness (`$K loud work/acut-norm.mp4 --ss a --to b`). Paragraphs should be within about 0.5 dB, and `$K bands` within about 2 dB per band.
-6. **Checkpoint (stop):** give the user:
-   - the `acut-norm.mp4` path, its length and the loudness;
+   - For several clips: check each paragraph's loudness (`$K loud work/acut-norm.mp4 --ss a --to b`). Paragraphs should be within about 0.5 dB, and `$K bands work/acut-norm.mp4 --ss a --to b` within about 2 dB per band.
+6. **Framing:** `$K grid work/acut-norm.mp4` and look. The face should sit in y 350 to 1100 so cards (y 1260+) stay off the chin. If it sits lower, reframe into a new file: `ffmpeg -i work/acut-norm.mp4 -vf "scale=1199:2131,crop=1080:1920:60:211" -c:v libx264 -crf 17 -g 30 -r 30 -pix_fmt yuv420p -c:a copy work/acut-reframed.mp4` (11% zoom, moved up; tune the crop y), point `reel.json` `acut` at it, and grid it again. If the face is already high, skip this and say so. Don't lower the cards instead: lower cards run into the Instagram UI.
+7. **Self-checks** (report each in one line): word diff clean; `tail_s` 0.05 to 0.5; last frame not black (`$K qa work/acut-norm.mp4`); longest kept pause about 0.6 s; join frames checked; face in y 350 to 1100.
+8. **Checkpoint (Stop 1).** One message with:
+   - the `acut-norm.mp4` path (open it), its length and the loudness;
    - every dropped range (raw times and first words);
-   - the workflow options, with their defaults, from talking-head.
+   - the self-checks;
+   - **motion graphics or not:** Full (motion plates, tags, SFX) or Simple (title card and captions only). Always ask, with the profile default pre-filled; a default is not an answer;
+   - the other workflow options with their defaults (talking-head, Workflow options): title card and its exact text, captions style, color grade, voice EQ, despeck, B-roll, cutout;
+   - hooks (are there any to record or rank), the CTA, and any on-screen text you'll need.
 
-   Wait for an OK. If they want it in one pass, it's fine to follow straight on with reel-storyboard, as long as the A-cut is shown first.
+   Set `status.waiting_on` and wait for an OK. If they want it in one pass, it's fine to follow straight on with reel-storyboard, as long as the A-cut is shown first.
 
 ## Changes after review
 

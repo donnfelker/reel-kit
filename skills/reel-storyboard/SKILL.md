@@ -1,9 +1,11 @@
 ---
 name: reel-storyboard
-description: Plan a reel after the A-cut is approved - one scene per beat in scenes.json (A-roll, punch-ins, B-roll, photos, plates, title, captions), place the title with the safe-area check, and produce the contact sheet and storyboard.md for approval. Use before any HyperFrames build or render, or when the user asks to see the storyboard or a contact sheet.
+description: Plan a reel after the A-cut is approved: one scene per beat in scenes.json (A-roll, punch-ins, B-roll, photos, plates, title, captions), place the title with the safe-area check, and produce the contact sheet and storyboard.md for approval. Use before any HyperFrames build or render, or when the user asks to see the storyboard or a contact sheet. Not for a new reel: /reel-kit:talking-head runs this stage as part of the whole flow.
 ---
 
 # Reel storyboard and contact sheet
+
+> Part of the `/reel-kit:talking-head` flow, which runs this skill at the right stage. For a new reel, start with `/reel-kit:talking-head`; use this skill directly only to redo this one part. `$STATE` is the user's state folder (`$K state` prints it). When you start this stage and when you stop for the user, write `reel.json` → `status` (`stage`, `waiting_on`, `updated`) so `/reel-kit:talking-head` can resume.
 
 No build or render before the user approves this. The sheet is mocked with the build's own HTML, so it shows what will render. `K=${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/bin/reelkit`. Formats: the reel-kit skill.
 
@@ -27,12 +29,15 @@ No build or render before the user approves this. The sheet is mocked with the b
    - Use word anchors (`"@debt-0.1"`) for anything that lands on a word.
    - B-roll cadence and clip choice: reel-broll.
    - Plates: cards and counters for numbers and rules, a phone for screenshots, a page for a prompt to copy, split windows for a cutout layout (reel-cutout).
+   - **Classify every plate** before writing it: give it a `category` (`$K template categories`: listicle, quote, stat, progress, comparison, definition, process, screenshot, code, cta, hook, other). Write it on the plate (`"category": "listicle"`); `$K template save` uses it at Stop 3, and storyboard.md should list it per plate.
+   - **Reuse saved templates first:** run `$K template list`. When a plate's category matches a saved template, use it: `{"id": "h2", "template": "<name>", "s": ..., "e": ..., "mid": "...", "sub": "..."}`. The template gives the look and structure; the reel gives the times and copy. Say on the storyboard which plates came from templates ("h1 to h3: tip-card template").
    - Use the saved design system for plate copy and look: load `design_system.skill`, or read `design_system.path` (DESIGN.md). Colors and fonts come only from the theme.
 4. **Validate and mock:**
    ```sh
-   $K validate      # gaps, missing files, clips too short, cards overlapping
+   $K validate      # gaps, missing files, clips too short, cards overlapping; must print ok with no ERROR before the stop
    $K sheet         # --plain 5 adds a plain talking-head row when two versions are being compared
    ```
+   - Both commands apply the saved design system's theme (`theme.css` and fonts) on their own; check the sheet shows the user's colors and fonts, not the bundled `clean` look, unless that's what they chose.
    - If B-roll is baked (`$K picture`), the sheet uses the real frames from `work/picture.mp4`; otherwise it rebuilds each still from its source.
    - Visual options the user picked (grade, despeck) go on the sheet from their real output files.
 5. **Look at the sheet yourself** before sending it. Check for:

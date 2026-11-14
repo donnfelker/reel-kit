@@ -52,12 +52,14 @@ class Reel:
             self.scenes.append(s)
         for k, p in enumerate(self.sc.get("plates", [])):
             p = dict(p)
+            if p.get("template"):   # a saved template: its look, this reel's times and copy
+                from .templates import expand
+                p = expand(p)
             p.setdefault("id", f"p{k}")
             for f in ("s", "e", "zoom_at", "land", "cut_at"):
                 if f in p:
                     p[f] = self.t(p[f])
-            for sl in p.get("slides", []):
-                sl["s"], sl["e"] = self.t(sl["s"]), self.t(sl["e"])
+            p["slides"] = [dict(sl, s=self.t(sl.get("s", p["s"])), e=self.t(sl.get("e", p["e"]))) for sl in p.get("slides", [])]
             if p["type"] == "board":   # board items, lines and moves carry their own anchors
                 p["items"] = [dict(it, at=self.t(it.get("at", p["s"])), **({"until": self.t(it["until"])} if "until" in it else {})) for it in p.get("items", [])]
                 p["lines"] = [dict(ln, at=self.t(ln.get("at", p["s"]))) for ln in p.get("lines", [])]

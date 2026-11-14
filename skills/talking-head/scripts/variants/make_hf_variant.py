@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make a HyperFrames reel variant: copy read-book-plates, add a cold open (A-cut clip + hook card),
+"""Make a HyperFrames reel variant: copy an existing reel project, add a cold open (A-cut clip + hook card),
 a wipe into the body, and shift the body by H = clip length.
 usage: make_hf_variant.py <hook number 1-3> <dest dir name>"""
 import json, re, shutil, sys, os

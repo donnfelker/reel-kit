@@ -28,7 +28,7 @@ When a retake comes from another file (a new recording of one paragraph, a new o
 5. Check tone: band RMS (`lowpass=f=120`, `bandpass=f=400:width_type=o:w=1`, `bandpass=f=5000:width_type=o:w=1`, `highpass=f=10000`, each with `astats`) of the new take against a neighboring paragraph. Within ~2 dB per band is a match; more means an EQ match is needed.
 6. Check the noise floor of each clip in a pause (`astats` RMS). A big difference shows as a jump in room tone at the cut.
 
-Example (Stop Stopping, 2026-11-10): the IMG_3802 retake was -35.2 LUFS against -32 for IMG_3801, so +2.9 dB; the closer was 2.5 dB hot, so -2.2 dB; paragraphs then landed at -14.1, -14.2, -13.9, -13.4.
+Example: a retake from a second clip was -35.2 LUFS against -32 for the first, so +2.9 dB; the closer was 2.5 dB hot, so -2.2 dB; paragraphs then landed at -14.1, -14.2, -13.9, -13.4.
 
 ## 3. Instagram master (final pass on every delivered render)
 

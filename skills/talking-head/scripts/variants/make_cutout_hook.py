@@ -2,7 +2,7 @@ import os
 #!/usr/bin/env python3
 """Make a cutout reel with a new hook: copy hf-07-cutout, add a cold open (the hook clip in the
 same framed + head-breakout layout, the hook card in the top half), a wipe, and shift the body.
-The IMG_3702 hooks sit about 80px lower in frame than the A-cut, so the hook clip is placed 80px higher.
+Hooks recorded separately can sit lower (80 px in one test) in frame than the A-cut, so measure the difference and place the hook clip that much higher.
 usage: make_cutout_hook.py <hook n> <dest dir name>"""
 import json, re, shutil, sys
 ROOT = os.environ.get("REEL_ROOT", os.getcwd())  # the video folder: project/ (base HyperFrames build) + reel-variants/

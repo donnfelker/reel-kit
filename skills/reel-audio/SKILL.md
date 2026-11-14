@@ -1,9 +1,11 @@
 ---
 name: reel-audio
-description: Audio for talking-head reels - dialogue leveling on the A-cut, matching retakes recorded in different clips, the SM7B-style voice EQ, the Instagram master (-14.5 LUFS, -1.5 dBTP true peak, 35 Hz high-pass, 24-bit WAV + 320k AAC), loudness and band checks, and proving every SFX is audible. Use when the user asks about levels, loudness, "sound like an SM7B", mastering for Instagram/YouTube, or a retake that sounds different.
+description: Audio for talking-head reels: dialogue leveling on the A-cut, matching retakes recorded in different clips, the SM7B-style voice EQ, the Instagram master (-14.5 LUFS, -1.5 dBTP true peak, 35 Hz high-pass, 24-bit WAV + 320k AAC), loudness and band checks, and proving every SFX is audible. Use when the user asks about levels, loudness, "sound like an SM7B", mastering for Instagram/YouTube, or a retake that sounds different. Not for a new reel: /reel-kit:talking-head runs this stage as part of the whole flow.
 ---
 
 # Reel audio
+
+> Part of the `/reel-kit:talking-head` flow, which runs this skill at the right stage. For a new reel, start with `/reel-kit:talking-head`; use this skill directly only to redo this one part. `$STATE` is the user's state folder (`$K state` prints it). When you start this stage and when you stop for the user, write `reel.json` → `status` (`stage`, `waiting_on`, `updated`) so `/reel-kit:talking-head` can resume.
 
 `K=${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/bin/reelkit`. Targets and the reasons behind them are in `${CLAUDE_PLUGIN_ROOT}/skills/talking-head/references/audio.md`; this file says which command does what.
 
@@ -17,12 +19,12 @@ description: Audio for talking-head reels - dialogue leveling on the A-cut, matc
 
 ## Matching a retake from another clip
 
-1. Measure each kept range on the **raw** files: `$K loud raw/IMG_3802.mov --ss 24.55 --to 35.2`.
+1. Measure each kept range on the **raw** files: `$K loud raw/clip-2.mov --ss 24.55 --to 35.2`.
 2. Set `gain_db` on that segment in `keep_config.json` so it matches its neighbors. A short punchy opener can sit about 1 dB hot.
 3. `$K acut`. With several inputs or any gain, it normalizes with one fixed gain plus a limiter, keeping the matched levels.
-4. Check each paragraph: `$K loud work/acut-norm.mp4 --ss a --to b`, all within about 0.5 dB. Then `$K bands` on the new take against a neighbor. If it's off by more than 2 dB per band, it needs an EQ match.
+4. Check each paragraph: `$K loud work/acut-norm.mp4 --ss a --to b`, all within about 0.5 dB. Then `$K bands <file> --ss a --to b` on the new take against a neighbor. If it's off by more than 2 dB per band, it needs an EQ match.
 
-Example (Stop Stopping): the IMG_3802 retake got +2.9 dB and the closer -2.2 dB. Paragraphs landed at -14.4 and -14.2.
+Example: a retake from a second clip got +2.9 dB and a hot closer -2.2 dB. Paragraphs landed at -14.4 and -14.2.
 
 ## SM7B voice EQ
 

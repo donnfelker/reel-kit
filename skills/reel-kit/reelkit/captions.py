@@ -1,6 +1,6 @@
 """Captions from the A-cut words. Styles:
   pills    groups of up to 3 words, break on punctuation or a 0.35 s gap, active word in accent at 1.06x (default)
-  oneword  one white word at a time, no pill (Stop Stopping)
+  oneword  one white word at a time, no pill
 `keys` in reel.json stay accent for the whole group. Split windows move captions to y 902 in ink (alt)."""
 import html, json, re
 from .core import KIT
