@@ -11,9 +11,11 @@ A Claude Code plugin. Built so a team can produce reels for one creator in that 
 In Claude Code:
 
 ```
-/plugin marketplace add <git-url-or-path-to-this-repo>
+/plugin marketplace add donnfelker/reel-kit
 /plugin install reel-kit@reel-kit
 ```
+
+The repo is private: each teammate needs read access on GitHub and a working `gh auth login` or SSH key.
 
 For local development, point the marketplace at your clone:
 
