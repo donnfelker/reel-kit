@@ -34,6 +34,8 @@ description: Finish a reel for posting: write the Instagram/Facebook caption and
 
 ## 2. Publish (only after the user confirms platforms and timing at Stop 4)
 
+Ask with AskUserQuestion (talking-head `references/questions.md`, Stop 4): where (`multiSelect`, the profile's platforms) and when (post now, schedule, or post it myself).
+
 Re-read both copy files first; the user may have edited them. The file to post is the final master (the `_sm7b_ig-master` MP4 if that's what shipped). Skip any platform the user says it's already on. Post now unless they asked for a time.
 
 ### 2a. How this user publishes (asked once, then remembered)

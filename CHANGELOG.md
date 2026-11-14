@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 (2026-11-14)
+
+- Stops ask every decision with AskUserQuestion: one decision per question, plain-language context, a description on every option (`talking-head/references/questions.md`). No more bare "Full or Simple?"; despeck, hooks and the CTA each get their own question, and options that don't apply get their own report line with the reason.
+
 ## 1.2.0 (2026-11-14)
 
 - Title styles: `none`, `pinned`, or a large `intro` title for the first 3 to 5 s with an exit and a whoosh; captions wait for it; `titlecheck` sizes the card from reel.json and adds a chest slot.

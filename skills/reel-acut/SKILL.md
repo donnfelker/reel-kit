@@ -54,14 +54,20 @@ Before starting, read `$STATE/learnings.md`. A learning beats this file. The kit
    - For several clips: check each paragraph's loudness (`$K loud work/acut-norm.mp4 --ss a --to b`). Paragraphs should be within about 0.5 dB, and `$K bands work/acut-norm.mp4 --ss a --to b` within about 2 dB per band.
 6. **Framing:** `$K grid work/acut-norm.mp4` and look. The face should sit in y 350 to 1100 so cards (y 1260+) stay off the chin. If it sits lower, reframe into a new file: `ffmpeg -i work/acut-norm.mp4 -vf "scale=1199:2131,crop=1080:1920:60:211" -c:v libx264 -crf 17 -g 30 -r 30 -pix_fmt yuv420p -c:a copy work/acut-reframed.mp4` (11% zoom, moved up; tune the crop y), point `reel.json` `acut` at it, and grid it again. If the face is already high, skip this and say so. Don't lower the cards instead: lower cards run into the Instagram UI.
 7. **Self-checks** (report each in one line): word diff clean; `tail_s` 0.05 to 0.5; last frame not black (`$K qa work/acut-norm.mp4`); longest kept pause about 0.6 s; join frames checked; face in y 350 to 1100.
-8. **Checkpoint (Stop 1).** One message with:
+8. **Checkpoint (Stop 1).** First a report as text, one item per line:
    - the `acut-norm.mp4` path (open it), its length and the loudness;
    - every dropped range (raw times and first words);
    - the self-checks;
-   - **motion graphics or not:** Full (motion plates, tags, SFX) or Simple (title card and captions only). Always ask, with the profile default pre-filled; a default is not an answer;
+   - any option that doesn't apply or is already settled, each on its own line with the reason ("Despeck: not needed. It removes lint and white specks on dark clothing, and this shirt has none.").
+
+   Then ask every open decision with the **AskUserQuestion** tool, following talking-head `references/questions.md`: one decision per question, plain-language context, a description on every option, up to 4 per call. The decisions:
+   - **motion graphics or not:** animated cards and diagrams with sound effects (Full) or just the speaker, captions and a title (Simple). Always ask, with the profile default first; a default is not an answer;
    - **title style:** none, pinned (a small card for the whole reel or until a time), or intro (a large title for the first 3 to 5 s, then it leaves); and its exact text. Always list all three;
-   - the other workflow options with their defaults (talking-head, Workflow options): captions style, color grade, voice EQ, despeck, B-roll, cutout;
-   - hooks (are there any to record or rank), the CTA, and any on-screen text you'll need.
+   - voice EQ, captions style, color grade, extra footage (B-roll or cutout), each its own question;
+   - despeck, as its own question, only when specks were seen on dark clothing;
+   - hooks (any recorded?) and the CTA keyword, as two separate questions;
+   - which take, only when there are alternate full takes;
+   - any on-screen text you'll need (a prompt they said "copy this" about).
 
    Set `status.waiting_on` and wait for an OK. If they want it in one pass, it's fine to follow straight on with reel-storyboard, as long as the A-cut is shown first.
 

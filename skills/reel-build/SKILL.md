@@ -47,7 +47,7 @@ description: Turn an approved reel storyboard into a HyperFrames project and ren
    Then give the user the path, length, I, LRA and TP.
 6. **Hooks and variants**, if chosen at Stop 1: run talking-head Stages 10 and 11 (`references/stages.md`) now, then master each the same way.
 7. **Go straight on to copy** (reel-publish section 1). Stop 3 is one message: the render report, the copy files, and the template question below.
-8. **Offer to save templates (part of Stop 3, never skipped):** list each plate that was built fresh (no `template` field), with its category and id, for example "h1 (listicle card), yrs (stat counter), flow (process board)". Ask in the same Stop 3 message which ones to save for future reels. For each yes:
+8. **Offer to save templates (part of Stop 3, never skipped):** ask with AskUserQuestion (`multiSelect`) which graphics built fresh this time (no `template` field) to save for future reels: one option per plate, labeled with its id, category and copy ("h1: listicle card, 'Your face on your Slack avatar'"), described in plain words ("a card that numbers each tip; next time a reel has a list, it reuses this look"). For each yes:
    ```sh
    $K template save <plate id> --name <short-name>        # category comes from the plate; --category to override
    ```
