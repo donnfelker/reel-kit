@@ -1,0 +1,23 @@
+<template>
+  <style>
+/*COMMON*/
+  </style>
+  <div id="root" data-composition-id="agentsfile" data-width="1080" data-height="1920">
+    <div id="af-card" class="card clip" data-start="0" data-duration="7.550"><div class="file"><span id="af-type" class="mono"><span class="wd"><span class="ch">A</span><span class="ch">G</span><span class="ch">E</span><span class="ch">N</span><span class="ch">T</span><span class="ch">S</span><span class="ch">.</span><span class="ch">m</span><span class="ch">d</span></span></span></div><div id="af-sub" class="sub">The first file your agent reads on startup.</div></div>
+  </div>
+  <script>
+    // A-cut times; L() converts to scene-local.
+    const START = 17.1;
+    const tl = gsap.timeline({ paused: true });
+    const L = (t) => Math.max(0, t - START);
+    const IN = (sel, t) => tl.fromTo(sel, { opacity: 0, x: -90 }, { opacity: 1, x: 0, duration: 0.4, ease: "power4.out" }, L(t));
+    const OUT = (sel, t) => tl.to(sel, { opacity: 0, x: 90, duration: 0.3, ease: "power2.in" }, L(t));
+    const POP = (sel, t) => tl.fromTo(sel, { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2.4)" }, L(t));
+    const TYPE = (sel, t, d) => { const n = document.querySelectorAll(sel + " .ch").length; tl.fromTo(sel + " .ch", { opacity: 0 }, { opacity: 1, duration: 0.01, stagger: d / n, ease: "none" }, L(t)); };
+    IN("#af-card", 17.15);
+    TYPE("#af-type", 18.74, 0.7);
+    tl.fromTo("#af-sub", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, L(20.64));
+    OUT("#af-card", 24.3);
+    window.__timelines["agentsfile"] = tl;
+  </script>
+</template>

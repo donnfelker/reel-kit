@@ -1,0 +1,12 @@
+{
+  "name": "clean",
+  "about": "Default theme: popular open-license social fonts, white cards, near-black ink, one red-orange accent.",
+  "fonts": [
+    {"family": "Display", "file": "$SKILL/assets/fonts/Montserrat.ttf", "weight": "100 900"},
+    {"family": "Body", "file": "$SKILL/assets/fonts/Inter.ttf", "weight": "100 900"},
+    {"family": "Mono", "file": "$SKILL/assets/fonts/RobotoMono.ttf", "weight": "100 700"}
+  ],
+  "display_weight": 900,
+  "caption_case": "uppercase",
+  "colors": {"paper": "#FFFFFF", "ink": "#111111", "accent": "#E63B2E", "line": "#E2E2E2", "muted": "#5C5C5C", "dark": "#111111", "shadow": "rgba(0,0,0,.35)"}
+}

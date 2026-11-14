@@ -1,0 +1,21 @@
+<template>
+  <style>
+/*COMMON*/
+  </style>
+  <div id="root" data-composition-id="tag3" data-width="1080" data-height="1920">
+    <div id="tag3-el" class="top-tag clip" data-start="0" data-duration="43.700"><span class="dot"></span><span class="muted">03</span><span>Verify</span></div>
+  </div>
+  <script>
+    // A-cut times; L() converts to scene-local.
+    const START = 111.1;
+    const tl = gsap.timeline({ paused: true });
+    const L = (t) => Math.max(0, t - START);
+    const IN = (sel, t) => tl.fromTo(sel, { opacity: 0, x: -90 }, { opacity: 1, x: 0, duration: 0.4, ease: "power4.out" }, L(t));
+    const OUT = (sel, t) => tl.to(sel, { opacity: 0, x: 90, duration: 0.3, ease: "power2.in" }, L(t));
+    const POP = (sel, t) => tl.fromTo(sel, { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2.4)" }, L(t));
+    const TYPE = (sel, t, d) => { const n = document.querySelectorAll(sel + " .ch").length; tl.fromTo(sel + " .ch", { opacity: 0 }, { opacity: 1, duration: 0.01, stagger: d / n, ease: "none" }, L(t)); };
+    IN("#tag3-el", 111.15);
+    OUT("#tag3-el", 154.45);
+    window.__timelines["tag3"] = tl;
+  </script>
+</template>

@@ -1,0 +1,38 @@
+<template>
+  <style>
+    /*THEME*/
+    #root { position: absolute; inset: 0; background: transparent; }
+    #root * { box-sizing: border-box; margin: 0; padding: 0; }
+    /* one white word at a time on the chest, no pill (Stop Stopping, 2026-11-10) */
+    .cap-g { position: absolute; left: 80px; right: 140px; top: /*TOP*/1330px; height: 120px; display: flex; align-items: center; justify-content: center; overflow: visible; }
+    .cap-pill { display: inline-flex; align-items: center; white-space: nowrap; }
+    .cap-w { display: inline-block; font-family: "Body"; font-weight: 700; font-size: 88px; line-height: 1; letter-spacing: -0.01em; color: var(--paper);
+      text-shadow: 0 2px 6px rgba(0,0,0,.45), 0 0 18px rgba(0,0,0,.25); transform-origin: 50% 60%; }
+    /* cutout b-roll window: ink word on the paper, between the b-roll card and the head */
+    .cap-g.alt { top: 902px; height: 100px; }
+    .cap-g.alt .cap-w { color: var(--ink); text-shadow: none; }
+  </style>
+  <div id="root" data-composition-id="captions" data-width="1080" data-height="1920">
+<!--GROUPS-->
+  </div>
+  <script>
+    // Word timings come from a Whisper pass on the A-cut, so they match this timeline 1:1.
+    const G = /*G*/[];
+    const fit = window.__hyperframes && window.__hyperframes.fitTextFontSize;
+    if (fit) {
+      G.forEach((g, k) => {
+        const pill = document.getElementById("cap-p" + k);
+        const r = fit(pill.textContent, { fontFamily: "Body", fontWeight: 700, maxWidth: 820, baseFontSize: 88, minFontSize: 56 });
+        if (r && r.fontSize < 88) pill.querySelectorAll(".cap-w").forEach((el) => (el.style.fontSize = r.fontSize + "px"));
+      });
+    }
+    const tl = gsap.timeline({ paused: true });
+    G.forEach((g, k) => {
+      const pill = "#cap-p" + k;
+      const half = (g.e - g.s) / 2, din = Math.min(0.08, half), dout = Math.min(0.05, half);
+      tl.fromTo(pill, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: din, ease: "back.out(2)" }, g.s);
+      tl.to(pill, { opacity: 0, duration: dout, ease: "power2.in" }, g.e - dout);
+    });
+    window.__timelines["captions"] = tl;
+  </script>
+</template>

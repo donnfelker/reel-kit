@@ -1,0 +1,18 @@
+{
+  "name": "reel-kit",
+  "owner": {
+    "name": "Donn Felker",
+    "email": "donnfelker@gmail.com"
+  },
+  "metadata": {
+    "description": "Turn a raw vertical talking-head clip into a finished, mastered Instagram Reel / YouTube Short in the creator's own design system.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "reel-kit",
+      "source": "./",
+      "description": "10 skills for talking-head reels: /talking-head runs the whole flow (A-cut, storyboard, motion plates, captions, SFX, Instagram master, copy, publish); the stage skills (reel-acut, reel-storyboard, reel-build, reel-broll, reel-cutout, reel-audio, reel-publish) and reel-design-system set up and remember each creator's look."
+    }
+  ]
+}

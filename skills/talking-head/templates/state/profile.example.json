@@ -1,0 +1,29 @@
+{
+  "schema": 2,
+  "creator": "Your Name",
+  "design_system": null,
+  "theme": "clean",
+  "voice_skill": null,
+  "writing_rules": {
+    "no_dashes": false,
+    "banned": [],
+    "notes": ""
+  },
+  "videos_root": "~/Videos/reels",
+  "folder_name": "YYYYMMDD-slug",
+  "platforms": [
+    "instagram"
+  ],
+  "publish": null,
+  "sfx_dir": null,
+  "defaults": {
+    "preset": "full",
+    "captions": "pill-groups",
+    "title_card": "none",
+    "grade": "none",
+    "voice_eq": "none",
+    "despeck": "offer-if-seen",
+    "hooks": "ask"
+  },
+  "hyperframes_version": "0.9.13"
+}

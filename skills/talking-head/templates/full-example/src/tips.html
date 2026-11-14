@@ -1,0 +1,24 @@
+<template>
+  <style>
+/*COMMON*/
+  </style>
+  <div id="root" data-composition-id="tips" data-width="1080" data-height="1920">
+    <div id="tips-card" class="card clip" data-start="0" data-duration="6.200"><div class="eyebrow">Future-proof it</div><div class="tiles"><div id="tips-1" class="tile"><b>01</b><span>AGENTS.md</span></div><div id="tips-2" class="tile"><b>02</b><span>Agent-ready</span></div><div id="tips-3" class="tile"><b>03</b><span>Self-testing</span></div></div></div>
+  </div>
+  <script>
+    // A-cut times; L() converts to scene-local.
+    const START = 10.5;
+    const tl = gsap.timeline({ paused: true });
+    const L = (t) => Math.max(0, t - START);
+    const IN = (sel, t) => tl.fromTo(sel, { opacity: 0, x: -90 }, { opacity: 1, x: 0, duration: 0.4, ease: "power4.out" }, L(t));
+    const OUT = (sel, t) => tl.to(sel, { opacity: 0, x: 90, duration: 0.3, ease: "power2.in" }, L(t));
+    const POP = (sel, t) => tl.fromTo(sel, { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2.4)" }, L(t));
+    const TYPE = (sel, t, d) => { const n = document.querySelectorAll(sel + " .ch").length; tl.fromTo(sel + " .ch", { opacity: 0 }, { opacity: 1, duration: 0.01, stagger: d / n, ease: "none" }, L(t)); };
+    IN("#tips-card", 10.5);
+    POP("#tips-1", 10.7);
+    POP("#tips-2", 10.98);
+    POP("#tips-3", 11.26);
+    OUT("#tips-card", 16.35);
+    window.__timelines["tips"] = tl;
+  </script>
+</template>

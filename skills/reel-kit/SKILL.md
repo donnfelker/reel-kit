@@ -1,0 +1,129 @@
+---
+name: reel-kit
+description: Shared library and file formats behind the reel skills (reel-acut, reel-storyboard, reel-build, reel-broll, reel-cutout, reel-audio, reel-publish, reel-design-system) and talking-head. Use when you need the reelkit CLI, the reel.json / keep_config.json / scenes.json formats, or to add a plate type, caption style or check that every video should get.
+---
+
+# Reel kit
+
+One CLI, `reelkit`, replaces the code each video used to re-write: the A-cut builder, the storyboard script, the HyperFrames `build.py`, the picture-track bake, loudness passes, frame grids and the SFX check. The other reel skills say which commands to run and when. This file is the reference.
+
+```sh
+K=${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/bin/reelkit     # run from the video folder (the one holding reel.json)
+```
+
+If `CLAUDE_PLUGIN_ROOT` isn't set (the skills were copied into another agent), `bin/reelkit` is in this skill's folder. The kit finds its sibling `talking-head` skill on its own.
+
+**State folder** (`$K state` prints it): `$REEL_KIT_HOME`, else `~/.config/reel-kit`. It holds `profile.json` (with the saved `design_system`), `learnings.md`, `projects.jsonl`, `themes/`, `design-system/` and `sfx/`. Nothing personal lives in the plugin.
+
+Ground rules (from talking-head, enforced by the kit where it can):
+- **Never overwrite.** A second A-cut becomes `acut-v2.mp4`. Renders are timestamped. `picture`, `master` and `paragraphs --draft` refuse existing paths. Generated project files are rewritten only in folders the kit built (`build.json` marks them).
+- **Everything is timed to the A-cut**, in seconds or word anchors (below).
+- **One source of truth.** `scenes.json` drives the contact sheet and the build, so what was approved is what renders.
+- Every video HyperFrames seeks is `-g 30`. HyperFrames is pinned from `profile.json` (`hyperframes_version`).
+
+## Commands
+
+| Stage | Command | What it does |
+|---|---|---|
+| Transcribe | `$K transcribe raw/IMG_1.mov` | mlx_whisper, then `transcripts/<name>.words.json` (word-level, for the agent) and `<name>.transcript.md` (readable, pauses ≥ 0.6 s marked) |
+| | `$K words transcripts/x.json` | the two files from an existing Whisper JSON |
+| A-cut | `$K paragraphs transcripts/IMG_1.words.json --input raw/IMG_1.mov --gap 1.5 --retranscribe --draft work/keep_config.json` | paragraphs from real silences, retakes, stalls and noise flagged, a keep_config draft keeping the last take |
+| | `$K acut [work/keep_config.json] [--name acut-v2]` | concat with 12 ms fades, normalize, stream-length fix, transcript, word diff, tail check |
+| Audio | `$K loud <file> [--ss --to]`, `$K bands <file>` | I / LRA / true peak; band RMS for tone matching |
+| | `$K master <mix.mp4> <outbase> [--sm7b]` | Instagram master (WAV + MP4) |
+| | `$K sfxcheck <mix.mp4>` | every SFX in build.json measured against the residue |
+| Storyboard | `$K validate` | reel.json + scenes.json errors (gaps, missing files, clips too short) |
+| | `$K titlecheck work/acut-norm.mp4 --title-h 150 --one-line-h 90` | title placement (talking-head `title_safe_check.py`) |
+| | `$K sheet [--plain 5]` | `storyboard/contact-sheet.png` + `storyboard.md`, mocked with the build's own HTML |
+| Build | `$K picture` | bake `work/picture.mp4` when scenes need it |
+| | `$K build [--project project]` | the HyperFrames project |
+| Render | `$K render --name <slug>_<theme>[_variant] [--sm7b]` | check, render, SFX check, [SM7B] master, stream/black-frame QA, frame grid |
+| QA | `$K probe`, `$K qa`, `$K grid <video>`, `$K mattecheck <webm> --line 725` | |
+| Publish | `$K lint instagram-caption.txt --limit 2200`, `$K upload <mp4>` | the profile's `writing_rules` (dashes, banned words) + length; Postiz upload |
+| Look | `$K themepreview <theme> [--still <clip or image>]` | PNG of a theme drawn with the build's CSS (reel-design-system) |
+| SFX | `$K sfxlist`, `$K sfxadd <file> <name> [--ss --to] --source "<url> (<license>)"` | every usable SFX name; add a downloaded sound, trimmed and normalized to -15.7 dBFS (talking-head `references/sfx.md`) |
+| State | `$K state` | state folder, profile, design system, themes, SFX folders |
+
+## reel.json
+
+```json
+{"slug": "one-boring-rule", "theme": "clean",
+ "title": "1 boring rule →<br>$100K+ debt gone", "title_y": 1274, "title_end": 8.2,
+ "acut": "work/acut-norm.mp4", "transcript": "transcripts/acut.words.json", "duration": 48.5,
+ "captions": "pills", "caption_y": 1122, "keys": ["debt", "2,300"], "word_fixes": {"Cloud": "Claude"},
+ "scenes": "storyboard/scenes.json", "questions": ["Full screen or card for the B-roll?"]}
+```
+- `title_end`: seconds or an anchor; `null` pins the title for the whole reel. Leave `title` out for no title. Symbols like → are set in the Body font automatically (many display fonts have no arrow).
+- `theme`: leave it out to use the saved design system's theme (`profile.design_system.theme`).
+- `title_y` comes from `titlecheck`, never a guess.
+- `captions`: `pills` (≤ 3 words, active word accent) or `oneword` (white, one word at a time).
+- `transcript` defaults to `transcripts/<acut stem without -norm>.words.json`.
+- No `scenes.json` = the Simple preset (A-roll, title, captions).
+
+## keep_config.json (A-cut)
+
+```json
+{"inputs": ["raw/IMG_3801.mov", "raw/IMG_3802.mov"], "mode": "paragraph",
+ "segments": [{"in": 0, "start": 6.55, "end": 19.45, "gain_db": 0, "note": "P1"},
+              {"in": 1, "start": 24.55, "end": 35.2, "gain_db": 2.9, "note": "P3 retake from IMG_3802"}],
+ "silence": {"min": 0.6, "db": -40, "keep": 0.6}, "protect": [{"in": 0, "at": 51.2}], "fade_ms": 12}
+```
+- `mode: silence` (default) shortens each silence ≥ `silence.min` inside a segment to `silence.keep` seconds (0.6) and leaves shorter pauses alone. Pauses are pacing, so they are never cut to nothing. Old configs with `pad` still work. `paragraph` keeps each segment whole (cut only between paragraphs).
+- Several inputs or any `gain_db` switch the normalize step to one fixed gain plus a limiter, so matched takes keep their relative levels.
+
+## scenes.json (storyboard and build)
+
+```json
+{"version": 1,
+ "sources": {"bike": {"file": "raw/working-out.mov", "vf": "scale=1080:1920:flags=lanczos"},
+             "hat": {"file": "raw/desk-1.MOV", "vf": "crop=608:1080:{x}:0,scale=1080:1920"}},
+ "scenes": [{"s": 0, "e": 4.25, "kind": "aroll"},
+            {"s": 4.25, "e": 8.2, "kind": "aroll", "zoom": 1.15},
+            {"s": 9.6, "e": 12.7, "kind": "broll", "src": "bike", "in": 1.6},
+            {"s": 35.5, "e": 38.9, "kind": "broll", "src": "hat", "in": 2.0, "pan": [450, 1250]},
+            {"s": 27.1, "e": 30.7, "kind": "blur"},
+            {"s": 43.6, "e": 44.4, "kind": "broll", "src": "bike", "in": 3.0, "montage": 0},
+            {"s": 50, "e": 52, "kind": "photo", "image": "raw/beach.jpg", "zoom": [1.0, 1.08]}],
+ "plates": [{"id": "cnt", "type": "counter", "s": 12.75, "e": 16.05, "to": 2300, "suffix": "+", "sub": "days in a row", "land": 14.6},
+            {"id": "nv", "type": "card", "s": "@never-0.15", "e": 24.3, "mid": "Never skip a day."},
+            {"id": "ph", "type": "phone", "s": 27.12, "e": 30.65, "image": "raw/zero-balance.png", "zoom_at": "@debt-0.1", "zoom": 1.7, "origin": "28% 36%"}],
+ "sfx": [{"t": 44.4, "name": "pop1"}], "sfx_auto": true}
+```
+- **Scenes** cover 0 to the duration with no gaps. Kinds:
+  - `aroll`: `zoom` 1.15 is a punch-in around the face.
+  - `broll`: a full-screen source clip. `vf` defaults to cover-crop. `{x}` in `vf` plus `pan` pans across the scene.
+  - `blur`: darkened, blurred A-roll, used behind a phone plate.
+  - `photo`: a still with a slow push.
+  - `montage: n`: a pop instead of a whoosh on the cut.
+- **Plates**, in `reelkit/plates.py`:
+  - `card` (`big`/`mid`/`sub`): text card at y 1290, under the captions.
+  - `counter`: counts up and pops on `land`.
+  - `phone`: zooms the screen content, not the phone, so the frame stays below y 220. `cut: true` shows it with no animation and no SFX.
+  - `page`: full-screen paper with mono text from `file`, for a prompt to copy.
+  - `split`: the cutout split window, described in reel-cutout.
+  - `board`: motion graphics from items placed by center (chips, rows, a typed search box, wiki nodes and lines, chat bubbles, a gather box), each popping in on its own anchor; `gather_at` flies items into a box, `drift_at` scatters them, `sheet_at` adds contact-sheet frames per step. Full-frame boards go over a `blur` scene; chest boards sit below the captions. Spec in `plates.py`.
+- **Times** are seconds or word anchors: `"@debt"`, `"@never#2-0.15"` (2nd "never", 0.15 s early). Anchors survive A-cut changes.
+- **SFX** are automatic:
+  - A whoosh on every plate enter and exit, and on every cut into or out of B-roll, photo or blur that no plate covers.
+  - w6 on a phone zoom or slide change.
+  - Pops on counters, montage cuts and labels, rising a semitone each.
+  - Typing under typed text.
+  - Add extras in `sfx`; turn the automatic ones off with `sfx_auto: false`, or per plate or scene with `"sfx": false`.
+
+## Adding to the kit
+
+- **A new plate type:** add its CSS, `html_for` (live and static), `js_for` and `sfx_for` in `reelkit/plates.py`, plus the type in `scenes.PLATES`. The sheet and the build both pick it up.
+- **A new caption style:** add `templates/captions_<style>.html` with `/*THEME*/`, `/*TOP*/<y>px`, `<!--GROUPS-->` and `/*G*/[]`, then add it to `captions.py`.
+- **A rule that every video needs** (a check, a default): put it in the kit, not in a per-video script. Note it in talking-head's learnings if it came from a correction.
+
+## Files
+
+- `bin/reelkit`: CLI entry.
+- `reelkit/`:
+  - `core.py`: paths, ffmpeg, Chrome, never-overwrite.
+  - `transcript.py`: words, anchors.
+  - `acut.py`, `audio.py`, `scenes.py`, `picture.py`, `plates.py`, `captions.py`, `title.py`, `build.py`, `sheet.py`, `render.py`, `qa.py`, `publish.py`.
+- `templates/`: `captions_pills.html` and `captions_oneword.html`.
+- `scripts/clean_person.py`: MediaPipe person-mask cleanup for cutouts.
+- `reelkit/preview.py`: `themepreview`.
+- Theme, title check, SM7B chain and bundled SFX stay in the sibling `talking-head` skill (`scripts/apply_theme.py`, `scripts/title_safe_check.py`, `scripts/sm7b_eq.txt`, `assets/sfx/`, `themes/clean.json`); the kit reads them from there. User themes and added SFX are in the state folder.

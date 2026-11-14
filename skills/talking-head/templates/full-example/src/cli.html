@@ -1,0 +1,25 @@
+<template>
+  <style>
+/*COMMON*/
+  </style>
+  <div id="root" data-composition-id="cli" data-width="1080" data-height="1920">
+    <div id="cli-card" class="card clip" data-start="0" data-duration="16.460"><div class="eyebrow">Desktop or local app</div><div id="cli-head" class="display small">Ship a <span class="em">CLI</span></div><div class="term mono"><div id="cli-cmd"><span class="wd"><span class="ch">$</span></span> <span class="wd"><span class="ch">y</span><span class="ch">o</span><span class="ch">u</span><span class="ch">r</span><span class="ch">a</span><span class="ch">p</span><span class="ch">p</span></span> <span class="wd"><span class="ch">-</span><span class="ch">-</span><span class="ch">h</span><span class="ch">e</span><span class="ch">l</span><span class="ch">p</span></span></div><div id="cli-l1" class="dim">commands: create  list  sync  export</div><div id="cli-l2" class="dim">run `yourapp &lt;cmd&gt; --help` for details</div></div></div>
+  </div>
+  <script>
+    // A-cut times; L() converts to scene-local.
+    const START = 94.54;
+    const tl = gsap.timeline({ paused: true });
+    const L = (t) => Math.max(0, t - START);
+    const IN = (sel, t) => tl.fromTo(sel, { opacity: 0, x: -90 }, { opacity: 1, x: 0, duration: 0.4, ease: "power4.out" }, L(t));
+    const OUT = (sel, t) => tl.to(sel, { opacity: 0, x: 90, duration: 0.3, ease: "power2.in" }, L(t));
+    const POP = (sel, t) => tl.fromTo(sel, { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2.4)" }, L(t));
+    const TYPE = (sel, t, d) => { const n = document.querySelectorAll(sel + " .ch").length; tl.fromTo(sel + " .ch", { opacity: 0 }, { opacity: 1, duration: 0.01, stagger: d / n, ease: "none" }, L(t)); };
+    IN("#cli-card", 94.59);
+    POP("#cli-head", 99.78);
+    TYPE("#cli-cmd", 101.1, 0.8);
+    tl.fromTo("#cli-l1", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.25 }, L(102.9));
+    tl.fromTo("#cli-l2", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.25 }, L(106.86));
+    OUT("#cli-card", 110.65);
+    window.__timelines["cli"] = tl;
+  </script>
+</template>

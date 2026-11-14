@@ -1,0 +1,131 @@
+"""reel.json + scenes.json: load, resolve word anchors, validate. The storyboard and the build both read these,
+so the contact sheet shows exactly what renders."""
+import pathlib
+from .core import die, load, probe
+from . import transcript as tx
+
+KINDS = {"aroll", "broll", "blur", "photo"}
+PLATES = {"card", "counter", "phone", "page", "split", "board"}
+
+
+class Reel:
+    def __init__(self, root):
+        self.root = pathlib.Path(root)
+        self.r = load(self.root / "reel.json")
+        self.acut = self.root / self.r.get("acut", "work/acut-norm.mp4")
+        if not self.acut.exists():
+            die(f"reel.json acut {self.acut} not found")
+        self.duration = float(self.r.get("duration") or round(probe(self.acut)["video"]["duration"] - 0.05, 2))
+        self.words = tx.load_words(self._transcript())
+        self.keys = {tx.norm(k) for k in self.r.get("keys", [])}
+        self.title_end = self.duration if self.r.get("title_end") is None else self.t(self.r["title_end"])
+        sp = self.root / self.r.get("scenes", "storyboard/scenes.json")
+        self.sc = load(sp) if sp.exists() else None
+        self.scenes, self.plates, self.sources = [], [], {}
+        if self.sc:
+            self._resolve()
+
+    def _transcript(self):
+        if self.r.get("transcript"):
+            p = self.root / self.r["transcript"]
+        else:
+            stem = self.acut.stem.replace("-norm", "")
+            cands = [self.root / "transcripts" / f"{s}{e}" for s in (stem, "acut") for e in (".words.json", ".json")]
+            p = next((c for c in cands if c.exists()), None)
+            if not p:
+                die(f"no transcript for {self.acut.name}; run: reelkit transcribe {self.acut} --name {stem}")
+        if p.suffix == ".json" and not p.name.endswith(".words.json"):
+            wp = p.with_name(p.stem + ".words.json")
+            if not wp.exists():
+                tx.write(p, fixes=self.r.get("word_fixes"))
+            p = wp
+        return p
+
+    def t(self, spec):
+        return tx.at(self.words, spec)
+
+    def _resolve(self):
+        self.sources = self.sc.get("sources", {})
+        for s in self.sc["scenes"]:
+            s = dict(s)
+            s["s"], s["e"] = self.t(s["s"]), self.t(s["e"])
+            self.scenes.append(s)
+        for k, p in enumerate(self.sc.get("plates", [])):
+            p = dict(p)
+            p.setdefault("id", f"p{k}")
+            for f in ("s", "e", "zoom_at", "land", "cut_at"):
+                if f in p:
+                    p[f] = self.t(p[f])
+            for sl in p.get("slides", []):
+                sl["s"], sl["e"] = self.t(sl["s"]), self.t(sl["e"])
+            if p["type"] == "board":   # board items, lines and moves carry their own anchors
+                p["items"] = [dict(it, at=self.t(it.get("at", p["s"])), **({"until": self.t(it["until"])} if "until" in it else {})) for it in p.get("items", [])]
+                p["lines"] = [dict(ln, at=self.t(ln.get("at", p["s"]))) for ln in p.get("lines", [])]
+                for f in ("gather_at", "drift_at"):
+                    if f in p:
+                        p[f] = self.t(p[f])
+                if "sheet_at" in p:
+                    p["sheet_at"] = [self.t(x) for x in p["sheet_at"]]
+            self.plates.append(p)
+
+    def path(self, rel):
+        return self.root / rel
+
+    def needs_bake(self):
+        """A picture track is needed when any scene is not plain wide A-roll."""
+        return bool(self.r.get("band")) or any(s["kind"] != "aroll" or s.get("zoom", 1) != 1 for s in self.scenes)
+
+    def validate(self):
+        errs, warns = [], []
+        S, D = self.scenes, self.duration
+        if S:
+            if abs(S[0]["s"]) > 0.02:
+                errs.append(f"first scene starts at {S[0]['s']}, not 0")
+            if abs(S[-1]["e"] - D) > 0.15:
+                errs.append(f"last scene ends at {S[-1]['e']}, duration is {D}")
+            for a, b in zip(S, S[1:]):
+                if abs(a["e"] - b["s"]) > 0.02:
+                    errs.append(f"gap/overlap between scenes at {a['e']} and {b['s']}")
+            for s in S:
+                if s["kind"] not in KINDS:
+                    errs.append(f"scene {s['s']}: kind {s['kind']!r} not in {sorted(KINDS)}")
+                if s["e"] - s["s"] < 0.4:
+                    warns.append(f"scene {s['s']}: only {s['e'] - s['s']:.2f} s")
+                if s["kind"] == "broll":
+                    src = self.sources.get(s.get("src"))
+                    if not src:
+                        errs.append(f"scene {s['s']}: source {s.get('src')!r} not in sources")
+                    elif not self.path(src["file"]).exists():
+                        errs.append(f"source file missing: {src['file']}")
+                    else:
+                        need = s.get("in", 0) + (s["e"] - s["s"])
+                        have = probe(self.path(src["file"]))["duration"]
+                        if need > have:
+                            errs.append(f"scene {s['s']}: needs {src['file']} to {need:.2f} s, clip is {have:.2f} s")
+                if s["kind"] == "photo" and not self.path(s.get("image", "")).exists():
+                    errs.append(f"scene {s['s']}: image missing {s.get('image')}")
+        ids = set()
+        for p in self.plates:
+            if p["type"] not in PLATES:
+                errs.append(f"plate {p['id']}: type {p['type']!r} not in {sorted(PLATES)}")
+            if p["id"] in ids:
+                errs.append(f"duplicate plate id {p['id']}")
+            ids.add(p["id"])
+            if not (0 <= p["s"] < p["e"] <= D + 0.01):
+                errs.append(f"plate {p['id']}: {p['s']} to {p['e']} outside 0 to {D}")
+            for f in ("image", "cutout"):
+                if f in p and not self.path(p[f]).exists():
+                    errs.append(f"plate {p['id']}: {f} missing {p[f]}")
+        cards = [p for p in self.plates if p["type"] in ("card", "counter")]
+        for a in cards:
+            for b in cards:
+                if a["id"] < b["id"] and a["s"] < b["e"] and b["s"] < a["e"]:
+                    warns.append(f"cards {a['id']} and {b['id']} overlap in time (same zone)")
+        if S:
+            lens = [s["e"] - s["s"] for s in S]
+            warns.append(f"info: {len(S)} scenes, {min(lens):.2f} to {max(lens):.2f} s, mean {sum(lens) / len(lens):.2f} s")
+        return errs, warns
+
+    def at_time(self, t):
+        scene = next((s for s in self.scenes if s["s"] <= t < s["e"]), self.scenes[-1] if self.scenes else None)
+        return scene, [p for p in self.plates if p["s"] <= t < p["e"]]

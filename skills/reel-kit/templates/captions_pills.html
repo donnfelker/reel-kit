@@ -1,0 +1,44 @@
+<template>
+  <style>
+    /*THEME*/
+    #root { position: absolute; inset: 0; background: transparent; }
+    #root * { box-sizing: border-box; margin: 0; padding: 0; }
+    /* caption band: under the chin (y 1122 to 1234), above any cards (y 1260+) */
+    .cap-g { position: absolute; left: 80px; right: 140px; top: /*TOP*/1122px; height: 112px; display: flex; align-items: center; justify-content: center; overflow: visible; }
+    .cap-pill { display: inline-flex; align-items: center; gap: 24px; padding: 14px 28px; border-radius: 10px; background: var(--paper);
+      border: 2px solid var(--line); box-shadow: 0 12px 30px var(--shadow); white-space: nowrap; }
+    .cap-w { display: inline-block; font-family: "Display"; font-weight: var(--display-weight); font-size: 62px; line-height: 1.05; text-transform: var(--caption-case); color: var(--ink); transform-origin: 50% 60%; }
+    .cap-key { color: var(--accent); }
+  </style>
+  <div id="root" data-composition-id="captions" data-width="1080" data-height="1920">
+<!--GROUPS-->
+  </div>
+  <script>
+    // Word timings come from a Whisper pass on the A-cut, so they match this timeline 1:1.
+    const G = /*G*/[];
+    const css = getComputedStyle(document.getElementById("root"));
+    const INK = css.getPropertyValue("--ink").trim() || "#111111", ACC = css.getPropertyValue("--accent").trim() || "#E63B2E";
+    const fit = window.__hyperframes && window.__hyperframes.fitTextFontSize;
+    if (fit) {
+      G.forEach((g, k) => {
+        const pill = document.getElementById("cap-p" + k);
+        const r = fit(pill.textContent.toUpperCase(), { fontFamily: "Display", fontWeight: 900, maxWidth: 800 / 1.06, baseFontSize: 62, minFontSize: 42 });
+        if (r && r.fontSize < 62) pill.querySelectorAll(".cap-w").forEach((el) => (el.style.fontSize = r.fontSize + "px"));
+      });
+    }
+    const tl = gsap.timeline({ paused: true });
+    G.forEach((g, k) => {
+      const pill = "#cap-p" + k;
+      const half = (g.e - g.s) / 2;   // clamp tweens on very short groups (gsap_tween_tail)
+      tl.fromTo(pill, { opacity: 0, scale: 0.9, y: 10 }, { opacity: 1, scale: 1, y: 0, duration: Math.min(0.12, half), ease: "back.out(2)" }, g.s);
+      g.w.forEach(([ws, we, key], j) => {
+        const el = "#cap-w" + k + "-" + j;
+        const last = j === g.w.length - 1;
+        tl.fromTo(el, { scale: 1, color: key ? ACC : INK }, { scale: 1.06, color: ACC, duration: 0.06, ease: "power2.out" }, Math.max(g.s, ws));
+        if (!last && !key) tl.to(el, { scale: 1, color: INK, duration: 0.08, ease: "power2.in" }, Math.min(we, g.w[j + 1][0]));
+      });
+      tl.to(pill, { opacity: 0, duration: Math.min(0.08, half), ease: "power2.in" }, g.e - Math.min(0.09, half));
+    });
+    window.__timelines["captions"] = tl;
+  </script>
+</template>

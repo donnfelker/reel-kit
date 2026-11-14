@@ -1,0 +1,66 @@
+---
+name: reel-acut
+description: Build the A-cut of a raw talking-head clip: transcribe with word timestamps, find paragraphs and retakes from real silences, keep the last full take, cut, level the dialogue, and check words, tail and stream lengths. Use when someone hands over a raw recording (or a retake to splice in) and wants it trimmed before any plates, captions or storyboard.
+---
+
+# Reel A-cut
+
+Everything later (storyboard, plates, captions, SFX) is timed to the A-cut, so it comes first and the user approves it before anything else. Commands are `reelkit` (see the reel-kit skill): `K=${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/bin/reelkit`, run from the video folder.
+
+Before starting, read `$REEL_KIT_HOME/learnings.md`. A learning beats this file. The kit default is: **never cut a pause shorter than 0.6 s, and shorten longer ones to 0.6 s instead of removing them.** Many creators pause for depth and cadence; a cut that's too deep kills it. A user who wants tighter cuts sets that in `learnings.md`. Retakes and false starts are still dropped whole.
+
+## Steps
+
+1. **Transcribe** each raw clip:
+   ```sh
+   $K transcribe raw/IMG_3772.mov
+   ```
+   This writes `transcripts/IMG_3772.words.json` (read it for timing) and `IMG_3772.transcript.md` (read it to understand the take; give it to the user if they ask for the transcript).
+2. **Paragraphs and retakes:**
+   ```sh
+   $K paragraphs transcripts/IMG_3772.words.json --input raw/IMG_3772.mov --gap 1.5 --retranscribe --draft work/keep_config.json
+   ```
+   - Paragraphs come from real silences in the audio. Whisper's word times run across long gaps.
+   - `--retranscribe` runs Whisper on each region on its own. Use it whenever there are retakes: it fixes drift and catches words Whisper dropped or invented in long gaps.
+   - Flags:
+     - `DROP: retaken by Pn`: a later paragraph opens the same way, so keep the last full take.
+     - `ends mid-sentence: stall?`
+     - `restarts inside`: a restart with no long pause before it. Split that segment by hand.
+     - `DROP: short noise`: a blip Whisper hears as "Thank you."
+   - On IMG_3772 the draft matched the hand-picked cut within 0.05 s on every paragraph.
+3. **Edit the draft.** Check every DROP against `transcript.md`. Choose the mode:
+   - `silence` (default): pauses under 0.6 s stay untouched; a longer pause is shortened to 0.6 s (`silence.keep`), never removed.
+   - `paragraph`: segments kept whole, every pause inside left as recorded. Use it when a longer pause is clearly on purpose.
+
+   Other edits:
+   - **Retakes from another file:** add it to `inputs` and point the segment at `"in": 1`.
+   - **Levels:** measure each take on the raw files (`$K loud raw/x.mov --ss a --to b`) and set `gain_db` so they match.
+   - **Filler words:** ask before cutting them.
+4. **Build:**
+   ```sh
+   $K acut
+   ```
+   - It writes `work/acut.mp4`, then `acut-norm.mp4`, plus `transcripts/acut.words.json` and the report. A rebuild becomes `acut-v2`; nothing is overwritten.
+   - Loudness: loudnorm to -14 LUFS, or one fixed gain plus a limiter when takes come from several clips or carry gains.
+   - The audio is always trimmed under the video length, so the last frame is never black.
+5. **Read the report:**
+   - `word_diff.missing`: a cut swallowed a quiet word. Add that silence's start to `protect` (`{"in": 0, "at": <start>}`) and rebuild; don't raise `keep` for the whole cut.
+   - `word_diff.extra` and replace pairs are usually Whisper spelling. Re-check a suspicious one by re-transcribing a short snippet.
+   - `tail_s` should be 0.05 to 0.5. A longer tail usually means a noise blip (reaching for the camera). End the last segment 0.1 to 0.3 s after the last word.
+   - `longest_kept_pause_s`: in silence mode it should be about 0.6 s. Much shorter means a cut went too deep.
+   - **Join frames:** at every join, tile the frames between the last kept word and the segment end at 4 fps (`$K grid work/acut-norm.mp4` around the join, or ffmpeg `fps=4,tile`) and look. If the speaker turns, looks down or reaches, end that segment 0.2 to 0.3 s after the last word. Check each segment start the same way.
+   - For several clips: check each paragraph's loudness (`$K loud work/acut-norm.mp4 --ss a --to b`). Paragraphs should be within about 0.5 dB, and `$K bands` within about 2 dB per band.
+6. **Checkpoint (stop):** give the user:
+   - the `acut-norm.mp4` path, its length and the loudness;
+   - every dropped range (raw times and first words);
+   - the workflow options, with their defaults, from talking-head.
+
+   Wait for an OK. If they want it in one pass, it's fine to follow straight on with reel-storyboard, as long as the A-cut is shown first.
+
+## Changes after review
+
+- "More pause after X": move that segment's `end` later, or its `start` earlier on the next one.
+- "Use this new take": add the file, transcribe it, run `paragraphs` on it, then swap the segment and match its gain.
+- "Go back to the earlier one": the earlier build is still in `work/`; point `reel.json` `acut` at it.
+
+Record each correction in `learnings.md` as it happens (talking-head, Learning loop).

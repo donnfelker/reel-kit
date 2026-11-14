@@ -1,0 +1,69 @@
+---
+name: reel-build
+description: Turn an approved reel storyboard into a HyperFrames project and render it - motion plates (cards, counters, phone frames, prompt pages, cutout split windows), the title card, word-pop or one-word captions, and SFX on every plate in and out - then render, master and QA it. Use after the storyboard is approved, or when the user asks to re-render, change a plate, caption style or title, or fix something in a rendered reel.
+---
+
+# Reel build and render
+
+`K=${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/bin/reelkit`. Plate types, caption styles and SFX rules are listed in the reel-kit skill. Never build or render before the user has approved the storyboard (reel-storyboard).
+
+## Steps
+
+1. **Picture track** (only when scenes have B-roll, punch-ins, blur or photos):
+   ```sh
+   $K picture      # work/picture.mp4, -g 30; refuses to overwrite (move or rename the old one)
+   ```
+2. **Build:**
+   ```sh
+   $K build                                    # project/
+   $K build --simple --project project-plain   # the plain comparison cut
+   ```
+   - The kit copies every asset in (video, images, cutouts, SFX) and writes `index.html`, `compositions/title.html`, `compositions/captions.html` and `build.json`.
+   - It prints the whoosh density: aim for about 1 per 4 s, since far fewer felt flat.
+   - It won't write into a project it didn't create. Use a new `--project` folder for those.
+3. **Look before rendering:** `cd project && npx --yes hyperframes@<pinned> snapshot` at the moments you built, or run `$K sheet` again after any scene change.
+4. **Render:**
+   ```sh
+   $K render --name <slug>_<theme>[_variant] [--sm7b]
+   ```
+   This runs, in order:
+   1. `hyperframes check` (stops on errors, prints warnings).
+   2. The raw mix render to `renders/mix_<TS>.mp4`.
+   3. The SFX audibility check on the raw mix.
+   4. The SM7B EQ, if asked.
+   5. The Instagram master: `renders/<name>[_sm7b]_ig-master_<TS>.mp4` and `.wav`.
+   6. QA: length, audio not longer than video, last frame not black.
+   7. A frame grid.
+
+   Sunday's B-roll cut (48.5 s, 18 SFX) took 46 s end to end.
+5. **Check the report and the grid yourself:**
+   - `sfx.not_audible` is empty;
+   - `master.ok` is true (-14 to -15 LUFS, TP ≤ -1.5 dBTP);
+   - `qa.last_frame_black` is false.
+   - on the grid, no card wraps onto a second line where the contact sheet showed one (orphans like "on.").
+
+   Then give the user the path, length, I, LRA and TP.
+
+## Rules the kit already applies (don't hand-edit around them)
+
+- **Title:**
+  - Visible from frame 0, with no entrance animation, so it's in the thumbnail.
+  - Centered, ink on paper, no accent.
+  - `title_end` hides it after the hook. Symbols are set in the Body font.
+- **Captions:**
+  - Built from the A-cut words, never the raw clip.
+  - `pills`: the active word in accent at 1.06x, words 24 px apart, band y 1122 to 1234.
+  - `oneword`: white words at y 1330.
+  - During split windows, captions move to y 902 in ink.
+  - Short-group tweens are clamped (avoids `gsap_tween_tail`).
+- **Layers:**
+  - Cards sit at y 1290, under the captions. Captions stay visible while a card is up.
+  - Everything stays inside the x 80 to 940 column.
+- **Video wrappers:** no wrapper gets `data-start` around a `<video>` (avoids `video_nested_in_timed_element`). SFX lengths come from the files (avoids `clip_media_fit`).
+
+## Changes after review
+
+- Plate copy, timing or type: edit `scenes.json`, then run `$K validate`, `$K sheet`, `$K build` and `$K render` again. The old render stays.
+- A whoosh is too much: `"sfx": false` on that plate or scene, or move it in `sfx`.
+- A new plate kind every video will want: add it to `reelkit/plates.py` (reel-kit, Adding to the kit). Don't patch `index.html` by hand; the next build rewrites it.
+- Hook variants and cold opens: talking-head Stages 10 and 11.

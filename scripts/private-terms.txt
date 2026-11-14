@@ -1,0 +1,12 @@
+# Words that must never ship in the plugin: a creator's name, brand, color names, hosts.
+# The plugin is generic; each creator's look lives in their own state folder ($REEL_KIT_HOME).
+# One term per line, matched as a whole word, case-insensitive.
+Donn
+Felker
+donnfelker
+Ivory
+Obsidian
+Ember
+Raleway
+Work Sans
+getknown
