@@ -53,7 +53,13 @@ Test changes with a throwaway `REEL_KIT_HOME` so your own profile isn't read or 
 
 ## Versioning
 
-`plugin.json` `version` and `marketplace.json` `metadata.version` are the same x.y.z (the validator checks):
+**Rule: every commit that changes anything users get (anything under `skills/`, `.claude-plugin/`, or the README install steps) bumps the version.** No exceptions for small fixes. Claude Code only picks up a change with `claude plugin update` when the version goes up, and installs are cached by version, so an unbumped change never reaches anyone. Bump in the same commit as the change, never in a catch-up commit later.
+
+Bump both files, to the same x.y.z (the validator checks they match):
+- `.claude-plugin/plugin.json` → `version`
+- `.claude-plugin/marketplace.json` → `metadata.version`
+
+Which part to bump:
 - x: breaking changes (state folder layout, file formats, renamed skills)
 - y: a new skill or command
 - z: fixes and wording
