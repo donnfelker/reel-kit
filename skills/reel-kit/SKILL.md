@@ -33,7 +33,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
 | | `$K master <mix.mp4> <outbase> [--sm7b]` | Instagram master (WAV + MP4) |
 | | `$K sfxcheck <mix.mp4>` | every SFX in build.json measured against the residue |
 | Storyboard | `$K validate` | reel.json + scenes.json errors (gaps, missing files, clips too short) |
-| | `$K titlecheck work/acut-norm.mp4 --title-h 150 --one-line-h 90` | title placement (talking-head `title_safe_check.py`) |
+| | `$K titlecheck work/acut-norm.mp4` | title placement: sizes the card from reel.json, prints the `title_y` (and `title_size` for an intro that needs to shrink) |
 | | `$K sheet [--plain 5]` | `storyboard/contact-sheet.png` + `storyboard.md`, mocked with the build's own HTML |
 | Build | `$K picture` | bake `work/picture.mp4` when scenes need it |
 | | `$K build [--project project]` | the HyperFrames project |
@@ -54,7 +54,8 @@ Ground rules (from talking-head, enforced by the kit where it can):
  "captions": "pills", "caption_y": 1122, "keys": ["debt", "2,300"], "word_fixes": {"Cloud": "Claude"},
  "scenes": "storyboard/scenes.json", "questions": ["Full screen or card for the B-roll?"]}
 ```
-- `title_end`: seconds or an anchor; `null` pins the title for the whole reel. Leave `title` out for no title. Symbols like → are set in the Body font automatically (many display fonts have no arrow).
+- `title_style`: `pinned` (default; Display 54 px), `intro` (large, fitted to the column, 72 to 120 px, default `title_end` 4 s, captions held until it leaves) or `none`. `title_size` overrides the size.
+- `title_end`: seconds or an anchor; `null` pins the title for the whole reel. A title that leaves early gets a 0.28 s exit and a w1 whoosh (`"title_sfx": false` to drop it). Leave `title` out for no title. Symbols like → are set in the Body font automatically (many display fonts have no arrow).
 - `theme`: leave it out to use the saved design system's theme (`profile.design_system.theme`).
 - `title_y` comes from `titlecheck`, never a guess.
 - `captions`: `pills` (≤ 3 words, active word accent) or `oneword` (white, one word at a time).

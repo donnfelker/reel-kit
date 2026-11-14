@@ -18,7 +18,10 @@ class Reel:
         self.duration = float(self.r.get("duration") or round(probe(self.acut)["video"]["duration"] - 0.05, 2))
         self.words = tx.load_words(self._transcript())
         self.keys = {tx.norm(k) for k in self.r.get("keys", [])}
-        self.title_end = self.duration if self.r.get("title_end") is None else self.t(self.r["title_end"])
+        te = self.r.get("title_end")
+        if te is None and self.r.get("title_style") == "intro":
+            te = 4.0          # an intro title holds 3 to 5 s unless told otherwise
+        self.title_end = self.duration if te is None else min(self.duration, self.t(te))
         sp = self.root / self.r.get("scenes", "storyboard/scenes.json")
         self.sc = load(sp) if sp.exists() else None
         self.scenes, self.plates, self.sources = [], [], {}
@@ -123,6 +126,17 @@ class Reel:
             for b in cards:
                 if a["id"] < b["id"] and a["s"] < b["e"] and b["s"] < a["e"]:
                     warns.append(f"cards {a['id']} and {b['id']} overlap in time (same zone)")
+        ts = self.r.get("title_style")
+        if ts not in (None, "pinned", "intro", "none"):
+            errs.append(f"title_style {ts!r}: use pinned, intro or none")
+        if ts == "intro" and not 2.5 <= self.title_end <= 6.5:
+            warns.append(f"intro title shows for {self.title_end:.2f} s; 3 to 5 s reads best")
+        if ts == "intro":
+            for p in self.plates:
+                if p["s"] < self.title_end - 0.05 and p["type"] != "split":
+                    warns.append(f"plate {p['id']} starts at {p['s']:.2f} s, under the intro title (0 to {self.title_end:.2f} s): start it after the title leaves, or shorten title_end")
+        if ts == "intro" and not self.r.get("title_y"):
+            warns.append("intro title has no title_y: run `reelkit titlecheck` (it sizes the card from reel.json)")
         if S:
             lens = [s["e"] - s["s"] for s in S]
             warns.append(f"info: {len(S)} scenes, {min(lens):.2f} to {max(lens):.2f} s, mean {sum(lens) / len(lens):.2f} s")

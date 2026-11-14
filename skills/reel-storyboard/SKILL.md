@@ -14,16 +14,18 @@ No build or render before the user approves this. The sheet is mocked with the b
 1. **reel.json:**
    - `acut` and `duration` come from the approved A-cut.
    - `title` and its line break are the user's exact text and case.
-   - `title_end`: `null` to pin the title for the whole reel; "show only at the start" means a time (seconds or an anchor).
+   - `title_style`: `pinned` (54 px card), `intro` (large, fitted to the column, for the first 3 to 5 s) or `none`, as chosen at Stop 1.
+   - `title_end`: `null` pins a `pinned` title for the whole reel; a time (seconds or an anchor like `"@habits"`) makes it leave early with an exit and a whoosh. For `intro` it defaults to 4 s.
+   - An intro title holds the captions until it leaves (`"captions_during_title": true` to keep them). Start no card or counter under it: `validate` warns when one does.
    - `captions`: `pills`, unless the user asked for one white word at a time (`oneword`).
    - `keys`: the words that stay accent.
    - `questions`: anything you need answered.
 2. **Title placement** (any reel with a title):
    ```sh
    python3 -m venv work/.venv && work/.venv/bin/pip install "opencv-python-headless<5" numpy fonttools
-   $K titlecheck work/acut-norm.mp4 --title-h <card px> --one-line-h <one-line px>
+   $K titlecheck work/acut-norm.mp4
    ```
-   Set `title_y` from the first slot that passes (top at y 220, top on one line, bottom at y 1274). If it isn't the top, tell the user why, with the numbers (example: "head top reaches y 259, so both top slots fail"). Spot-check the `worst_at_s` frame.
+   With no `--title-h` it sizes the card from `reel.json` (style, text, size), checks only the frames the title is on screen, and prints the `title_y` to set. Pinned slots: top at y 220, top on one line, bottom at y 1274. Intro slots: top, then the chest (just below the lowest chin); if neither fits, it prints the `title_size` that does. If it isn't the top, tell the user why, with the numbers (example: "head top reaches y 259, so both top slots fail"). Spot-check the `worst_at_s` frame.
 3. **scenes.json.** Skip it for the Simple preset.
    - One scene per beat of `transcripts/acut.transcript.md`. Each claim gets a picture.
    - Use word anchors (`"@debt-0.1"`) for anything that lands on a word.

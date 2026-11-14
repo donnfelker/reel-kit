@@ -27,8 +27,13 @@ def _timed(reel, style):
     D = reel.duration
     alt = [(p["s"], p["e"]) for p in reel.plates if p["type"] == "split"]
     rows = []
+    hold = 0.0
+    if reel.r.get("title_style") == "intro" and not reel.r.get("captions_during_title"):
+        hold = reel.title_end - 0.05   # captions wait for a large intro title to leave
     for k, g in enumerate(gs):
         s0 = g[0]["start"]
+        if s0 < hold:
+            continue
         nx = gs[k + 1][0]["start"] if k + 1 < len(gs) else D - 0.05
         e0 = min(nx, g[-1]["end"] + 0.4, D - 0.05)
         win = [b for a, b in alt if a <= s0 < b]

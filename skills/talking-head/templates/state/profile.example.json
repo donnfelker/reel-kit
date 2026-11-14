@@ -19,7 +19,7 @@
   "defaults": {
     "preset": "full",
     "captions": "pills",
-    "title_card": "none",
+    "title_style": "ask",
     "grade": "none",
     "voice_eq": "none",
     "despeck": "offer-if-seen",

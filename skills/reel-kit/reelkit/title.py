@@ -1,5 +1,9 @@
-"""Title card: centered, ink on paper, Display 54 px, the user's line break and exact case, no accent.
-Fully visible on frame 0 (the thumbnail), no entrance. Shown 0 to title_end (null = the whole reel).
+"""Title card: centered, ink on paper, the user's line breaks and exact case, no accent.
+Fully visible on frame 0 (the thumbnail), no entrance. title_style:
+  pinned  Display 54 px (or title_size), 0 to title_end (null = the whole reel)
+  intro   large Display text fitted to the column (about 96 to 120 px), 0 to title_end (default 4 s)
+  none    no title
+A title that ends before the reel does leaves with a short exit and a whoosh.
 Placement (title_y) comes from talking-head/scripts/title_safe_check.py, never a fixed top."""
 import html, re
 
@@ -11,7 +15,73 @@ CSS = """
   font-family: "Display"; font-weight: var(--display-weight); font-size: 54px; line-height: 1.08; color: var(--ink); text-align: center; }
 .tband { position: absolute; left: 0; top: 0; width: 1080px; background: var(--paper); border-bottom: 2px solid var(--line); }
 .tcard .sym, .tcard .arw { font-family: "Body"; font-weight: 800; }
+.tcard.intro { padding: 22px 44px; line-height: 1.02; border-radius: 14px; box-shadow: 0 22px 50px var(--shadow); text-wrap: balance; }
 """
+
+INTRO_DEFAULT_END = 4.0
+INTRO_MAX, INTRO_MIN = 120, 72
+CHAR_W = 0.62            # average glyph width of a heavy display face, in em
+PAD_X, PAD_Y = {"pinned": (40, 16), "intro": (44, 22)}, {"pinned": 16, "intro": 22}
+LINE_H = {"pinned": 1.08, "intro": 1.02}
+
+
+def style(reel):
+    if not (reel.r.get("title") or reel.r.get("title_html")):
+        return "none"
+    return reel.r.get("title_style") or "pinned"
+
+
+def _lines(reel):
+    return [re.sub(r"<[^>]+>", "", l).strip() for l in re.split(r"<br\s*/?>|\n", reel.r.get("title", ""))]
+
+
+def _wrap(lines, size, width):
+    """Line count after greedy wrapping at this size (the user's breaks are kept)."""
+    per = max(1, int(width / (size * CHAR_W)))
+    n = 0
+    for l in lines:
+        cur = 0; k = 1
+        for w in l.split():
+            if cur and cur + 1 + len(w) > per:
+                k += 1; cur = len(w)
+            else:
+                cur += (1 if cur else 0) + len(w)
+        n += k
+    return n
+
+
+def size(reel):
+    if reel.r.get("title_size"):
+        return int(reel.r["title_size"])
+    if style(reel) != "intro":
+        return 54
+    width = 860 - 2 * PAD_X["intro"][0]
+    for sz in range(INTRO_MAX, INTRO_MIN - 1, -4):
+        if _wrap(_lines(reel), sz, width) <= 3:
+            return sz
+    return INTRO_MIN
+
+
+def height(reel):
+    """Card height in px at its size: what the title placement check needs (--title-h)."""
+    st = style(reel)
+    if st == "none":
+        return 0
+    k = "intro" if st == "intro" else "pinned"
+    sz = size(reel)
+    n = _wrap(_lines(reel), sz, 860 - 2 * PAD_X[k][0])
+    return int(round(n * sz * LINE_H[k] + 2 * PAD_Y[k] + 4))
+
+
+def exits(reel):
+    """True when the title leaves before the end of the reel (it then gets an exit and a whoosh)."""
+    return style(reel) != "none" and reel.title_end < reel.duration - 0.1
+
+
+def sfx_for(reel):
+    if not exits(reel) or reel.r.get("title_sfx") is False:
+        return []
+    return [(max(0.0, reel.title_end - 0.34), "w1")]
 
 
 def title_html(reel):
@@ -30,9 +100,14 @@ def band_html(reel):
 
 
 def _style(reel):
-    """top from title_y; optional title_size (px) overrides the 54 px default."""
+    """top from title_y; the size from size() (54 px pinned, fitted for intro, or title_size)."""
     st = f'top: {reel.r.get("title_y", 220)}px'
-    return st + (f'; font-size: {reel.r["title_size"]}px' if reel.r.get("title_size") else "")
+    sz = size(reel)
+    return st + (f"; font-size: {sz}px" if sz != 54 else "")
+
+
+def _cls(reel):
+    return "tcard intro" if style(reel) == "intro" else "tcard"
 
 
 def composition(reel, theme_css):
@@ -44,19 +119,21 @@ def composition(reel, theme_css):
     {CSS}
   </style>
   <div id="root" data-composition-id="title" data-width="1080" data-height="1920">
-    {band_html(reel)}<div id="tcard" class="tcard" style="{_style(reel)}">{title_html(reel)}</div>
+    {band_html(reel)}<div id="tcard" class="{_cls(reel)}" style="{_style(reel)}">{title_html(reel)}</div>
   </div>
   <script>
-    window.__timelines["title"] = gsap.timeline({{ paused: true }});
+    const tl = gsap.timeline({{ paused: true }});
+    {f'tl.to("#tcard", {{ opacity: 0, y: -28, scale: 0.96, duration: 0.28, ease: "power2.in" }}, {max(0.0, reel.title_end - 0.3):.3f});' if exits(reel) else ""}
+    window.__timelines["title"] = tl;
   </script>
 </template>
 """
 
 
 def static(reel, t):
-    if not (reel.r.get("title") or reel.r.get("title_html")) or t >= reel.title_end:
+    if style(reel) == "none" or t >= reel.title_end:
         return ""
-    return band_html(reel) + f'<div class="tcard" style="{_style(reel)}">{title_html(reel)}</div>'
+    return band_html(reel) + f'<div class="{_cls(reel)}" style="{_style(reel)}">{title_html(reel)}</div>'
 
 
 def glyph_check(reel, font_path):

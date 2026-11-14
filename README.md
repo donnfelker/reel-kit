@@ -49,7 +49,7 @@ Then install the tools the kit calls (see [Requirements](#requirements)).
 
    | Stop | You see | You decide |
    |---|---|---|
-   | 1. A-cut | the trimmed clip, every cut, loudness | approve the cut; pick options (preset, title, captions, voice EQ) |
+   | 1. A-cut | the trimmed clip, every cut, loudness | approve the cut; pick options: preset, title style (none, pinned for the whole reel, or a large intro title for the first 3 to 5 s), captions, voice EQ |
    | 2. Storyboard | a contact sheet of every scene in your look | approve or change scenes |
    | 3. Render + copy | the mastered MP4, a frame grid, the caption and YouTube text | changes, or which platforms |
    | 4. Publish | the post plan | post now, schedule, or skip |

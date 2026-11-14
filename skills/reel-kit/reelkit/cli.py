@@ -1,5 +1,5 @@
 """reelkit <command> ... Run from the video folder (the one with reel.json) unless a command takes paths."""
-import argparse, json, pathlib, sys
+import argparse, json, pathlib, subprocess, sys
 from .core import THR, die, dump, probe, sh, video_root
 
 
@@ -103,7 +103,37 @@ def main(argv=None):
         py = video_root() / "work/.venv/bin/python"
         if not py.exists():
             die('no work/.venv: python3 -m venv work/.venv && work/.venv/bin/pip install "opencv-python-headless<5" numpy fonttools')
-        sh([py, THR / "scripts/title_safe_check.py", *o.args])
+        args = list(o.args)
+        if "--title-h" not in args:   # size the card from reel.json: the style, text and size the build will use
+            from .scenes import Reel
+            from . import title as T
+            reel = Reel(video_root())
+            args += ["--title-h", str(T.height(reel))]
+            if T.exits(reel) and "--until" not in args:
+                args += ["--until", f"{reel.title_end:.2f}"]
+            if T.style(reel) == "intro":
+                args += ["--intro"]
+            print(f"title: {T.style(reel)}, {T.size(reel)} px, card {T.height(reel)} px tall, shown 0 to {reel.title_end:.2f} s")
+            r = subprocess.run([str(py), str(THR / "scripts/title_safe_check.py"), *args], capture_output=True, text=True)
+            print(r.stdout, end="")
+            if r.returncode:
+                die(r.stderr[-800:] or "title check failed")
+            d = json.loads(r.stdout)
+            if T.style(reel) == "intro" and not d["recommend"] in d["slots"] and not reel.r.get("title_size"):
+                # shrink the intro title until it fits the roomier slot
+                slot = max(d["slots"], key=lambda k: d["slots"][k]["room"])
+                room = d["slots"][slot]["room"]
+                for sz in range(T.size(reel) - 4, T.INTRO_MIN - 1, -4):
+                    reel.r["title_size"] = sz
+                    if T.height(reel) <= room:
+                        print(f'fit: set "title_size": {sz}, "title_y": {d["slots"][slot]["top"]} ({slot} slot, card {T.height(reel)} px, room {room} px)')
+                        break
+                else:
+                    print(f"no intro size from {T.INTRO_MIN} px fits ({slot} room {room} px): shorten the title, use pinned, or reframe")
+            elif d["recommend"] in d["slots"]:
+                print(f'set "title_y": {d["slots"][d["recommend"]]["top"]} ({d["recommend"]} slot)')
+            return
+        sh([py, THR / "scripts/title_safe_check.py", *args])
     elif o.cmd == "lint":
         from .publish import lint
         out(lint(o.file, o.limit))

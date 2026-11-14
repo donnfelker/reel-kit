@@ -89,7 +89,7 @@ Ask for anything missing, in one question:
 | Which hooks to ship | user, after you rank them (use a hooks skill if one is installed) |
 | CTA keyword or line, if any | user |
 | Workflow options (below) | profile defaults, confirmed at the A-cut checkpoint |
-| Title text, exact case, for a pinned title card | user |
+| Title style (none, pinned, intro) and the title text, exact case | user |
 | YouTube title | user; else the pinned title or the hook line |
 | Where to publish | profile `platforms`, confirmed |
 
@@ -103,7 +103,7 @@ Ask which options apply at the A-cut checkpoint, not after the render. Show any 
 |---|---|---|---|
 | Style preset | **Full** (motion plates, tags, SFX) or **Simple** (A-roll, a pinned title card and captions only) | Full | Simple has no scenes.json: no plates and no plate SFX (`$K build` builds A-roll, title and captions). |
 | Theme | the saved design system's theme, `clean` (bundled), or any theme in `$STATE/themes/` | profile `design_system.theme` | `clean`: Montserrat 900 display and captions, Inter body, Roboto Mono code, white cards, near-black ink, one red-orange accent. All three fonts are SIL OFL and bundled in `assets/fonts/`. |
-| Pinned title card | a card for the whole reel, or none | none (Full), card (Simple) | Centered, ink on paper, Display 54 px, the user's line break and exact case, no accent unless asked. **Placement comes from the title placement check (`$K titlecheck`, reel-storyboard step 2), never a fixed `top`**: nothing above y 220 (iPhone cutout and the Instagram header) and clear of the head in every frame. **Fully visible on frame 0**: host `data-start="0"`, no entrance animation, so it's in the thumbnail. |
+| Title | **none**, **pinned** (a small card, 54 px, for the whole reel or until a time), or **intro** (a large title, fitted to the column at about 96 to 120 px, on screen for the first 3 to 5 s, then it leaves with an exit and a whoosh; captions wait for it) | profile `defaults.title_style` (`ask` until the user sets one) | The user's exact text, line breaks and case; ink on paper; no accent unless asked. **Placement comes from `$K titlecheck`, never a fixed `top`**: it sizes the card from `reel.json` and tests the slots (pinned: top, top on one line, bottom; intro: top, then the chest below the chin, shrinking the title until it fits). Nothing above y 220. **Fully visible on frame 0** with no entrance, so it's in the thumbnail. A pinned title with a `title_end` also gets the exit and whoosh. |
 | Captions | pill groups (≤3 words, break on punctuation or a 0.35 s gap, active word in accent) or one word at a time | pill groups | Keep the same caption style across a user's videos unless they ask for a change. Set in `reel.json` `captions`: `pills` or `oneword`. |
 | Color grade | none, or a grade baked into the A-cut with ffmpeg | none | Grades are easy to get wrong on skin (a warm grade read as "too reddish"). If asked, show an ungraded/graded pair first and keep red changes small. Bake into a new file (`acut-graded.mp4`) so the contact sheet shows the real result. |
 | Voice EQ ("sound like an SM7B") | none or the SM7B chain | none | See below. Applied after the render, on a copy. |
@@ -146,13 +146,13 @@ Per frame, a pixel is a speck when it is more than 14 levels above its 9 px medi
 2. A-cut: transcribe (word-level `words.json` and readable `transcript.md`, for the raw clip and again for the A-cut), drop retakes, keep pauses at 0.6 s, level the dialogue to -14 LUFS, check framing and reframe if the face sits low.
 3. At Stop 1, ask whether they want motion graphics (Full) or a title card and captions only (Simple), plus the other options.
 4. Storyboard: one scene per beat, each plate classified (listicle, quote, stat, progress, comparison, definition, process, screenshot, code, cta, hook), saved templates reused, title placement checked, contact sheet made and shown.
-5. Build: motion plates (Full), SFX on every plate in and out (Full), captions, title card.
+5. Build: motion plates (Full), SFX on every plate in and out (Full), captions, the title in the chosen style (and its exit whoosh if it leaves early).
 6. Render, SFX audibility check, Instagram master (-14.5 LUFS, -1.5 dBTP), QA and frame grid.
 7. Offer to save the plates the user liked as templates.
 8. Copy, publish (only after Stop 4), then record the project and run the retro.
 
 **The stops.** Put everything the user needs to decide into one message per stop. Set `waiting_on` and end the turn.
-1. **A-cut.** Open `acut-norm.mp4`. Show its length, loudness and every dropped range, and include the self-checks. In the same message, ask about every workflow option (with the profile defaults pre-filled), hooks, the title text, the CTA and any on-screen text you'll need. If the user asked for the A-cut and contact sheet in one pass, still ask the Full/Simple question and the options first (or use answers they already gave in this conversation), then show both at Stop 2. A profile default is never taken as the answer without showing it.
+1. **A-cut.** Open `acut-norm.mp4`. Show its length, loudness and every dropped range, and include the self-checks. In the same message, ask about every workflow option (with the profile defaults pre-filled), hooks, the title style (none, pinned for the whole reel or until a time, or a large intro for the first 3 to 5 s) and its text, the CTA and any on-screen text you'll need. If the user asked for the A-cut and contact sheet in one pass, still ask the Full/Simple question and the options first (or use answers they already gave in this conversation), then show both at Stop 2. A profile default is never taken as the answer without showing it.
 2. **Storyboard.** Open the contact sheet and `storyboard.md`, and list the open questions. Nothing is built before the user approves.
 3. **Render and copy.** Show the final master path(s) with length, I, LRA and TP, open the frame grid, and include the self-checks. Show `instagram-caption.txt` and `youtube.txt` (the caption is already on the clipboard). Ask: any changes, which new plates to save as templates (reel-build step 8), and post to which platforms (profile `platforms` pre-filled), now or scheduled. The hook pick, if chosen, is an extra stop before this one; the cutout mock is shown with the storyboard at Stop 2.
 4. **Publish.** The only stop before anything goes out. If `profile.publish` is unset, it's asked here once and saved (reel-publish 2a). Confirm platforms and timing, then post, record and run the retro without stopping again.

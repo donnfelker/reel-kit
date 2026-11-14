@@ -87,6 +87,8 @@ def build(reel, project="project", video=None):
         events += P.sfx_for(p)
     if reel.sc and reel.sc.get("sfx_auto", True):
         events += scene_sfx(reel, events)
+    if T.style(reel) != "none":
+        events += T.sfx_for(reel)    # a whoosh on the title's exit, when it leaves before the end
     for e in (reel.sc or {}).get("sfx", []):
         events.append((reel.t(e["t"]), e["name"]))
     events = sorted((max(0.0, round(t, 3)), n) for t, n in events if t < D - 0.05)
@@ -99,7 +101,7 @@ def build(reel, project="project", video=None):
 
     cap, ngroups = captions.composition(reel, css)
     (out / "compositions/captions.html").write_text(cap)
-    has_title = bool(reel.r.get("title") or reel.r.get("title_html"))
+    has_title = T.style(reel) != "none"
     if has_title:
         (out / "compositions/title.html").write_text(T.composition(reel, css))
     title_host = (f'      <div id="title" data-composition-id="title" data-composition-src="compositions/title.html" data-start="0" '
