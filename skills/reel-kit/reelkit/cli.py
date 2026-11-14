@@ -77,7 +77,7 @@ def main(argv=None):
         out(probe(o.file))
     elif o.cmd == "qa":
         from .qa import streams
-        out(streams(o.file))
+        out(streams(o.video))
     elif o.cmd == "grid":
         from .qa import grid
         p = pathlib.Path(o.video)

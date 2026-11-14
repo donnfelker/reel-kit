@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Turn a raw vertical talking-head clip into a finished, mastered Instagram Reel / YouTube Short in the creator's own design system.",
-    "version": "1.0.0"
+    "version": "1.2.0"
   },
   "plugins": [
     {

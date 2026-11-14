@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 (2026-11-14)
+
+- Title styles: `none`, `pinned`, or a large `intro` title for the first 3 to 5 s with an exit and a whoosh; captions wait for it; `titlecheck` sizes the card from reel.json and adds a chest slot.
+- Plate templates: `reelkit template save/list/show/categories`; the storyboard classifies and reuses them, Stop 3 offers to save new ones.
+- No-skip checklist and a saved-state table in talking-head; stage skills write resume status.
+- Whisper fallback to openai-whisper off Apple Silicon.
+- Fixed: `reelkit qa` crashed (read the wrong argument).
+
 ## 1.0.0 (2026-11-14)
 
 First release as a plugin.

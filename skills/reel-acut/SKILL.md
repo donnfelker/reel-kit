@@ -59,7 +59,8 @@ Before starting, read `$STATE/learnings.md`. A learning beats this file. The kit
    - every dropped range (raw times and first words);
    - the self-checks;
    - **motion graphics or not:** Full (motion plates, tags, SFX) or Simple (title card and captions only). Always ask, with the profile default pre-filled; a default is not an answer;
-   - the other workflow options with their defaults (talking-head, Workflow options): title card and its exact text, captions style, color grade, voice EQ, despeck, B-roll, cutout;
+   - **title style:** none, pinned (a small card for the whole reel or until a time), or intro (a large title for the first 3 to 5 s, then it leaves); and its exact text. Always list all three;
+   - the other workflow options with their defaults (talking-head, Workflow options): captions style, color grade, voice EQ, despeck, B-roll, cutout;
    - hooks (are there any to record or rank), the CTA, and any on-screen text you'll need.
 
    Set `status.waiting_on` and wait for an OK. If they want it in one pass, it's fine to follow straight on with reel-storyboard, as long as the A-cut is shown first.
