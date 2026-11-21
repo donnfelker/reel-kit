@@ -9,7 +9,7 @@
 | Silence pad | 0.1 s each side | invariant | | S2 |
 | Head / tail | 0.62 / 75.15 (example) | variable | First/last speech ± pad [INFERRED] | S2 |
 | Cut fade | 12 ms audio | invariant | | S2 |
-| Reframe | `scale=1199:2131,crop=1080:1920:60:211` (example) | variable | Fit face to y 350 to 1100; none if already high | S2, S10 |
+| Reframe | `scale=1199:2131,crop=1080:1920:60:211` (example) | variable | Only with the user's approval; default none | S2, S10 |
 | Video encode | `-c:v libx264 -crf 17 -g 30 -r 30 -pix_fmt yuv420p` | invariant | | S2 |
 | Dialogue loudnorm | `loudnorm=I=-14:TP=-1.5:LRA=11`, `-ar 48000 -c:a aac -b:a 192k` | invariant | | S3 |
 | A-cut measured loudness | -14.6 LUFS (example) | variable | Measure after loudnorm | S3 |

@@ -4,6 +4,7 @@ Rules:
   1. Top safe area: nothing above SAFE_TOP (iPhone status bar / Dynamic Island + Instagram Reels header).
   2. The title must clear the head in every sampled frame (head top = face top - HAIR * face height, minus MARGIN).
   3. If the top slot fails, recommend the next slot that passes: top (one line, smaller), then the bottom slot.
+     Never move the video to make room without the user's approval.
 
 Usage: python title_safe_check.py <video> --title-h <px> [--one-line-h <px>] [--until <s>] [--every 0.5] [--captions-top 1122]
   --until: only check frames up to this time (a title that leaves early, like an intro title)
@@ -51,6 +52,6 @@ if a.intro:   # captions are held until the intro title leaves, so the chest is 
 for k, v in slots.items():   # the tallest card that would fit in this slot
     v["room"] = (limit - SAFE_TOP) if k.startswith("top") else (SAFE_BOTTOM - v["top"])
 order = ("top", "chest") if a.intro else ("top", "top_one_line", "bottom")
-rec = next((k for k in order if k in slots and slots[k]["pass"]), "none: shrink the title or reframe")
+rec = next((k for k in order if k in slots and slots[k]["pass"]), "none: shrink the title, or ask the user before moving the video")
 print(json.dumps({"safe_top": SAFE_TOP, "head_top_min": head_min, "chin_max": max(chins), "head_top_median": int(np.median(tops)), "worst_at_s": worst_t,
                   "frames_checked": len(tops), "frames_no_face": missed, "slots": slots, "recommend": rec}, indent=1))

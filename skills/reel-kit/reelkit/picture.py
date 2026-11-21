@@ -16,17 +16,19 @@ def _aroll_zoom(z, cy=700):
 
 def band_vf(reel, k=0):
     """reel.json "band": {"shift": 110, "h": 330} moves the A-roll down `shift` px to clear a top title.
-    With "h", a paper band covers the top. Without it (the default), the room fills the gap: the top 140 px
-    of the frame stretched and softly blurred, so the picture runs to the top edge."""
+    With "h", a paper band covers the top. Without it (the default), the room fills the gap: the top of the
+    frame is stretched down smoothly, so the picture runs to the top edge. Only set "band" with the user's approval."""
     b = reel.r.get("band") or {}
     s = b.get("shift", 0)
     if not s:
         return ""
     if b.get("h"):
         return f",crop={W}:{H - s}:0:0,pad={W}:{H}:0:{s}"
-    src = max(140, s + 30)
-    return (f",split[bm{k}][bt{k}];[bm{k}]crop={W}:{H - s}:0:0[bmc{k}];"
-            f"[bt{k}]crop={W}:{src}:0:0,scale={W}:{round(src * 1.8 / 2) * 2},gblur=sigma=6,crop={W}:{s}:0:0[btc{k}];[btc{k}][bmc{k}]vstack")
+    # Continuous stretch: the top `src` px of the room are stretched to src + s and the rest moves down s.
+    # A pasted, blurred copy of the top strip broke lines (a ceiling fan) at the seam.
+    src = int(b.get("stretch", min(320, max(140, 4 * s))))
+    return (f",split[bm{k}][bt{k}];[bm{k}]crop={W}:{H - s - src}:0:{src}[bmc{k}];"
+            f"[bt{k}]crop={W}:{src}:0:0,scale={W}:{src + s}:flags=lanczos[btc{k}];[btc{k}][bmc{k}]vstack")
 
 
 def bake(reel, out=None):
@@ -66,7 +68,7 @@ def bake(reel, out=None):
     flt = out.with_name(out.stem + "_filter.txt")
     flt.write_text(";".join(f))
     ffmpeg(*ins, "-/filter_complex", flt, "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-crf", "17", "-g", "30", "-r", str(FPS),
-           "-pix_fmt", "yuv420p", "-c:a", "copy", "-shortest", out)
+           "-pix_fmt", "yuv420p", "-c:a", "copy", out)
     p = probe(out)
     print(f"{out}: {p['video']['frames']} frames, video {p['video']['duration']:.2f} s, audio {p['audio']['duration']:.2f} s")
     return out

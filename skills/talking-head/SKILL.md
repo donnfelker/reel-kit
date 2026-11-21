@@ -41,6 +41,7 @@ Turn one raw 1080x1920 talking-head clip into a finished vertical Reel/Short in 
 - **SFX:** use the bundled set first. When a beat needs a sound it doesn't have (a ding, a riser, a camera shutter), get one from a free library and add it with `$K sfxadd` (`references/sfx.md`).
 - **Audio:** every loudness, level-matching and mastering step is in `references/audio.md`. Every delivered file gets the Instagram master (`scripts/ig_master.sh`).
 
+- **Never move or resize the subject without approval.** No reframe, zoom, crop, punch-in or band shift (`"band"` in reel.json, `"zoom"` on a scene) unless the user said yes to it in this run. Ask with AskUserQuestion first (the Framing question in `references/questions.md`), with the numbers and a before/after still. The default is the video as shot: a title or card may overlap the head rather than move the person.
 - **A-cut first.** Never time a plate, caption or SFX to the raw clip. Everything is timed to the A-cut.
 - **Order is fixed: A-cut → user reviews it → storyboard + contact sheet → user approves → build → render.** No storyboard before the A-cut is approved; no build or render before the storyboard is approved.
 - **Never overwrite or delete.** Every render gets `name_YYYY-MM-DD_HH-MM-SS.mp4`. If something must be removed, give the user the exact `! ...` command.
@@ -133,7 +134,7 @@ Per frame, a pixel is a speck when it is more than 14 levels above its 9 px medi
 | Stage | Skill | Ends at |
 |---|---|---|
 | `setup` (first run only): profile, then the design system (use theirs or build one) | Stage 0, reel-design-system | goes straight on once saved |
-| `acut`: transcribe, cut, level, reframe if needed | reel-acut | **Stop 1** |
+| `acut`: transcribe, cut, level, framing check (report only) | reel-acut | **Stop 1** |
 | `storyboard`: scenes, title check, contact sheet (B-roll and cutout prep if chosen) | reel-storyboard (reel-broll, reel-cutout) | **Stop 2** |
 | `hooks` (only if hooks were chosen at Stop 1): cut, rank, user picks | `references/stages.md` Stage 10 | **Hook pick stop** |
 | `build`: picture track, motion plates, SFX, captions, render, audio master, QA; hooks and variants if chosen | reel-build, reel-audio (Stages 10 and 11) | goes straight on |
@@ -143,7 +144,7 @@ Per frame, a pixel is a speck when it is more than 14 levels above its 9 px medi
 
 **Nothing is skipped.** Every run does each of these, in this order, or says in one line why one doesn't apply (for example "Simple preset: no plates or SFX"):
 1. Design system loaded (or set up on the first run) and its theme applied.
-2. A-cut: transcribe (word-level `words.json` and readable `transcript.md`, for the raw clip and again for the A-cut), drop retakes, keep pauses at 0.6 s, level the dialogue to -14 LUFS, check framing and reframe if the face sits low.
+2. A-cut: transcribe (word-level `words.json` and readable `transcript.md`, for the raw clip and again for the A-cut), drop retakes, keep pauses at 0.6 s, level the dialogue to -14 LUFS, check framing and report it (move the video only after the user approves).
 3. At Stop 1, ask whether they want motion graphics (Full) or a title card and captions only (Simple), plus the other options.
 4. Storyboard: one scene per beat, each plate classified (listicle, quote, stat, progress, comparison, definition, process, screenshot, code, cta, hook), saved templates reused, title placement checked, contact sheet made and shown.
 5. Build: motion plates (Full), SFX on every plate in and out (Full), captions, the title in the chosen style (and its exit whoosh if it leaves early).
@@ -160,7 +161,7 @@ Per frame, a pixel is a speck when it is more than 14 levels above its 9 px medi
 **Changes at a stop.** Use the stage skill's "Changes after review", then re-run every later stage up to the same stop on your own. An A-cut change re-runs the title check and the sheet. A scene change re-runs validate, sheet, build and render. Then show that stop again.
 
 **Self-checks before every stop.** Run them, look at the output yourself, and report each in one line. Don't stop with a check skipped.
-- **Stop 1:** word diff clean; `tail_s` 0.05 to 0.5; last frame not black; longest kept pause about 0.6 s; face in y 350 to 1100 (reframed if it wasn't). At every join, look at the frames between the last word and the cut (4 fps tile) for turning away, looking down or reaching.
+- **Stop 1:** word diff clean; `tail_s` 0.05 to 0.5; last frame not black; longest kept pause about 0.6 s; face position reported; the video is not moved unless the user approved it. At every join, look at the frames between the last word and the cut (4 fps tile) for turning away, looking down or reaching.
 - **Stop 2:** `$K validate` clean; title check passed for the slot used; the contact sheet has no overflow, nothing on the chin, nothing past x 940, nothing above y 220.
 - **Stop 3:** render report `sfx.not_audible` empty, `master.ok` true, last frame not black. On the frame grid, check that no card text wraps where the sheet showed one line. If a cutout ran, check its frames on magenta (reel-cutout). Both copy files pass `$K lint`. The template question is in the message (or a line saying every plate came from a template).
 
@@ -189,7 +190,7 @@ Before calling a render done:
 - [ ] 1080x1920, 30 fps
 - [ ] `npx hyperframes check --json`: no errors
 - [ ] No pause longer than about 0.6 s (longer ones shortened to 0.6 s, never removed), no clicks at cuts; tail ends after the last word
-- [ ] Face in y 350 to 1100; nothing on the chin
+- [ ] Subject not moved, zoomed or shifted unless the user approved it; nothing on the chin
 - [ ] All graphics inside x 80 to 940; nothing above y 220
 - [ ] Title or hook card fully visible at frame 0 (snapshot `--at 0`); title placement check passes for the slot used, re-run if the cut changed
 - [ ] No black frame at a cold-open join

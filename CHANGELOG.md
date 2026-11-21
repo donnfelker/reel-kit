@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.2 (2026-11-20)
+
+- Never move or resize the subject without the user's approval: no reframe, zoom, crop, punch-in or band shift unless they said yes in this run. Framing is a report-only check at the A-cut; a new Framing question at Stop 1 asks before moving anything, and a title over the head is the default when the top slot fails.
+- Band shift fill: the top of the room is stretched down in one piece instead of a pasted, blurred strip that broke lines at the seam.
+- `reelkit picture` no longer drops the last frames (`-shortest` removed).
+
 ## 1.2.1 (2026-11-14)
 
 - Stops ask every decision with AskUserQuestion: one decision per question, plain-language context, a description on every option (`talking-head/references/questions.md`). No more bare "Full or Simple?"; despeck, hooks and the CTA each get their own question, and options that don't apply get their own report line with the reason.
