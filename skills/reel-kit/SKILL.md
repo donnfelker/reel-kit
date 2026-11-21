@@ -92,7 +92,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
  "sfx": [{"t": 44.4, "name": "pop1"}], "sfx_auto": true}
 ```
 - **Scenes** cover 0 to the duration with no gaps. Kinds:
-  - `aroll`: `zoom` 1.15 is a punch-in around the face.
+  - `aroll`: `zoom` 1.15 is a punch-in around the face. Only with the user's approval (it moves the subject).
   - `broll`: a full-screen source clip. `vf` defaults to cover-crop. `{x}` in `vf` plus `pan` pans across the scene.
   - `blur`: darkened, blurred A-roll, used behind a phone plate.
   - `photo`: a still with a slow push.

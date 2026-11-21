@@ -19,7 +19,7 @@ B-roll is an option, not a default: some creators love it on one reel and reject
    Make a claim-to-clip table and show it to the user with the contact sheet.
 2. **Cadence:**
    - Change the picture every 2 to 3 s (a reel that worked ran 0.8 to 4.25 s, mean 2.55).
-   - On talking-head stretches, alternate wide and `"zoom": 1.15` so the picture still changes.
+   - On talking-head stretches, alternate wide and `"zoom": 1.15` so the picture still changes, only if the user approved punch-ins (they move the subject); otherwise leave those stretches wide.
    - End on A-roll for the closing line.
 3. **Full screen vs a card:** for Instagram Reels, full-bleed B-roll keeps the most motion on screen. Use a card window only when the user wants their face on screen throughout (that's the split layout in reel-cutout).
 4. **Sources:** one entry per clip in `sources`, with a `vf` that fills 1080x1920.

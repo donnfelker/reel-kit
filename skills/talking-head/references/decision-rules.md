@@ -1,8 +1,8 @@
 # Decision Rules
 
 1. If anything is about to be timed, do the A-cut first (§2.1).
-2. If plates would hit the chin, reframe the footage up, don't lower plates: lower plates risk the Instagram UI (§2.2).
-3. If the face is already high, skip the reframe (S10).
+2. If plates would hit the chin, ask the user before moving the footage (reframe up, zoom or shift). Without a yes, leave the video as shot and keep plates where they are: lower plates risk the Instagram UI (§2.2).
+3. Never move, zoom, crop or shift the subject without the user's approval in this run.
 4. If a silence is ≥ 0.6 s at -40 dB, cut it, keeping 0.1 s each side (S2).
 5. If you cut audio, add a 12 ms fade so it doesn't click (S2).
 6. If HyperFrames will seek a video, encode with `-g 30` (S2, §5).
@@ -24,5 +24,5 @@
 22. If Remotion is used, HTML-unescape caption text (§5).
 23. If you need plates alone, render one alpha `.mov` with `--variables '{"arollOpacity":0}' --format mov` and cut with `ffmpeg -ss … -t … -c copy` (S4, §5).
 24. If the reel has title text (pinned card or title plate), it is fully visible at frame 0: no entrance animation on it, start at 0.
-25. If title text would sit above y 220, move it down: that area is under the iPhone cutout and the Instagram header. If moving it down puts it on the head in any frame, use the placement check's recommended slot (one line, then bottom) and tell the user.
+25. If title text would sit above y 220, move it down: that area is under the iPhone cutout and the Instagram header. If moving it down puts it on the head in any frame, tell the user with the numbers and ask: leave it over the head, one line, the bottom slot, or move the video. Never move the video without a yes.
 

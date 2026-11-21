@@ -129,7 +129,7 @@ def main(argv=None):
                         print(f'fit: set "title_size": {sz}, "title_y": {d["slots"][slot]["top"]} ({slot} slot, card {T.height(reel)} px, room {room} px)')
                         break
                 else:
-                    print(f"no intro size from {T.INTRO_MIN} px fits ({slot} room {room} px): shorten the title, use pinned, or reframe")
+                    print(f"no intro size from {T.INTRO_MIN} px fits ({slot} room {room} px): shorten the title, use pinned, or ask the user before moving the video")
             elif d["recommend"] in d["slots"]:
                 print(f'set "title_y": {d["slots"][d["recommend"]]["top"]} ({d["recommend"]} slot)')
             return
