@@ -101,5 +101,28 @@ Proposed:
 5. **Stop 3:** show the candidates side by side; the user picks one. Publish attaches it as the cover where the method supports it.
 6. Take the style from a reference, never its images or logos.
 
+### SFX levels and processing order
+- Measured bundled levels: w1 about -30.5 LUFS, w6 about -32, pop about -34, typing about -37.5 (short-file estimates). Against a -14 LUFS voice that is 16 to 23 dB under, already near the "subtle" range a third-party Ali Abdaal-style pack quotes (-22 to -26 dB, unverified; no level found from Ali Abdaal himself).
+- Order: voice processing (clean, EQ, compression) on the voice stem first, then add SFX and music relative to the voice, then master the whole mix with one fixed gain and the true-peak limiter. The master never raises SFX to voice loudness; the SM7B compressor on the full mix does squash them today.
+- Add `sfx_level` to the profile and style: subtle (about 22 dB under the voice), standard (about 16), punchy (about 10). `sfxcheck` also checks each event stays under the voice by that margin.
+
+### Shareable style packs
+reel-design-system has a manual export today (copy themes, fonts and design-system into a folder, swap absolute paths). Make it one file.
+
+- `reelkit style export <name>` writes `<name>.reelstyle.zip`; `reelkit style import <file>` installs it into `$STATE` and offers to make it the default.
+- Contents, with a `manifest.json` (style name, author, schema version, kit version, file hashes):
+  - theme JSON and font files with their licenses
+  - DESIGN.md and reference notes (not the reference media)
+  - caption, title and plate templates
+  - SFX role map plus any added SFX with `SOURCES.md`
+  - SFX level, B-roll cadence and pacing defaults
+  - thumbnail style
+  - audio DSP preset (no keys)
+- Never in the pack: `learnings.md`, personal profile fields, publish settings, key files, projects.
+- Paths are relative inside the pack and rewritten to `$STATE` on import.
+- Export refuses a font or SFX whose license doesn't allow redistribution, and lists it as "get this yourself" with a link instead.
+- Import checks the schema version: same major version installs; an older pack is upgraded; a newer one asks the user to update the plugin. Import never overwrites a style with the same name (it saves `<name>-2`).
+- Check: after import, `reelkit themepreview <name>` matches the exporter's preview (hashes in the manifest match).
+
 ### Suggested order
 Setup → Brief (+ reference style, SFX level, thumbnail style) → Transcribe/A-cut → Stop 1 (cut only) → Audio DSP → Storyboard (+ SFX plan) → Stop 2 → Build (SFX budget, music) → Render, mix, master per platform, thumbnail candidates, SRT → Stop 3 (pick thumbnail) → Publish → Record.
