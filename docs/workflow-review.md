@@ -90,5 +90,16 @@ Proposed:
 5. **Mix:** SFX on their own stem, never through the voice chain; check each event sits 10 dB over residue and stays under the voice by a set margin around words.
 6. **Stop 3:** report the SFX count, density and any dropped by the budget.
 
+### Thumbnail / cover
+Today the only thumbnail handling is "title visible at frame 0". There is no cover export and no thumbnail style.
+
+Proposed:
+1. **Brief:** ask whether they want a thumbnail, and in what style: the saved default, frame 0 as is, or a reference (a link, a screenshot, or a channel whose thumbnails they like).
+2. **Reference analysis** (shares `reel-reference` code): text size and word count, placement, font class, outline or card, face crop and expression, background treatment (blur, cutout, color), accent use, arrows or stickers. Saved as `$STATE/thumbnails/<name>/style.json`; offer to make it the default.
+3. **Build:** pick 3 candidate frames (face open, eyes on camera, no blink, from the face track), compose each in the thumbnail style with the theme's fonts and colors, and render 1080x1920 (Instagram cover) plus 1280x720 (YouTube) when YouTube is a platform.
+4. **Checks:** text inside the grid-crop safe area (Instagram profile grid shows the center 1080x1350), legible at 200 px wide, contrast at least 4.5:1.
+5. **Stop 3:** show the candidates side by side; the user picks one. Publish attaches it as the cover where the method supports it.
+6. Take the style from a reference, never its images or logos.
+
 ### Suggested order
-Setup → Brief (+ reference style, SFX level) → Transcribe/A-cut → Stop 1 (cut only) → Audio DSP → Storyboard (+ SFX plan) → Stop 2 → Build (SFX budget, music) → Render, mix, master per platform, cover, SRT → Stop 3 → Publish → Record.
+Setup → Brief (+ reference style, SFX level, thumbnail style) → Transcribe/A-cut → Stop 1 (cut only) → Audio DSP → Storyboard (+ SFX plan) → Stop 2 → Build (SFX budget, music) → Render, mix, master per platform, thumbnail candidates, SRT → Stop 3 (pick thumbnail) → Publish → Record.
