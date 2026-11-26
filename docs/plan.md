@@ -1,15 +1,16 @@
 # reel-kit open-source plan
 
-Built from `docs/workflow-review.md`. The work is split into workstreams (WS). Each one ships on its own branch and PR, bumps the version, and leaves the kit working. A workstream lists what it needs from others; when that isn't there yet, it uses the fallback named in its section.
+Built from `docs/workflow-review.md`. Round 2: revised from section feedback; the questions still open for the maintainer are on the review page (Q1 to Q24). The work is split into workstreams (WS). Each one ships on its own branch and PR, bumps the version, and leaves the kit working. A workstream lists what it needs from others; when that isn't there yet, it uses the fallback named in its section.
 
 ## Principles
 
 1. **Modular stages with file contracts.** Every stage reads named files and writes named files (table below). Any stage runs alone (`/reel-kit:<stage>` or `reelkit <command>`) as long as its inputs exist. The orchestrator (`talking-head`) only chains them.
 2. **Everything about the look is config.** Theme, layout, caption position, title slot, SFX level, safe zones, thumbnail style: all read from the style and profile, never hard-coded. Bundled values are defaults.
-3. **Checks are code.** Every stage ends with `reelkit verify <stage>`, which writes `review/checks-<stage>.json` with numbers and pass/fail. A stop is never shown with a failed or skipped check.
+3. **Checks are code.** Every stage ends with `reelkit verify <stage>`, which writes `review/checks-<stage>.json` with numbers and pass/fail. A stop is never shown with a failed check; skipped checks are listed (WS4).
 4. **Never delete, never overwrite.** New names for new versions; deletes go to the user as exact commands.
 5. **Nothing personal in the plugin.** Personal data lives in `$REEL_KIT_HOME`.
 6. **macOS, Linux and Windows.** Python for scripts, no shell-specific code, CI on all three.
+7. **Config per workspace folder.** A workspace is any folder with a `.reel-kit/` inside (for example one per client). It holds that workspace's profile, styles, publish setup, learnings and `.env`. A run uses the nearest `.reel-kit/` above the video folder; keys it doesn't set come from `$REEL_KIT_HOME`, then the bundled defaults (key-by-key merge). `reelkit workspace init <folder>` makes one; `$REEL_KIT_HOME/workspaces.json` lists them so the kit can ask "which workspace?" when a clip comes from outside all of them.
 
 ## Stage contracts
 
@@ -19,9 +20,10 @@ Built from `docs/workflow-review.md`. The work is split into workstreams (WS). E
 | brief | reel-brief | `reel.json`, profile, style | `reel.json` → `brief` |
 | reference (opt.) | reel-reference | a URL or file | `$STATE/styles/<name>/style.json`, review sheet |
 | acut | reel-acut | `raw/*`, `brief` | `work/acut.mp4`, `work/transcripts/acut.words.json` |
+| captions | reel-captions | `acut.words.json`, `word_fixes`, caption style | `work/captions/captions.json` (groups, timing, style), `final/<slug>.srt` |
 | audio | reel-audio | `work/acut.mp4`, audio preset | `work/audio/voice.wav` |
 | storyboard | reel-storyboard | A-cut, transcript, style | `work/scenes.json`, `review/contact-sheet.png`, `review/storyboard.md` |
-| build | reel-build | `scenes.json`, `voice.wav` | `work/project/`, `work/audio/sfx.wav`, `work/audio/music.wav` |
+| build | reel-build | `scenes.json`, `voice.wav`, `captions.json` | `work/project/`, `work/audio/sfx.wav`, `work/audio/music.wav` |
 | mix + master | reel-audio | voice, sfx, music stems | `work/renders/mix_<ts>.wav`, masters per platform |
 | render | reel-build | project, master | `work/renders/<slug>_<ts>.mp4` |
 | thumbnail | reel-thumbnail | render, thumbnail style | `final/<slug>-cover.jpg` (and YouTube size) |
@@ -29,6 +31,8 @@ Built from `docs/workflow-review.md`. The work is split into workstreams (WS). E
 | deliver | `reelkit deliver` | renders, copy, thumbnail | `final/` (below) |
 | publish | reel-publish | `final/` | provider post, `reel.json` → `published` |
 | record | reel-publish | `reel.json` | `projects.jsonl`, `DECISIONS.md`, learnings |
+
+`$STATE` below means the active workspace's `.reel-kit/`, falling back to `$REEL_KIT_HOME` (principle 7).
 
 `reel.json` → `status` keeps where the run is, so any stage can resume.
 
@@ -74,6 +78,7 @@ Built from `docs/workflow-review.md`. The work is split into workstreams (WS). E
 - `reelkit new <clip> [--slug s]`: makes the folder under `profile.videos_root`, moves the clip into `raw/`. Same volume: rename. Different volume: copy, verify size and SHA-256, leave the original, and print the exact delete command for the user.
 - Run from inside a video folder with no clip: resume from `reel.json`.
 - `reelkit deliver`: copies the chosen masters, copy files, SRT and thumbnails into `final/` with the names above; an earlier delivery moves to `final/versions/v<n>/`.
+- Workspaces (principle 7): `reelkit workspace init <folder>` writes `<folder>/.reel-kit/` and registers it; `profile.videos_root` defaults to the workspace folder itself. An existing `$REEL_KIT_HOME` keeps working as the global layer.
 - Migration: `reelkit migrate` reads the old layout (storyboard/, project/ at the top) and writes paths into `reel.json` instead of moving files.
 
 **Checks:** `reelkit verify ingest` (clip in `raw/`, hash matches, `reel.json` valid); `reelkit verify deliver` (every file in the table exists for each chosen platform, each MP4 has a caption file beside it, README lists them).
@@ -86,10 +91,13 @@ Built from `docs/workflow-review.md`. The work is split into workstreams (WS). E
 - `core.clipboard(text)`: `pbcopy`, `wl-copy`/`xclip`, `clip.exe`.
 - `core.reveal(path)`: `open -R`, `xdg-open`, `explorer /select,`.
 - Rewrite `ig_master.sh` in Python (it is already duplicated in `audio.master`); remove zsh-only notes (`${=p}`).
-- Whisper backend order: mlx-whisper on Apple Silicon, faster-whisper elsewhere (GPU when present), then a hosted service only after the user agrees. Reuse the backend detection from watch-video (WS7).
+- Whisper backend order: mlx-whisper on Apple Silicon, faster-whisper elsewhere (GPU when present), then a hosted service only after the user agrees. 
 - Chrome detection for Windows and Linux paths; `CHROME` env still wins.
-- `reelkit doctor`: one JSON report of OS, ffmpeg (with the filters the kit needs), Node, Chrome, Whisper backend, Python packages, with an install command per missing item. Adapted from watch-video `preflight.py`.
-- CI: GitHub Actions matrix on `ubuntu-latest`, `macos-latest`, `windows-latest` running validate, unit tests and the fixture render (WS4).
+- `reelkit doctor`: one JSON report of OS, ffmpeg (with the filters the kit needs), Node, Chrome, Whisper backend, Python packages, with an install command per missing item.
+- Tests are written with each change (unit tests per module, WS4); a workstream isn't done without them.
+- CI: `.github/workflows/ci.yml` runs on every push to `main` and every pull request targeting `main`:
+  - `validate.py` and unit tests on `ubuntu-latest`, `macos-latest`, `windows-latest`;
+  - the fixture render (WS4) on `ubuntu-latest` for every PR, and on all three OS on pushes to `main`.
 
 **Checks:** CI green on all three; `reelkit doctor` prints `ok` on a fresh machine after its install commands.
 **Version:** z bump.
@@ -97,6 +105,12 @@ Built from `docs/workflow-review.md`. The work is split into workstreams (WS). E
 ## WS4: Quality checks (`reelkit verify`) and tests
 
 **Recommendation:** deterministic checks gate every stop; an AI review is advisory only.
+
+**Time and skipping:**
+- Budget: each `verify <stage>` takes ≤ 10 s on a 60 s reel (≤ 60 s for the whole run). Unit tests time each check; CI fails a check that goes over.
+- `checks` setting in the profile or workspace: `full` (default), `essential`, `off`; `--checks <level>` for one run.
+- `essential` and `off` still run the final-file checks (integrated loudness, true peak, length and resolution; about 2 s), because those are what a platform rejects or turns down.
+- Skipped checks are listed as skipped at the stop.
 
 1. **`reelkit verify <stage>`** writes `review/checks-<stage>.json`, each check with a value, the target and pass/fail. The stop message prints the table. Checks per stage:
 
@@ -114,7 +128,7 @@ Built from `docs/workflow-review.md`. The work is split into workstreams (WS). E
 2. **Tests:**
    - Unit tests for each module (`python -m unittest`), runnable without ffmpeg where possible.
    - A fixture: a 10 s vertical talking-head clip with one retake, recorded for this repo and released CC0. CI runs `new → acut → audio → storyboard (fixture scenes) → build → render → deliver` and compares against golden numbers (length, LUFS ± 0.5, SFX count, frame count).
-3. **AI review (advisory):** at Stop 3, Claude reads the frame grid and contact sheet against a fixed rubric (text overlap, faces covered, readability, pacing gaps). With a `GEMINI_API_KEY` and the user's OK, the final render can go through watch-video multimodal mode for a second read of delivery and pacing. Findings are listed; they never block.
+3. **AI review (advisory, off by default):** when turned on (`ai_review: true`), Claude reads the frame grid and contact sheet at Stop 3 against a fixed rubric (text overlap, faces covered, readability, pacing gaps). Findings are listed; they never block.
 
 **Version:** y bump.
 
@@ -135,14 +149,16 @@ Built from `docs/workflow-review.md`. The work is split into workstreams (WS). E
 
 1. **Voice chain** on `work/acut` audio only, written to `work/audio/voice.wav`:
    - `local` provider: high-pass, noise reduction (`afftdn` or `arnndn`), de-click, EQ preset (rename "SM7B" to `broadcast`; keep `natural`), de-ess, compression, level to -14 LUFS.
-   - `auphonic` provider: upload, preset with leveler, noise and reverb reduction, filtering, loudness target -14 LUFS; download. Silence cutting, filler cutting and any edit that changes length are forced off.
+   - `auphonic` provider (works on the free plan with an API key): upload with the settings sent inline in the request (no saved preset needed in the user's account): leveler, noise and reverb reduction, filtering, loudness target -14 LUFS; download. Silence cutting, filler cutting and any edit that changes length are forced off.
    - `none`: level only.
 2. **SFX stem:** each event placed at the voice level minus `sfx_level`, plus the per-sound trim; never processed by the voice chain.
 3. **Music stem (optional):** library track at its level, `sidechaincompress` keyed on the voice.
 4. **Mix:** voice + SFX + music, no processing on the sum.
 5. **Master per platform:** fixed gain to the target, true-peak limiter at the ceiling, 24-bit WAV and 320k AAC.
 
-- Profile: `audio: {"provider": "local|auphonic|none", "preset": "broadcast|natural|...", "sfx_level": "standard", "music": false}`; Auphonic key in a `key_file`, never in the profile or chat.
+- Profile: `audio: {"provider": "local|auphonic|none", "preset": "broadcast|natural|...", "sfx_level": "standard", "music": false}`.
+- Auphonic key: `AUPHONIC_API_KEY` from the environment, then the workspace `.reel-kit/.env`, then `$REEL_KIT_HOME/.env`. Never in the profile, chat or logs; `reelkit doctor` reports only "found in <place>". Each workspace can have its own key.
+- The true-peak ceiling is -1.0 dBTP (decided). The current Instagram master uses -1.5; WS5 changes the default.
 - Stop 1 gets a 10 s before/after clip of the voice chain so the user hears it before choosing.
 - `reelkit sfxcheck` becomes two-sided: audible (≥ 10 dB over the residue) and under the voice by the chosen margin (± 3 dB).
 
@@ -164,17 +180,15 @@ Built from `docs/workflow-review.md`. The work is split into workstreams (WS). E
 
 **Goal:** "make my reel look like this" from a link.
 
-**watch-video:** vendor its scripts into `skills/reel-reference/scripts/` (MIT, same author; keep the license header and a `SOURCE.md` with the upstream commit). Use:
+Its own skill and scripts; no vendored code. A reference needs a transcript and a frame-level look, not a full video summary.
 
-| watch-video script | Use here |
+| Step | How |
 |---|---|
-| `preflight.py` | `reelkit doctor` (WS3) and the reference stage's tool check |
-| `fetch.py` (`meta`, `media --video`) | download the reference with yt-dlp, cookies from the browser on the user's machine, clear errors for blocked sites |
-| `transcribe.py` | the reference transcript (platform captions first, then Whisper) for pacing |
-| `frames.py` (`--style talking`, `--contact-sheets`) | frame sampling and the reference contact sheet |
-| `gemini.py` (optional) | multimodal read of the reference, only with a key and the user's OK |
-
-Skip its summary and moments templates; the output here is a style, not notes.
+| Fetch | yt-dlp (browser cookies on the user's machine when needed); a file the user downloaded when the site blocks downloads |
+| Transcript | platform captions first, then the kit's own Whisper backend (WS3); gives words per minute, pause length, hook wording |
+| Frame measures | every frame decoded by ffmpeg: cut points (scene score), punch-ins (scale change), motion, color stats; no model needed |
+| Frame look | Claude reads sampled frames: every cut plus 2 per second, capped at 120, for caption position, case, highlight, font class, title treatment, plates, B-roll share |
+| Reference sheet | the sampled frames in a grid with the measures beside them |
 
 **Steps:**
 1. Fetch, or take a file the user downloaded when the site blocks automated downloads.
@@ -182,6 +196,8 @@ Skip its summary and moments templates; the output here is a style, not notes.
 3. Write `$STATE/styles/<name>/style.json`, mapped onto existing settings: theme, `layout`, caption style, title style, B-roll cadence, `sfx_level`, music. Fonts matched to an OFL font that looks close.
 4. Review sheet: reference frames beside the same beats on the user's footage. The user approves or edits; then it can become the default.
 5. Rule: take the style, never the footage, logos or fonts.
+
+No Gemini step; everything runs locally plus Claude.
 
 **Version:** y bump (new skill). Add to the README routing table and the marketplace description.
 
@@ -199,6 +215,8 @@ Skip its summary and moments templates; the output here is a style, not notes.
   ```
   `auto` keeps today's face-tracked title placement. `over-face` is allowed when the user picks it.
 - Safe-zone overlay on every contact sheet and review grid: shaded UI zones for the user's platforms (union), the grid crop outline, and labels. `reelkit sheet --no-zones` hides it.
+- A legend beside the sheet says what covers each zone and why to stay inside it, for example: "Bottom 22%: Instagram puts the username, caption and audio line here; text placed here is hidden." "Right rail: like, comment, share and remix buttons." "Grid crop: the profile grid shows only this 4:5 middle; a title outside it is cut off on your profile." The same notes appear in `storyboard.md`.
+- Zone numbers: Instagram measured on a phone with a calibration video (a grid with px labels, posted as a trial reel, screenshot); TikTok and YouTube from published guides, marked `unverified` with the source and date until someone measures them.
 - `validate` checks every element against the zones and against each other (fixes the overlap issue), and names the element and the numbers.
 - Questions: caption position joins the brief (with a preview strip of each option on the user's frame).
 
@@ -206,7 +224,7 @@ Skip its summary and moments templates; the output here is a style, not notes.
 
 ## WS9: Thumbnail and cover (`reel-thumbnail`)
 
-Ask in the brief, one question:
+Ask in the brief, one question: **"How should the cover and thumbnail be made? (1) Match a reference style you have, (2) pick a frame from this video and add title text, or (3) no thumbnail, you'll set it on the platform."** A saved thumbnail style is offered first when one exists. The answers:
 
 | Option | What happens |
 |---|---|
@@ -220,22 +238,37 @@ Ask in the brief, one question:
 
 **Version:** y bump (new skill).
 
-## WS10: Publishing through providers
+## WS10: Publishing (direct and through schedulers)
 
-**Goal:** no provider code in the kit; any scheduler works.
+**Goal:** post to Instagram, YouTube and TikTok automatically, either directly or through the user's scheduler. Provider code is optional modules, not part of the core stages.
 
-- Remove `reelkit upload` and the Postiz code in `publish.py` (keep `lint`). Remove Postiz-specific steps from reel-publish and stages.md.
-- Keep `profile.publish` (`direct`, `scheduler`, `manual`). For `scheduler`, the user names the tool and how Claude reaches it (`mcp`, `api`, `cli`).
-- Provider guides as references, not code: `skills/reel-publish/references/providers/{postiz,blotato,buffer,generic}.md`, each with how upload works, which fields map to the caption and title, and a read-only connection check. A new provider is one new file.
-- The steps that worked are saved to `profile.publish.notes` so the next run repeats them.
-- Publish reads only from `final/` (WS2) and uses the cover from WS9 when the provider takes one.
+- Remove `reelkit upload` and the Postiz code in `publish.py` (keep `lint`).
+- `profile.publish.route`: `direct`, `scheduler` or `manual`, per platform.
+- **Direct** (`reelkit post <platform>`, one module per platform under `skills/reel-publish/providers/`):
 
-**Version:** x bump if bundled with WS1, else y (removed command).
+  | Platform | API | What the user needs | Limits found |
+  |---|---|---|---|
+  | Instagram | Instagram API content publishing, Reels | a professional (Business or Creator) account and their own Meta app with publish permission | trial reels are supported through `trial_params`; graduating a trial reel to followers is done in the app (no API for it) |
+  | YouTube | Data API `videos.insert` | their own Google Cloud project and OAuth client | uploads from unverified projects created after 28 July 2020 are private until the project passes Google's audit |
+  | TikTok | Content Posting API | their own TikTok developer app | until TikTok audits the app, posts are private only and at most 5 users can post in 24 h |
 
-## WS11: Brief stage and lighter Stop 1
+  Keys and tokens come from the workspace `.env` (WS5 order). Without an audited app, the kit uploads YouTube as private and TikTok as private or to drafts, and says what is left to do by hand.
+- **Scheduler:** guides as references, `skills/reel-publish/references/providers/{postiz,blotato,buffer,generic}.md` (upload, field mapping, a read-only connection check). Schedulers have already passed the platform audits, so this is the zero-setup route.
+- Trial reels: `publish.instagram.trial: true|false` (ask once per workspace, override per reel).
+- The steps that worked are saved to `profile.publish.notes`.
+- Publish reads only from `final/` (WS2), uses the WS9 cover when the platform takes one, and always asks before posting.
 
-- New stage `brief` before the A-cut: goal, audience, CTA, platforms, motion graphics or talking head only, B-roll, hooks, title style and text, caption position, SFX level, music, thumbnail option, optional reference link. Defaults from the profile and style; asked with AskUserQuestion following `references/questions.md`.
-- Stop 1 becomes: approve the cut, pick the take, hear the voice chain (WS5).
+**Version:** x bump if bundled with WS1, else y.
+
+## WS11: Brief only for a new style; fast runs
+
+**Goal:** with a confirmed style, `/reel-kit:talking-head clip.mov` asks nothing before the A-cut.
+
+- A style is **confirmed** after the user approves it once (a first reel or a reference review). The workspace's default style is used.
+- **Confirmed style:** no brief. Platforms, captions, SFX level, music, thumbnail option and audio all come from the style and workspace. Per-reel items (title text, hook, CTA) are proposed from the transcript and approved at Stop 2 with the storyboard.
+- **No confirmed style:** the brief runs once (goal, audience, CTA, platforms, motion graphics or talking head only, B-roll, hooks, title style, caption position, SFX level, music, thumbnail option, optional reference link) and its answers are saved as a new style.
+- **Fast mode** (`fast: true`): Stop 1 is skipped when every A-cut check passes; Stop 2 and Stop 3 stay; publishing always asks.
+- Stop 1, when shown: approve the cut, pick the take, hear the voice chain (WS5).
 - Hooks: also offer hooks cut from the body when there is no hooks recording.
 
 **Version:** y bump.
@@ -245,7 +278,7 @@ Ask in the brief, one question:
 - `picture` rebakes only when `scenes.json` changed (hash in `build.json`); no second-run failure.
 - Remove the duplicate HyperFrames snapshot step, or snapshot only plates changed after Stop 2.
 - Optional color/exposure match between takes from different clips (`signalstats` means), shown as a before/after at Stop 1.
-- SRT of the final cut from the A-cut words and `word_fixes`.
+- SRT of the final cut moves to WS15 (Captions stage).
 
 **Version:** z bump.
 
@@ -254,7 +287,8 @@ Ask in the brief, one question:
 - `reelkit style export <name>` → `<name>.reelstyle.zip`; `reelkit style import <file>`.
 - Contents: theme and fonts with licenses, DESIGN.md, layout, caption/title/plate templates, SFX role map and added sounds with sources, `sfx_level`, music, pacing, thumbnail style, audio preset (no keys), `manifest.json` (name, author, schema version, kit version, hashes).
 - Never included: learnings, personal profile fields, publish settings, keys, projects.
-- Fonts or sounds that can't be shared are listed with a link instead.
+- Files the user added (SFX, music, images): included when the license is CC0, Pixabay or Mixkit (source noted), or when the user confirms they own it or have the right to share it. The confirmation is recorded per file in `manifest.json` (`license: "owned"`, date).
+- Fonts: included only with an OFL or Apache license, or when the user confirms their font license allows sharing; otherwise listed with a link.
 - Import: same major schema installs, older upgrades, newer asks for a plugin update; never overwrites a style of the same name.
 
 **Checks:** after import, `themepreview` hash matches the manifest.
@@ -270,6 +304,19 @@ Ask in the brief, one question:
 
 **Version:** z bump per change to shipped skills; docs-only changes need none.
 
+## WS15: Captions stage (`reel-captions`)
+
+**Goal:** captions are their own stage with their own settings, because creators want them very differently.
+
+- Reads the A-cut words and `word_fixes`; writes `work/captions/captions.json` (groups, timing, style) and `final/<slug>.srt`. Build only renders it.
+- Styles: `word-pop` and `one-word` (today), `line` (a phrase per line, 1 or 2 lines), `karaoke` (the phrase stays, the spoken word is highlighted), `none`.
+- Settings in the style: `style`, `position` (WS8), `case` (as spoken, upper, lower), `max_words`, `max_lines`, `highlight` color, `font`, `stroke` or `box`, `delivery` (`burned`, `srt`, `both`; default `both`), filler words shown or hidden.
+- Preview: one strip of three frames per style on the user's footage, shown in the brief or at Stop 2.
+
+**Checks:** WS4 render row (captions match the transcript); every group inside the safe zone; no group over `max_words`.
+**Needs:** WS8 for position (fallback: today's fixed position).
+**Version:** y bump (new skill).
+
 ---
 
 ## Order
@@ -278,16 +325,19 @@ Ask in the brief, one question:
 |---|---|---|
 | 1 | WS1, WS3, WS12 | clean repo, works everywhere, known bugs gone |
 | 2 | WS2, WS4 | folder contract and checks that every later stage reports into |
-| 3 | WS5, WS6, WS8 | audio, SFX and layout: the core quality of the reel |
+| 3 | WS5, WS6, WS8, WS15 | audio, SFX, layout and captions: the core quality of the reel |
 | 4 | WS11, WS9, WS10 | brief, thumbnail, providers |
 | 5 | WS7, WS13 | reference style and style packs build on 3 and 4 |
 | 6 | WS14 | final docs pass (each WS also updates its own docs) |
 
-Within a phase, the workstreams don't depend on each other and can run in parallel.
+Within a phase, the workstreams don't depend on each other and can run in parallel. WS1's removals and the WS2 workspace layout are breaking, so 2.0.0 ships at the end of phase 2 with both.
+
+## Decided
+
+- True-peak ceiling: -1.0 dBTP (WS5).
+- Auphonic: free plan with an API key; settings sent inline (WS5).
 
 ## Open questions
 
-1. Fixture clip for CI: who records it, and is CC0 OK?
-2. Auphonic: which plan and preset to test against.
-3. Default true-peak ceiling: -1.0 dBTP (the guideline) vs the current -1.5 dBTP. The plan uses -1.0 measured on the encoded file.
-4. Platform UI zone numbers need a dated check on real phones before WS8 ships.
+1. CI fixture clip: a 10 s vertical clip of someone talking, with one retake, committed to the repo and released CC0 so anyone can run the tests. It needs a real face for the face track, cutout and thumbnail tests. Options: the maintainer records it (public for good), a volunteer, or a synthetic clip (public-domain voice, no face; those three tests then skip).
+2. Safe-zone measurement on a phone (WS8).
