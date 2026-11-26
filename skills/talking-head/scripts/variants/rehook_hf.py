@@ -4,13 +4,14 @@ import os
 Reads the hook from spec/reel-data.json (clip taken from hook['src']), resizes the cold open,
 and shifts every body clip by the change in H. usage: rehook_hf.py <hook n> <variant dir>"""
 import json, re, shutil, sys
-ROOT = os.environ.get("REEL_ROOT", os.getcwd())  # the video folder: project/ (base HyperFrames build) + reel-variants/
+ROOT = os.environ.get("REEL_ROOT", os.getcwd())  # the video folder: work/project/ (base HyperFrames build) + reel-variants/
+PROJ = f"{ROOT}/work/project" if os.path.isdir(f"{ROOT}/work/project") else f"{ROOT}/project"   # project/ in folders made before 2.0
 spec = json.load(open(f"{ROOT}/reel-variants/spec/reel-data.json"))
 n = int(sys.argv[1]); dest = f"{ROOT}/reel-variants/{sys.argv[2]}"
 hook = next(h for h in spec["hooks"] if h["n"] == n)
 WIPE = 0.18; BODY = spec["bodyDuration"]
 clip = round(hook["clipEnd"] - hook["clipStart"], 3)
-shutil.copy(f"{ROOT}/project/{hook['src']}", f"{dest}/{hook['src']}")
+shutil.copy(f"{PROJ}/{hook['src']}", f"{dest}/{hook['src']}")
 
 idx = open(f"{dest}/index.html").read()
 old = float(re.search(r'<video id="a-roll"[^>]*data-start="([\d.]+)"', idx).group(1))

@@ -1,7 +1,7 @@
 """reel.json + scenes.json: load, resolve word anchors, validate. The storyboard and the build both read these,
 so the contact sheet shows exactly what renders."""
 import pathlib
-from .core import die, load, probe
+from .core import die, load, paths, probe
 from . import transcript as tx
 
 KINDS = {"aroll", "broll", "blur", "photo"}
@@ -11,8 +11,9 @@ PLATES = {"card", "counter", "phone", "page", "split", "board"}
 class Reel:
     def __init__(self, root):
         self.root = pathlib.Path(root)
-        self.r = load(self.root / "reel.json")
-        self.acut = self.root / self.r.get("acut", "work/acut-norm.mp4")
+        self.p = paths(self.root)
+        self.r = self.p.reel
+        self.acut = self.p.acut
         if not self.acut.exists():
             die(f"reel.json acut {self.acut} not found")
         self.duration = float(self.r.get("duration") or round(probe(self.acut)["video"]["duration"] - 0.05, 2))
@@ -22,7 +23,7 @@ class Reel:
         if te is None and self.r.get("title_style") == "intro":
             te = 4.0          # an intro title holds 3 to 5 s unless told otherwise
         self.title_end = self.duration if te is None else min(self.duration, self.t(te))
-        sp = self.root / self.r.get("scenes", "storyboard/scenes.json")
+        sp = self.p.scenes
         self.sc = load(sp) if sp.exists() else None
         self.scenes, self.plates, self.sources = [], [], {}
         if self.sc:
@@ -33,7 +34,7 @@ class Reel:
             p = self.root / self.r["transcript"]
         else:
             stem = self.acut.stem.replace("-norm", "")
-            cands = [self.root / "transcripts" / f"{s}{e}" for s in (stem, "acut") for e in (".words.json", ".json")]
+            cands = [self.p.transcripts / f"{s}{e}" for s in (stem, "acut") for e in (".words.json", ".json")]
             p = next((c for c in cands if c.exists()), None)
             if not p:
                 die(f"no transcript for {self.acut.name}; run: reelkit transcribe {self.acut} --name {stem}")

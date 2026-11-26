@@ -1,20 +1,95 @@
 """Shared helpers: paths, ffmpeg/ffprobe, headless Chrome, JSON, timestamps."""
-import json, os, pathlib, shutil, subprocess, sys, time
+import json, os, pathlib, re, shutil, subprocess, sys, time
 
 KIT = pathlib.Path(__file__).resolve().parent.parent          # <plugin>/skills/reel-kit
 THR = KIT.parent / "talking-head"                              # <plugin>/skills/talking-head
 
 
-def _state():
-    """The user's state folder: $REEL_KIT_HOME, else ~/.config/reel-kit (the old ~/.config/talking-head-reel still works)."""
+def _home():
+    """Machine-wide folder: $REEL_KIT_HOME, else ~/.config/reel-kit (the old ~/.config/talking-head-reel still works).
+    It holds workspaces.json, and the profile of anyone not using workspaces yet."""
     if os.environ.get("REEL_KIT_HOME"):
         return pathlib.Path(os.environ["REEL_KIT_HOME"]).expanduser()
     new, old = pathlib.Path("~/.config/reel-kit").expanduser(), pathlib.Path("~/.config/talking-head-reel").expanduser()
     return old if (old / "profile.json").exists() and not (new / "profile.json").exists() else new
 
 
-STATE = _state()
+def workspace_of(path=None):
+    """The workspace a path is in: the nearest folder (the path or a parent) with a .reel-kit/ inside. None outside all."""
+    p = pathlib.Path(path or os.getcwd()).expanduser().resolve()
+    for d in [p, *p.parents]:
+        if (d / ".reel-kit").is_dir():
+            return d
+    return None
+
+
+HOME = _home()
+WORKSPACE = workspace_of()
+STATE = WORKSPACE / ".reel-kit" if WORKSPACE else HOME      # the active state: the workspace's, else the legacy home
 SFX_DIR = THR / "assets/sfx"
+
+# The video folder layout, relative to the folder with reel.json. Every command reads paths from paths(root).
+LAYOUT = {
+    "raw": "raw",
+    "work": "work",
+    "transcripts": "work/transcripts",
+    "audio": "work/audio",
+    "cutout": "work/cutout",
+    "captions": "work/captions",
+    "project": "work/project",
+    "renders": "work/renders",
+    "storyboard": "work/storyboard",          # the sheet's working files: stills/, theme.css, contact.html
+    "keep_config": "work/keep_config.json",
+    "acut": "work/acut-norm.mp4",
+    "picture": "work/picture.mp4",
+    "scenes": "work/scenes.json",
+    "review": "review",
+    "contact_sheet": "review/contact-sheet.png",
+    "storyboard_md": "review/storyboard.md",
+    "final": "final",
+    "versions": "final/versions",
+}
+# Where folders made before 2.0 keep the same files. `reelkit migrate` records the ones that exist in reel.json "paths".
+OLD_LAYOUT = {
+    "transcripts": "transcripts",
+    "project": "project",
+    "renders": "project/renders",
+    "storyboard": "storyboard",
+    "scenes": "storyboard/scenes.json",
+    "contact_sheet": "storyboard/contact-sheet.png",
+    "storyboard_md": "storyboard/storyboard.md",
+}
+
+
+_WARNED = set()
+
+
+class Paths:
+    """Every path of one video folder. p = paths(root): p.root, p.slug, p.reel (reel.json as loaded), and one
+    pathlib.Path per LAYOUT key (p.acut, p.scenes, p.transcripts, p.renders...). A key recorded in reel.json "paths"
+    (an old folder after `reelkit migrate`) wins over LAYOUT; reel.json "acut" and "scenes" win over both.
+    p.final_file("-instagram.mp4") is final/<slug>-instagram.mp4."""
+
+    def __init__(self, root):
+        self.root = pathlib.Path(root).resolve()
+        rj = self.root / "reel.json"
+        self.reel = load(rj) if rj.exists() else {}
+        rec = self.reel.get("paths") or {}
+        for k, rel in LAYOUT.items():
+            setattr(self, k, self.root / (self.reel.get(k) if k in ("acut", "scenes") and self.reel.get(k) else rec.get(k, rel)))
+        self.slug = self.reel.get("slug") or re.sub(r"^\d{8}-", "", self.root.name)
+        if self.root not in _WARNED and not rec and not self.reel.get("layout") and any((self.root / d).is_dir() for d in ("storyboard", "project", "transcripts")):
+            print(f"reelkit: {self.root.name} uses the old layout (storyboard/, project/ or transcripts/ at the top); "
+                  "run `reelkit migrate` in it so commands find those files", file=sys.stderr)
+            _WARNED.add(self.root)
+
+    def final_file(self, suffix):
+        return self.final / f"{self.slug}{suffix}"
+
+
+def paths(root=None):
+    """Paths of the video folder at root (default: the one the cwd is in)."""
+    return Paths(root or video_root())
 
 
 def _chrome_candidates():
@@ -125,13 +200,15 @@ def hf():
     return ["npx", "--yes", f"hyperframes@{profile().get('hyperframes_version', '0.9.13')}"]
 
 
+def find_root(start=None):
+    """The nearest folder (start or a parent) that holds reel.json, or None."""
+    p = pathlib.Path(start or os.getcwd()).resolve()
+    return next((d for d in [p, *p.parents] if (d / "reel.json").exists()), None)
+
+
 def video_root(start=None):
     """The video folder: the nearest folder (cwd or a parent) that holds reel.json."""
-    p = pathlib.Path(start or os.getcwd()).resolve()
-    for d in [p, *p.parents]:
-        if (d / "reel.json").exists():
-            return d
-    die("no reel.json in this folder or its parents; run from the video folder")
+    return find_root(start) or die("no reel.json in this folder or its parents; run from the video folder")
 
 
 def theme(name, *dests):

@@ -32,7 +32,7 @@ Example: a retake from a second clip got +2.9 dB and a hot closer -2.2 dB. Parag
 
 ## Rules
 
-- Master the **raw** HyperFrames mix (`renders/mix_*.mp4`), never an already-limited file. Run the SFX check on the raw mix too, since a limited file doesn't cancel against the voice.
+- Master the **raw** HyperFrames mix (`work/renders/mix_*.mp4`), never an already-limited file. Run the SFX check on the raw mix too, since a limited file doesn't cancel against the voice.
 - The master limiter is 4x oversampled (true-peak safe). The old 48 kHz `alimiter` let mixes reach -0.2 dBTP.
 - Two-pass `loudnorm` with `linear=true` falls back to dynamic mode on these mixes; that's why the master uses a fixed gain.
 - Bundled SFX are peak-normalized to -15.7 dBFS and play at volume 1 (`talking-head/references/sfx.md`).

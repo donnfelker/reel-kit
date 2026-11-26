@@ -36,8 +36,8 @@ def scene_sfx(reel, taken):
     return ev
 
 
-def build(reel, project="project", video=None):
-    out = reel.path(project)
+def build(reel, project=None, video=None):
+    out = reel.path(project) if project else reel.p.project
     if (out / "index.html").exists() and not (out / "build.json").exists():
         die(f"{out}/index.html was not written by reelkit; build into a new folder (--project project-kit)")
     for d in ("assets/sfx", "assets/media", "compositions", "renders"):
@@ -48,7 +48,7 @@ def build(reel, project="project", video=None):
 
     # video: the baked picture track when scenes need one, else the A-cut
     if video is None:
-        video = reel.path("work/picture.mp4") if reel.needs_bake() else reel.acut
+        video = reel.p.picture if reel.needs_bake() else reel.acut
         if reel.needs_bake() and not video.exists():
             die("scenes need a picture track: run `reelkit picture` first")
     video = pathlib.Path(video)

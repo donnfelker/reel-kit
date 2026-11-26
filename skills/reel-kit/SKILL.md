@@ -13,7 +13,18 @@ K=${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/bin/reelkit     # run from the video fol
 
 If `CLAUDE_PLUGIN_ROOT` isn't set (the skills were copied into another agent), `bin/reelkit` is in this skill's folder. The kit finds its sibling `talking-head` skill on its own.
 
-**State folder** (`$K state` prints it): `$REEL_KIT_HOME`, else `~/.config/reel-kit`. It holds `profile.json` (with the saved `design_system`), `learnings.md`, `projects.jsonl`, `themes/`, `design-system/` and `sfx/`. Nothing personal lives in the plugin.
+**State folder** (`$K state` prints it): the nearest `.reel-kit/` above the current folder (a workspace), else `$REEL_KIT_HOME`, else `~/.config/reel-kit`. It holds `profile.json` (with the saved `design_system`), `learnings.md`, `projects.jsonl`, `themes/`, `templates/`, `design-system/`, `sfx/` and, in a workspace, `.env` (git-ignored). `$REEL_KIT_HOME/workspaces.json` lists the workspaces. Nothing personal lives in the plugin.
+
+**Video folder** (made by `$K new`):
+```
+<videos_root>/<YYYYMMDD-slug>/
+  reel.json      state, brief, status, ingest hashes
+  raw/           the clip(s)
+  work/          transcripts/ audio/ cutout/ captions/ project/ renders/ storyboard/, keep_config.json, acut-norm.mp4, picture.mp4, scenes.json
+  review/        what the stops show: contact-sheet.png, storyboard.md, frame grids, checks-*.json
+  final/         <slug>-<platform>.mp4 and .txt, <slug>.srt, <slug>-cover.jpg, <slug>-thumb.jpg, README.md, versions/v<n>/
+```
+Code gets every path from `core.paths(root)` (`p.acut`, `p.scenes`, `p.transcripts`, `p.renders`, `p.final_file("-instagram.mp4")`...); never write a folder name into a module. A folder made before 2.0 (`storyboard/`, `project/`, `transcripts/` at the top) works after `$K migrate`, which records those paths in `reel.json` → `paths` and moves nothing.
 
 Ground rules (from talking-head, enforced by the kit where it can):
 - **Never overwrite.** A second A-cut becomes `acut-v2.mp4`. Renders are timestamped. `master`, `colormatch` and `paragraphs --draft` refuse existing paths; `picture` rewrites only its own `work/picture.mp4`, and only when its inputs changed. Generated project files are rewritten only in folders the kit built (`build.json` marks them).
@@ -25,9 +36,12 @@ Ground rules (from talking-head, enforced by the kit where it can):
 
 | Stage | Command | What it does |
 |---|---|---|
-| Transcribe | `$K transcribe raw/IMG_1.mov` | Whisper (mlx-whisper on Apple Silicon, else faster-whisper, else openai-whisper; `REELKIT_WHISPER` picks one), then `transcripts/<name>.words.json` (word-level, for the agent) and `<name>.transcript.md` (readable, pauses ≥ 0.6 s marked) |
-| | `$K words transcripts/x.json` | the two files from an existing Whisper JSON |
-| A-cut | `$K paragraphs transcripts/IMG_1.words.json --input raw/IMG_1.mov --gap 1.5 --retranscribe --draft work/keep_config.json` | paragraphs from real silences, retakes, stalls and noise flagged, a keep_config draft keeping the last take |
+| Ingest | `$K new <clip> [--slug s] [--workspace w]` | the video folder under `videos_root`, the clip in `raw/` (same volume: moved; other volume: copied, size and SHA-256 checked, original kept and its delete command printed), `reel.json`. A clip outside every workspace stops with "which workspace?" |
+| Workspaces | `$K workspace init <folder> [--from <workspace>]`, `$K workspace list` | a `.reel-kit/` with default files (or a copy of another workspace, without its history), registered in `workspaces.json` |
+| | `$K migrate [<video folder>]`, `$K migrate --profile [--to <folder>]` | an old video folder: record its paths; the `$REEL_KIT_HOME` profile: copied into a first workspace (default: at its `videos_root`), never moved |
+| Transcribe | `$K transcribe raw/IMG_1.mov` | Whisper (mlx-whisper on Apple Silicon, else faster-whisper, else openai-whisper; `REELKIT_WHISPER` picks one), then `work/transcripts/<name>.words.json` (word-level, for the agent) and `<name>.transcript.md` (readable, pauses ≥ 0.6 s marked) |
+| | `$K words work/transcripts/x.json` | the two files from an existing Whisper JSON |
+| A-cut | `$K paragraphs work/transcripts/IMG_1.words.json --input raw/IMG_1.mov --gap 1.5 --retranscribe --draft work/keep_config.json` | paragraphs from real silences, retakes, stalls and noise flagged, a keep_config draft keeping the last take |
 | | `$K acut [work/keep_config.json] [--name acut-v2]` | concat with 12 ms fades, normalize, stream-length fix, transcript, word diff, tail check |
 | | `$K colormatch <ref clip> <other clip> [--out] [--at 1.0]` | shift the other clip's mean Y/U/V (signalstats) to the reference; writes `<clip>-matched.mp4` and `review/colormatch-<clip>.png` (reference, before, after) |
 | Audio | `$K loud <file> [--ss --to]`, `$K bands <file>` | I / LRA / true peak; band RMS for tone matching |
@@ -35,16 +49,17 @@ Ground rules (from talking-head, enforced by the kit where it can):
 | | `$K sfxcheck <mix.mp4>` | every SFX in build.json measured against the residue |
 | Storyboard | `$K validate` | reel.json + scenes.json errors (gaps, missing files, clips too short) |
 | | `$K titlecheck work/acut-norm.mp4` | title placement: sizes the card from reel.json, prints the `title_y` (and `title_size` for an intro that needs to shrink) |
-| | `$K sheet [--plain 5]` | `storyboard/contact-sheet.png` + `storyboard.md`, mocked with the build's own HTML |
+| | `$K sheet [--plain 5]` | `review/contact-sheet.png` + `review/storyboard.md`, mocked with the build's own HTML |
 | Build | `$K picture` | bake `work/picture.mp4` when scenes need it; a second run with nothing changed prints `up to date` |
-| | `$K build [--project project]` | the HyperFrames project |
-| Render | `$K render --name <slug>_<theme>[_variant] [--sm7b]` | check, render, SFX check, [SM7B] master, stream/black-frame QA, frame grid |
+| | `$K build [--project work/project]` | the HyperFrames project |
+| Render | `$K render --name <slug>_<theme>[_variant] [--sm7b]` | check, render, SFX check, [SM7B] master, stream/black-frame QA into `work/renders/`; frame grid in `review/` |
 | QA | `$K probe`, `$K qa`, `$K grid <video>`, `$K mattecheck <webm> --line 725` | |
-| Publish | `$K lint instagram-caption.txt --limit 2200` | the profile's `writing_rules` (dashes, banned words) + length |
+| Publish | `$K lint final/<slug>-instagram.txt --limit 2200` | the profile's `writing_rules` (dashes, banned words) + length |
+| Deliver | `$K deliver [--platforms instagram,youtube]` | copies the newest master, copy files, SRT and thumbnails to `final/<slug>-*` (only what exists; the rest is listed as missing), moves an earlier delivery to `final/versions/v<n>/`, writes `final/README.md` |
 | Look | `$K themepreview <theme> [--still <clip or image>]` | PNG of a theme drawn with the build's CSS (reel-design-system) |
 | SFX | `$K sfxlist`, `$K sfxadd <file> <name> [--ss --to] --source "<url> (<license>)"` | every usable SFX name; add a downloaded sound, trimmed and normalized to -15.7 dBFS (talking-head `references/sfx.md`) |
 | Templates | `$K template categories`, `$K template list [--category c]`, `$K template show <name>`, `$K template save <plate id> --name <n> [--category <c>]` | reusable plates in the state folder's `templates/`; category defaults to the plate's `category`; a plate with `"template": "<name>"` expands to the saved look with its own times and copy |
-| State | `$K state` | state folder, profile, design system, themes, SFX folders |
+| State | `$K state` | state folder, workspace, profile, design system, themes, SFX folders |
 | Setup | `$K doctor` | JSON report of OS, ffmpeg (and the filters the kit uses), Node, Chrome, Whisper backend, clipboard, optional packages and keys; an install command for each missing item; last line `ok` when nothing required is missing |
 | | `$K clip <file>`, `$K reveal <path>` | copy a text file to the clipboard; show a file in the file manager (macOS, Windows, Linux) |
 
@@ -53,16 +68,17 @@ Ground rules (from talking-head, enforced by the kit where it can):
 ```json
 {"slug": "one-daily-habit", "theme": "clean",
  "title": "1 daily habit →<br>2,300 days in a row", "title_y": 1274, "title_end": 8.2,
- "acut": "work/acut-norm.mp4", "transcript": "transcripts/acut.words.json", "duration": 48.5,
+ "acut": "work/acut-norm.mp4", "transcript": "work/transcripts/acut.words.json", "duration": 48.5,
  "captions": "pills", "caption_y": 1122, "keys": ["streak", "2,300"], "word_fixes": {"Cloud": "Claude"},
- "scenes": "storyboard/scenes.json", "questions": ["Full screen or card for the B-roll?"]}
+ "scenes": "work/scenes.json", "questions": ["Full screen or card for the B-roll?"]}
 ```
 - `title_style`: `pinned` (default; Display 54 px), `intro` (large, fitted to the column, 72 to 120 px, default `title_end` 4 s, captions held until it leaves) or `none`. `title_size` overrides the size.
 - `title_end`: seconds or an anchor; `null` pins the title for the whole reel. A title that leaves early gets a 0.28 s exit and a w1 whoosh (`"title_sfx": false` to drop it). Leave `title` out for no title. Symbols like → are set in the Body font automatically (many display fonts have no arrow).
 - `theme`: leave it out to use the saved design system's theme (`profile.design_system.theme`).
 - `title_y` comes from `titlecheck`, never a guess.
 - `captions`: `pills` (up to `caption_words` words per group, default 3, active word accent) or `oneword` (white, one word at a time). `caption_words` falls back to `profile.defaults.caption_words`.
-- `transcript` defaults to `transcripts/<acut stem without -norm>.words.json`.
+- `acut`, `scenes` and `transcript` default to `work/acut-norm.mp4`, `work/scenes.json` and `work/transcripts/<acut stem without -norm>.words.json`.
+- Written by the kit: `slug`, `layout` (2; 1 for a migrated folder), `ingest` (each raw clip's size and SHA-256), `paths` (old locations, from `migrate`), `status`.
 - No `scenes.json` = the Simple preset (A-roll, title, captions).
 
 ## keep_config.json (A-cut)
@@ -136,14 +152,16 @@ Ground rules (from talking-head, enforced by the kit where it can):
 
 - **A new plate type:** add its CSS, `html_for` (live and static), `js_for` and `sfx_for` in `reelkit/plates.py`, plus the type in `scenes.PLATES`. The sheet and the build both pick it up.
 - **A new caption style:** add `templates/captions_<style>.html` with `/*THEME*/`, `/*TOP*/<y>px`, `<!--GROUPS-->` and `/*G*/[]`, then add it to `captions.py`.
+- **A new file or folder in the video folder:** add its key to `core.LAYOUT` and read it as `paths(root).<key>`.
 - **A rule that every video needs** (a check, a default): put it in the kit, not in a per-video script. Note it in talking-head's learnings if it came from a correction.
 
 ## Files
 
 - `bin/reelkit`: CLI entry.
 - `reelkit/`:
-  - `core.py`: paths, ffmpeg, Chrome (`CHROME` env wins), clipboard, reveal, never-overwrite.
+  - `core.py`: state and workspace lookup, the video folder layout (`LAYOUT`, `paths()`), ffmpeg, Chrome (`CHROME` env wins), clipboard, reveal, never-overwrite.
   - `doctor.py`: `reelkit doctor`.
+  - `ingest.py`: `new`, `migrate` (video folder), `deliver`. `workspace.py`: `workspace init/list`, `migrate --profile`.
   - `transcript.py`: words, anchors.
   - `acut.py`, `audio.py`, `scenes.py`, `picture.py`, `plates.py`, `captions.py`, `title.py`, `build.py`, `sheet.py`, `render.py`, `qa.py`, `publish.py`.
 - `templates/`: `captions_pills.html` and `captions_oneword.html`.

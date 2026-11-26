@@ -3,8 +3,9 @@
 a wipe into the body, and shift the body by H = clip length.
 usage: make_hf_variant.py <hook number 1-3> <dest dir name>"""
 import json, re, shutil, sys, os
-ROOT = os.environ.get("REEL_ROOT", os.getcwd())  # the video folder: project/ (base HyperFrames build) + reel-variants/
-SRC = f"{ROOT}/project"
+ROOT = os.environ.get("REEL_ROOT", os.getcwd())  # the video folder: work/project/ (base HyperFrames build) + reel-variants/
+PROJ = f"{ROOT}/work/project" if os.path.isdir(f"{ROOT}/work/project") else f"{ROOT}/project"   # project/ in folders made before 2.0
+SRC = PROJ
 spec = json.load(open(f"{ROOT}/reel-variants/spec/reel-data.json"))
 n = int(sys.argv[1]); dest = f"{ROOT}/reel-variants/{sys.argv[2]}"
 hook = next(h for h in spec["hooks"] if h["n"] == n)

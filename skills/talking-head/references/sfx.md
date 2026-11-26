@@ -2,7 +2,7 @@
 
 ## The bundled set (use these first)
 
-In `assets/sfx/`, peak-normalized to -15.7 dBFS. The build copies what it uses into `project/assets/sfx/` and plays it at `data-volume="1"`.
+In `assets/sfx/`, peak-normalized to -15.7 dBFS. The build copies what it uses into `work/project/assets/sfx/` and plays it at `data-volume="1"`.
 
 | Key | File | Use |
 |---|---|---|

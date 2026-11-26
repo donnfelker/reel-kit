@@ -26,8 +26,13 @@ def check(project):
     return d, errs
 
 
-def render(project, name, eq=False, target=-14.5, skip_check=False):
+def render(project, name, eq=False, target=-14.5, skip_check=False, renders=None, review=None):
+    """Mix and masters go to `renders` (work/renders), the frame grid to `review`; both default to project/renders."""
     project = pathlib.Path(project).resolve()
+    renders = pathlib.Path(renders or project / "renders")
+    review = pathlib.Path(review or renders)
+    renders.mkdir(parents=True, exist_ok=True)
+    review.mkdir(parents=True, exist_ok=True)
     b = load(project / "build.json")
     if not skip_check:
         d, errs = check(project)
@@ -35,7 +40,7 @@ def render(project, name, eq=False, target=-14.5, skip_check=False):
             print(json.dumps(errs, indent=1)[:4000])
             die(f"hyperframes check: {len(errs)} error(s); fix them before rendering")
     ts = stamp()
-    mix = project / f"renders/mix_{ts}.mp4"
+    mix = renders / f"mix_{ts}.mp4"
     sh([*hf(), "render", "--format", "mp4", "-o", mix, "--quiet"], cwd=project)
     rep = {"mix": str(mix)}
     ev = [(e["t"], e["name"]) for e in b.get("sfx", [])]
@@ -43,10 +48,10 @@ def render(project, name, eq=False, target=-14.5, skip_check=False):
         rows = audio.sfx_check(mix, project / b["video"], ev)
         quiet = [r for r in rows if not r["audible"]]
         rep["sfx"] = {"count": len(rows), "not_audible": quiet}
-    base = project / f"renders/{name}{'_sm7b' if eq else ''}_ig-master_{ts}"
+    base = renders / f"{name}{'_sm7b' if eq else ''}_ig-master_{ts}"
     rep["master"] = audio.master(mix, base, target, eq=eq)
     rep["file"] = str(base) + ".mp4"
     rep["qa"] = qa.streams(rep["file"], b.get("duration"))
-    rep["grid"] = str(qa.grid(rep["file"], project / f"renders/{name}_grid_{ts}.png"))
+    rep["grid"] = str(qa.grid(rep["file"], review / f"{name}_grid_{ts}.png"))
     print(json.dumps(rep, indent=1))
     return rep

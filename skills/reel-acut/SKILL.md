@@ -17,10 +17,10 @@ Before starting, read `$STATE/learnings.md`. A learning beats this file. The kit
    ```sh
    $K transcribe raw/clip.mov
    ```
-   This writes `transcripts/clip.json` (Whisper's full output, plus `.srt`, `.vtt`, `.txt`, `.tsv`), `clip.words.json` (word-level: every word with start, end, the gap before it and confidence; read it for timing) and `clip.transcript.md` (read it to understand the take; give it to the user if they ask for the transcript).
+   This writes `work/transcripts/clip.json` (Whisper's full output, plus `.srt`, `.vtt`, `.txt`, `.tsv`), `clip.words.json` (word-level: every word with start, end, the gap before it and confidence; read it for timing) and `clip.transcript.md` (read it to understand the take; give it to the user if they ask for the transcript).
 2. **Paragraphs and retakes:**
    ```sh
-   $K paragraphs transcripts/clip.words.json --input raw/clip.mov --gap 1.5 --retranscribe --draft work/keep_config.json
+   $K paragraphs work/transcripts/clip.words.json --input raw/clip.mov --gap 1.5 --retranscribe --draft work/keep_config.json
    ```
    - Paragraphs come from real silences in the audio. Whisper's word times run across long gaps.
    - `--retranscribe` runs Whisper on each region on its own. Use it whenever there are retakes: it fixes drift and catches words Whisper dropped or invented in long gaps.
@@ -43,7 +43,7 @@ Before starting, read `$STATE/learnings.md`. A learning beats this file. The kit
    ```sh
    $K acut
    ```
-   - It writes `work/acut.mp4`, then `acut-norm.mp4`, plus `transcripts/acut.words.json` and the report. A rebuild becomes `acut-v2`; nothing is overwritten.
+   - It writes `work/acut.mp4`, then `acut-norm.mp4`, plus `work/transcripts/acut.words.json` and the report. A rebuild becomes `acut-v2`; nothing is overwritten.
    - Loudness: loudnorm to -14 LUFS, or one fixed gain plus a limiter when takes come from several clips or carry gains.
    - The audio is always trimmed under the video length, so the last frame is never black.
 5. **Read the report:**

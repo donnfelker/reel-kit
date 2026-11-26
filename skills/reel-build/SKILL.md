@@ -17,8 +17,8 @@ description: Turn an approved reel storyboard into a HyperFrames project and ren
    ```
 2. **Build:**
    ```sh
-   $K build                                    # project/
-   $K build --simple --project project-plain   # only when comparing against a plain cut
+   $K build                                    # work/project/
+   $K build --simple --project work/project-plain   # only when comparing against a plain cut
    ```
    - The kit copies every asset in (video, images, cutouts, SFX) and writes `index.html`, `compositions/title.html`, `compositions/captions.html` and `build.json`.
    - It prints the whoosh density: aim for about 1 per 4 s, since far fewer felt flat.
@@ -29,12 +29,12 @@ description: Turn an approved reel storyboard into a HyperFrames project and ren
    ```
    This runs, in order:
    1. `hyperframes check` (stops on errors, prints warnings).
-   2. The raw mix render to `renders/mix_<TS>.mp4`.
+   2. The raw mix render to `work/renders/mix_<TS>.mp4`.
    3. The SFX audibility check on the raw mix.
    4. The SM7B EQ, if asked.
-   5. The Instagram master: `renders/<name>[_sm7b]_ig-master_<TS>.mp4` and `.wav`.
+   5. The Instagram master: `work/renders/<name>[_sm7b]_ig-master_<TS>.mp4` and `.wav`.
    6. QA: length, audio not longer than video, last frame not black.
-   7. A frame grid.
+   7. A frame grid in `review/`.
 
    A 48 s reel with 18 SFX takes under a minute end to end.
 4. **Check the report and the grid yourself:**

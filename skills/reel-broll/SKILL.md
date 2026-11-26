@@ -11,7 +11,7 @@ B-roll is an option, not a default: some creators love it on one reel and reject
 
 ## Plan (in scenes.json, during reel-storyboard)
 
-1. **List the claims** in `transcripts/acut.transcript.md`. Every claim gets a picture:
+1. **List the claims** in `work/transcripts/acut.transcript.md`. Every claim gets a picture:
    - the clip the user named;
    - else the closest clip in `raw/`;
    - else a card or counter plate.

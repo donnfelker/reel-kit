@@ -27,7 +27,7 @@ No build or render before the user approves this. The sheet is mocked with the b
    ```
    With no `--title-h` it sizes the card from `reel.json` (style, text, size), checks only the frames the title is on screen, and prints the `title_y` to set. Pinned slots: top at y 220, top on one line, bottom at y 1274. Intro slots: top, then the chest (just below the lowest chin); if neither fits, it prints the `title_size` that does. If it isn't the top, tell the user why, with the numbers (example: "head top reaches y 259, so both top slots fail"), and ask where it goes: over the head at the top, one line, the bottom slot, or move the video. Spot-check the `worst_at_s` frame. **Never set `"band"` (shifting the video down) or reframe to make room without the user's approval;** a title over the cap is a fine default.
 3. **scenes.json.** Skip it for the Simple preset.
-   - One scene per beat of `transcripts/acut.transcript.md`. Each claim gets a picture.
+   - One scene per beat of `work/transcripts/acut.transcript.md`. Each claim gets a picture.
    - Use word anchors (`"@streak-0.1"`) for anything that lands on a word.
    - Punch-ins (`"zoom"` on an `aroll` scene) move the subject: use them only when the user approved punch-ins for this reel, and list them on the storyboard.
    - B-roll cadence and clip choice: reel-broll.
@@ -50,10 +50,10 @@ No build or render before the user approves this. The sheet is mocked with the b
    - a title over hair;
    - a frame with no picture for its claim.
 
-   Then `open storyboard/contact-sheet.png storyboard/storyboard.md`.
+   Then `open review/contact-sheet.png review/storyboard.md`.
 6. **Checkpoint (stop):** the user approves, answers the open questions and supplies any on-screen text. Fix only what they asked, re-run `$K sheet`, and show it again.
 
 ## Notes
 
 - When the A-cut changes, anchored times move with it; fixed seconds don't. Re-run `validate` after any A-cut change.
-- Two versions to compare (B-roll vs plain): one storyboard; the plain cut is `$K build --simple --project project-plain` (A-roll, title, captions, no scenes). `$K sheet --plain 5` shows it on the same sheet.
+- Two versions to compare (B-roll vs plain): one storyboard; the plain cut is `$K build --simple --project work/project-plain` (A-roll, title, captions, no scenes). `$K sheet --plain 5` shows it on the same sheet.

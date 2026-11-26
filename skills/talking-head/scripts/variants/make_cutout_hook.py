@@ -5,7 +5,8 @@ same framed + head-breakout layout, the hook card in the top half), a wipe, and 
 Hooks recorded separately can sit lower (80 px in one test) in frame than the A-cut, so measure the difference and place the hook clip that much higher.
 usage: make_cutout_hook.py <hook n> <dest dir name> [cutout variant dir name]"""
 import json, re, shutil, sys
-ROOT = os.environ.get("REEL_ROOT", os.getcwd())  # the video folder: project/ (base HyperFrames build) + reel-variants/
+ROOT = os.environ.get("REEL_ROOT", os.getcwd())  # the video folder: work/project/ (base HyperFrames build) + reel-variants/
+PROJ = f"{ROOT}/work/project" if os.path.isdir(f"{ROOT}/work/project") else f"{ROOT}/project"   # project/ in folders made before 2.0
 SRC = f"{ROOT}/reel-variants/{sys.argv[3] if len(sys.argv) > 3 else 'cutout'}"
 spec = json.load(open(f"{ROOT}/reel-variants/spec/reel-data.json"))
 n = int(sys.argv[1]); name = sys.argv[2]; dest = f"{ROOT}/reel-variants/{name}"
@@ -13,7 +14,7 @@ hook = next(h for h in spec["hooks"] if h["n"] == n)
 WIPE = 0.18; BODY = spec["bodyDuration"]; UP = 80
 clip = round(hook["clipEnd"] - hook["clipStart"], 3); TOTAL = round(BODY + clip, 3)
 shutil.copytree(SRC, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns("renders", ".hyperframes", "acut-cutout.webm", "hooks-cutout.webm"))
-shutil.copy(f"{ROOT}/project/assets/hooks-norm.mp4", f"{dest}/assets/hooks-norm.mp4")
+shutil.copy(f"{PROJ}/assets/hooks-norm.mp4", f"{dest}/assets/hooks-norm.mp4")
 
 idx = open(f"{dest}/index.html").read()
 cut = idx.index('<video id="body-cut"')

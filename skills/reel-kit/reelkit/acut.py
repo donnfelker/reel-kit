@@ -13,7 +13,7 @@ keep_config.json:
 Old form {"duration", "takes", "protect": [s...], "head"} is still read (one input from "input" or the only raw clip).
 """
 import difflib, json, pathlib, re
-from .core import die, dump, load, ffmpeg, ffmpeg_stderr, probe, sh
+from .core import die, dump, load, ffmpeg, ffmpeg_stderr, paths, probe, sh
 from . import transcript as tx, audio
 
 norm = tx.norm
@@ -231,7 +231,7 @@ def build(cfg_path, name=None, transcribe=True):
     out = audio.dialogue_norm(work / f"{name}.mp4", work / f"{name}-norm.mp4", fixed=gains)
     rep = {"acut": str(out.relative_to(root)), "ranges": len(keep), "length": probe(out)["duration"], "loudness": audio.loudness(out)}
     if transcribe:
-        wj = tx.transcribe(out, root / "transcripts", name=name, force=True)
+        wj = tx.transcribe(out, paths(root).transcripts, name=name, force=True)
         rep.update(check(root, c, keep, wj, out))
     print(json.dumps(rep, indent=1))
     return rep
@@ -243,9 +243,9 @@ def check(root, c, keep, acut_words, media):
     exp = []
     for i, s, e, _ in keep:
         stem = pathlib.Path(c['inputs'][i]).stem
-        raw = root / "transcripts" / f"{stem}.regions.words.json"   # per-region Whisper (paragraphs --retranscribe) drifts less
+        raw = paths(root).transcripts / f"{stem}.regions.words.json"   # per-region Whisper (paragraphs --retranscribe) drifts less
         if not raw.exists():
-            raw = root / "transcripts" / f"{stem}.words.json"
+            raw = paths(root).transcripts / f"{stem}.words.json"
         if not raw.exists():
             return {"word_diff": f"skipped: {raw.name} missing (reelkit transcribe the raw clip first)"}
         exp += [w for w in tx.load_words(raw) if w["start"] >= s - 0.05 and w["end"] <= e + 0.05]

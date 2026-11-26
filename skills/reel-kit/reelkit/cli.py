@@ -6,8 +6,18 @@ from .core import THR, die, dump, probe, sh, video_root
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="reelkit", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
+    a = sub.add_parser("new", help="make the video folder (YYYYMMDD-slug) under videos_root, put the clip(s) in raw/, write reel.json")
+    a.add_argument("clips", nargs="+"); a.add_argument("--slug"); a.add_argument("--workspace", help="workspace name or folder")
+    a.add_argument("--into", help="parent folder for the video folder (default: the profile's videos_root)")
+    a = sub.add_parser("deliver", help="final/<slug>-* from the latest masters, copy, SRT and thumbnails; an earlier delivery moves to final/versions/v<n>/")
+    a.add_argument("--platforms", help="comma list (default: profile platforms)"); a.add_argument("--video", help="master to deliver (default: newest in work/renders)")
+    a = sub.add_parser("workspace", help="init <folder> [--from <workspace>], or list")
+    a.add_argument("action", choices=["init", "list"]); a.add_argument("folder", nargs="?"); a.add_argument("--from", dest="src")
+    a = sub.add_parser("migrate", help="old video folder: record its paths in reel.json; --profile: copy the $REEL_KIT_HOME profile into a first workspace")
+    a.add_argument("folder", nargs="?", help="video folder (default: this one)"); a.add_argument("--profile", action="store_true")
+    a.add_argument("--to", help="with --profile: the workspace folder (default: the profile's videos_root)")
     a = sub.add_parser("transcribe", help="Whisper + <name>.words.json + <name>.transcript.md")
-    a.add_argument("media"); a.add_argument("--name"); a.add_argument("--out", default="transcripts")
+    a.add_argument("media"); a.add_argument("--name"); a.add_argument("--out", help="default: work/transcripts of the video folder")
     a.add_argument("--pause", type=float, default=0.6); a.add_argument("--force", action="store_true")
     a = sub.add_parser("words", help="words.json + transcript.md from an existing Whisper JSON")
     a.add_argument("json"); a.add_argument("--pause", type=float, default=0.6)
@@ -25,15 +35,15 @@ def main(argv=None):
     a = sub.add_parser("probe", help="stream durations, size, fps"); a.add_argument("file")
     sub.add_parser("validate", help="check reel.json + scenes.json")
     a = sub.add_parser("picture", help="bake work/picture.mp4 from scenes.json"); a.add_argument("--out")
-    a = sub.add_parser("sheet", help="storyboard/contact-sheet.png + storyboard.md"); a.add_argument("--plain", type=int, default=0)
-    a = sub.add_parser("build", help="write the HyperFrames project"); a.add_argument("--project", default="project"); a.add_argument("--video")
+    a = sub.add_parser("sheet", help="review/contact-sheet.png + review/storyboard.md"); a.add_argument("--plain", type=int, default=0)
+    a = sub.add_parser("build", help="write the HyperFrames project (default work/project)"); a.add_argument("--project"); a.add_argument("--video")
     a.add_argument("--simple", action="store_true", help="ignore scenes.json: A-roll + title + captions (the plain comparison cut)")
-    a = sub.add_parser("render", help="check, render, SFX check, master, QA"); a.add_argument("--project", default="project")
+    a = sub.add_parser("render", help="check, render, SFX check, master, QA into work/renders"); a.add_argument("--project")
     a.add_argument("--name", required=True, help="<slug>_<theme>[_variant]"); a.add_argument("--sm7b", action="store_true")
     a.add_argument("--target", type=float, default=-14.5); a.add_argument("--skip-check", action="store_true")
     a = sub.add_parser("master", help="Instagram master of a mix"); a.add_argument("mix"); a.add_argument("outbase")
     a.add_argument("--sm7b", action="store_true"); a.add_argument("--target", type=float, default=-14.5)
-    a = sub.add_parser("sfxcheck", help="SFX audibility on a raw mix"); a.add_argument("mix"); a.add_argument("--project", default="project")
+    a = sub.add_parser("sfxcheck", help="SFX audibility on a raw mix"); a.add_argument("mix"); a.add_argument("--project")
     a = sub.add_parser("grid", help="frame grid"); a.add_argument("video"); a.add_argument("--out"); a.add_argument("--n", type=int, default=10)
     a = sub.add_parser("qa", help="stream lengths + black last frame"); a.add_argument("video")
     a = sub.add_parser("mattecheck", help="cutout matte over magenta"); a.add_argument("webm"); a.add_argument("--out"); a.add_argument("--line", type=int)
@@ -55,9 +65,32 @@ def main(argv=None):
     o = ap.parse_args(argv)
     out = lambda d: print(json.dumps(d, indent=1, ensure_ascii=False))
 
-    if o.cmd == "transcribe":
+    if o.cmd == "new":
+        from .ingest import new
+        out(new(o.clips, o.slug, o.workspace, o.into))
+    elif o.cmd == "deliver":
+        from .ingest import deliver
+        out(deliver(platforms=o.platforms and [x.strip() for x in o.platforms.split(",")], video=o.video))
+    elif o.cmd == "workspace":
+        from . import workspace as ws
+        if o.action == "list":
+            out(ws.show())
+        else:
+            if not o.folder:
+                die("workspace init <folder> [--from <workspace>]")
+            out(ws.init(o.folder, o.src))
+    elif o.cmd == "migrate":
+        if o.profile:
+            from .workspace import migrate_profile
+            out(migrate_profile(o.to))
+        else:
+            from .ingest import migrate_video
+            out(migrate_video(o.folder))
+    elif o.cmd == "transcribe":
         from .transcript import transcribe
-        transcribe(o.media, o.out, o.name, o.pause, o.force)
+        from .core import find_root, paths
+        r = find_root()
+        transcribe(o.media, o.out or (paths(r).transcripts if r else "transcripts"), o.name, o.pause, o.force)
     elif o.cmd == "words":
         from .transcript import write
         write(o.json, o.pause)
@@ -98,12 +131,15 @@ def main(argv=None):
         out(master(o.mix, o.outbase, o.target, o.sm7b))
     elif o.cmd == "render":
         from .render import render
-        render(pathlib.Path(o.project).resolve() if pathlib.Path(o.project).is_absolute() else video_root() / o.project,
-               o.name, o.sm7b, o.target, o.skip_check)
+        from .core import paths
+        vp = paths()
+        render(vp.root / o.project if o.project else vp.project, o.name, o.sm7b, o.target, o.skip_check,
+               renders=vp.renders, review=vp.review)
     elif o.cmd == "sfxcheck":
         from .audio import sfx_check
         from .core import load
-        pr = video_root() / o.project
+        from .core import paths
+        pr = video_root() / o.project if o.project else paths().project
         b = load(pr / "build.json")
         out(sfx_check(o.mix, pr / b["video"], [(e["t"], e["name"]) for e in b["sfx"]]))
     elif o.cmd == "titlecheck":
@@ -184,8 +220,8 @@ def main(argv=None):
         if not reveal(o.path):
             print(pathlib.Path(o.path).resolve())
     elif o.cmd == "state":
-        from .core import STATE, profile, sfx_dirs
-        out({"state": str(STATE), "profile": profile() or None, "design_system": (profile() or {}).get("design_system"),
+        from .core import HOME, STATE, WORKSPACE, profile, sfx_dirs
+        out({"state": str(STATE), "workspace": str(WORKSPACE) if WORKSPACE else None, "home": str(HOME), "profile": profile() or None, "design_system": (profile() or {}).get("design_system"),
              "themes": sorted(p.stem for p in (STATE / "themes").glob("*.json")) + ["clean (bundled)"],
              "templates": sorted(p.stem for p in (STATE / "templates").glob("*.json")),
              "learnings": (STATE / "learnings.md").exists(), "projects": sum(1 for _ in open(STATE / "projects.jsonl")) if (STATE / "projects.jsonl").exists() else 0,

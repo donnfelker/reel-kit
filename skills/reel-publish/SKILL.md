@@ -12,7 +12,7 @@ description: Finish a reel for posting by hand: write the Instagram/Facebook cap
 ## 1. Copy
 
 1. Load the profile's `voice_skill`, if set, and read its voice guide. If it's unset, write plainly in the creator's own words from the transcript, and offer once to save a voice skill or writing notes to the profile.
-2. Write `instagram-caption.txt` from the final A-cut transcript and the storyboard, following the Stage 13 structure:
+2. Write `final/<slug>-instagram.txt` (`slug` from `reel.json`) from the final A-cut transcript and the storyboard, following the Stage 13 structure:
    - a hook line under 125 characters;
    - the problem;
    - one block per point;
@@ -21,25 +21,26 @@ description: Finish a reel for posting by hand: write the Instagram/Facebook cap
    - about 5 hashtags.
 
    The same text is the Facebook Page post.
-3. Write `youtube.txt` with `TITLE` and `DESCRIPTION` sections:
+3. Write `final/<slug>-youtube.txt` with `TITLE` and `DESCRIPTION` sections:
    - **Title:** the user's words, or the pinned title, in Title Case, 100 characters max.
    - **Description:** `#Shorts` first in the hashtags when the reel is under 3 minutes.
 4. Lint both files:
    ```sh
-   $K lint instagram-caption.txt --limit 2200
-   $K lint youtube.txt --limit 5000
+   $K lint final/<slug>-instagram.txt --limit 2200
+   $K lint final/<slug>-youtube.txt --limit 5000
    ```
    Fix every problem (dashes, banned words, length). No invented personal claims: say the creator did or built something only if they said so on camera or told you.
-5. Copy the caption to the clipboard (`$K clip instagram-caption.txt`; works on macOS, Windows and Linux), show both files, and stop. Users sometimes edit them by hand, so re-read them before the handoff.
+5. Copy the caption to the clipboard (`$K clip final/<slug>-instagram.txt`; works on macOS, Windows and Linux), show both files, and stop. Users sometimes edit them by hand, so re-read them before the handoff.
 
 ## 2. Hand off
 
 The kit does not post or schedule. The run ends with files the user posts by hand.
 
 1. Re-read both copy files; the user may have edited them.
-2. Show the final master in `final/` (`$K reveal final/<final>.mp4`).
-3. Copy the caption to the clipboard (`$K clip instagram-caption.txt`) and print the YouTube title and description.
-4. One line on where each file goes: Instagram and Facebook as a Reel with `instagram-caption.txt`, YouTube as a Short (under 3 minutes) with `youtube.txt`.
+2. `$K deliver`. It copies the newest master, the copy files, the SRT and thumbnails into `final/<slug>-*`, moves an earlier delivery to `final/versions/v<n>/` and writes `final/README.md`. Passing: each platform has its `.mp4` and `.txt` in `final/`.
+3. Show the final MP4 (`$K reveal final/<slug>-instagram.mp4`).
+4. Copy the caption to the clipboard (`$K clip final/<slug>-instagram.txt`) and print the YouTube title and description.
+5. One line on where each file goes: Instagram and Facebook as a Reel with `<slug>-instagram.txt`, YouTube as a Short (under 3 minutes) with `<slug>-youtube.txt`. Once posted, fill in the Posted lines of `final/README.md`.
 
 Passing: the user has the MP4 path and both copy files in one message. Go straight on to section 3.
 

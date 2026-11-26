@@ -20,12 +20,12 @@ Stages 1 to 9 are run by the kit through the stage skills. This file keeps the r
 Hooks are always a separate recording. Clipping them from the body doesn't work.
 1. Transcribe the hooks file. Find gaps with `silencedetect=n=-40dB:d=0.4`.
 2. Cut each hook from 0.12 s before speech to 0.15 s after, with short edge fades (about 30 ms in, 40 ms out).
-3. Join all hooks into `project/assets/hooks-norm.mp4`, `-g 30`. Fixed gain + the limiter (`references/audio.md` section 2) to match the A-cut's measured loudness (`$K loud work/acut-norm.mp4`).
+3. Join all hooks into `work/project/assets/hooks-norm.mp4`, `-g 30`. Fixed gain + the limiter (`references/audio.md` section 2) to match the A-cut's measured loudness (`$K loud work/acut-norm.mp4`).
 4. Rank them and give the user a pick. **Checkpoint:** user picks.
 5. Write each hook into `reel-variants/spec/reel-data.json`: `n`, `src` (`assets/hooks-norm.mp4`), `clipStart`, `clipEnd`, `spoken`, `card`, `em`. Keep replaced hooks under `oldHooks`. HTML-unescape all text.
 
 ### Stage 11: Variants (optional)
-Tools in `$SKILL/scripts/variants/`, run from the video folder (or set `REEL_ROOT`). They expect `project/` (the base build) and `reel-variants/`.
+Tools in `$SKILL/scripts/variants/`, run from the video folder (or set `REEL_ROOT`). They expect `work/project/` (the base build; `project/` in folders made before 2.0) and `reel-variants/`.
 
 **Cold open (all hook variants):**
 - Hook clip plays first, hook card on top, **fully visible from frame 0** (thumbnail), passing the title placement check.
@@ -51,6 +51,7 @@ Tools in `$SKILL/scripts/variants/`, run from the video folder (or set `REEL_ROO
 ### Stage 12: Deliver
 - Render each variant, run the voice EQ if chosen, then the Instagram master on each (`$K master <mix.mp4> <outbase> [--sm7b]`). Name `<slug>_<theme>[_hook<N>][_sm7b][_clean]_ig-master_<TS>.mp4` (plus the `.wav`).
 - Report paths, length, integrated loudness, LRA and true peak per file.
+- After the copy is approved, `$K deliver` copies the chosen master, the copy files, the SRT and thumbnails (whichever exist) into `final/` with the names in the talking-head layout, and writes `final/README.md`. An earlier delivery moves to `final/versions/v<n>/`; nothing is overwritten. Passing: every chosen platform has an MP4 and a `.txt` beside it in `final/`, and `missing` lists only files not made yet.
 - Then go straight on to copy. The project line and the retro are written once, in the `record` stage (reel-publish section 3).
 
 ### Stage 13: Captions, titles and descriptions
@@ -60,19 +61,19 @@ Write them after the final render, from the A-cut transcript and the storyboard,
    - **Hook line** under ~125 characters, so it shows before Instagram's "more" cutoff. Confront the viewer's problem.
    - **One or two lines** naming the real problem.
    - **The content, one short block per point,** matching the reel's tips. Use the same names as the plates. For an opinion reel with no tips, turn its stated points into short numbered blocks and end on the line the video closes with.
-   - **Anything put on screen to copy** (like a full-screen prompt), pasted verbatim from its source file (`project/prompt.txt`).
+   - **Anything put on screen to copy** (like a full-screen prompt), pasted verbatim from its source file (the `file` of its `page` plate).
    - **The reel's CTA,** then one save/share line.
    - **About 5 hashtags** on the last line.
 3. Rules: plain text only (Instagram doesn't render markdown; numbered lines and `-` bullets are fine). **2,200 characters max** (`wc -m`); trim your own prose, never the verbatim on-screen text. No invented personal claims: only say the creator built, did or uses something if they said so in the video or told you.
-4. Save as `instagram-caption.txt` in the video folder, copy it to the clipboard (`$K clip instagram-caption.txt`), and show it in a code block. It is also the Facebook Page text.
-5. **YouTube**, saved as `youtube.txt` with a `TITLE` and a `DESCRIPTION` section:
+4. Save as `final/<slug>-instagram.txt`, copy it to the clipboard (`$K clip final/<slug>-instagram.txt`), and show it in a code block. It is also the Facebook Page text.
+5. **YouTube**, saved as `final/<slug>-youtube.txt` with a `TITLE` and a `DESCRIPTION` section:
    - **Title:** the user's exact words if given; otherwise the pinned title or the hook line. Title Case, 100 characters max, no hashtags, nothing the video doesn't pay off.
    - **Description:** the caption body (the first 2 lines show before "more"). Hashtags on the last line, starting with `#Shorts` when the reel is under 3 minutes. 5,000 characters max.
 
-**Check:** under 2,200 characters, writing rules pass, the hook line fits before the cutoff, on-screen text matches its source exactly, `youtube.txt` has both sections.
+**Check:** under 2,200 characters, writing rules pass, the hook line fits before the cutoff, on-screen text matches its source exactly, the YouTube file has both sections.
 
 ### Stage 14: Handoff
-See the reel-publish skill, section 2. The kit does not upload or schedule: show the final MP4 in `final/`, copy the caption to the clipboard, print the YouTube copy. The user posts it.
+See the reel-publish skill, section 2. The kit does not upload or schedule: `$K deliver`, show the final MP4 in `final/`, copy the caption to the clipboard, print the YouTube copy. The user posts it.
 
 **Check:** the handoff message has the MP4 path and both copy files.
 

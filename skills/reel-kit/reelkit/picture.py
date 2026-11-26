@@ -47,7 +47,7 @@ def bake(reel, out=None):
     """Default target work/picture.mp4 is rebaked only when its inputs changed (hash in work/picture.json).
     An explicit --out still refuses an existing path."""
     default = out is None
-    out = reel.path("work/picture.mp4") if default else fresh(out)
+    out = reel.p.picture if default else fresh(out)
     ins = ["-i", reel.acut]
     f, cat = [], []
 

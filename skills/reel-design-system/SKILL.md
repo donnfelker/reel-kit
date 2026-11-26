@@ -9,7 +9,7 @@ description: Set up the look every reel uses: colors, fonts, caption and card st
 
 Every color and font in a reel comes from one theme file. This skill makes that theme from the user's design system (or builds a design system with them), shows it on their footage, and saves the decision so no later reel asks again.
 
-`K=${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/bin/reelkit`. `$STATE` is the user's state folder: `$REEL_KIT_HOME`, else `~/.config/reel-kit` (`$K state` prints it). `$SKILL` is this skill's folder.
+`K=${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/bin/reelkit`. `$STATE` is the active state folder: the nearest workspace `.reel-kit/` above the video folder, else `$REEL_KIT_HOME`, else `~/.config/reel-kit` (`$K state` prints it). `$SKILL` is this skill's folder.
 
 ## 0. Check what's saved
 
@@ -112,4 +112,4 @@ Each person running the plugin has their own `$STATE`, so a team building reels 
 - **Export:** copy `$STATE/themes/<name>.json`, `$STATE/themes/<name>-fonts/` and `$STATE/design-system/` into one folder (or a zip) and swap absolute paths in the theme for `$STATE/...`. Give the user that folder.
 - **Import:** copy the folder's contents into the other user's `$STATE`, run `$K themepreview <name>`, then save `design_system` as in step 6 with `"kind": "imported"`.
 - **A design system skill** works as is if everyone installs the same skill; save its name as in 2a.
-- **One shared folder:** a team can point `REEL_KIT_HOME` at a synced folder so profile, themes and learnings are shared. Then one person's learnings change everyone's reels; say so before suggesting it.
+- **One shared folder:** a team can share a workspace (a synced or git folder with `.reel-kit/` inside; `.env` stays out of git) so profile, themes and learnings are shared. Then one person's learnings change everyone's reels; say so before suggesting it.

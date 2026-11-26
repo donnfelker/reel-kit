@@ -45,7 +45,7 @@ The kit default. Applies to Reels, Stories and Feed, and to YouTube and Facebook
 
 Run:
 ```sh
-$K master project/renders/mix_$TS.mp4 project/renders/<slug>_<theme>[_variant]_ig-master_$TS   # K=${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/bin/reelkit
+$K master work/renders/mix_$TS.mp4 work/renders/<slug>_<theme>[_variant]_ig-master_$TS   # K=${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/bin/reelkit
 ```
 The chain is `highpass=f=35:poles=2` → fixed gain to -14.5 LUFS → `aresample=192000` → `alimiter=limit=0.794:attack=5:release=60:level=disabled` (-2.0 dBFS at 4x oversampling, which works as a true-peak limiter with about 0.5 dB of margin) → `aresample=48000`. Feed it the raw HyperFrames `mix_*.mp4`, not a file that has already been limited.
 
@@ -59,8 +59,8 @@ The chain itself, its verification and its tuning notes are in SKILL.md (Workflo
 
 ## 5. SFX audibility check
 
-Subtract the voice to isolate the effects, using the **raw** HyperFrames mix (`renders/mix_*.mp4`). A limited or mastered file doesn't cancel against the A-cut, so its residue sits near -10 dB and hides every effect.
+Subtract the voice to isolate the effects, using the **raw** HyperFrames mix (`work/renders/mix_*.mp4`). A limited or mastered file doesn't cancel against the A-cut, so its residue sits near -10 dB and hides every effect.
 ```sh
-ffmpeg -i renders/mix_$TS.mp4 -i assets/acut-norm.mp4 -filter_complex "[0:a]aformat=sample_rates=48000:channel_layouts=mono[a];[1:a]aformat=sample_rates=48000:channel_layouts=mono,volume=-1[b];[a][b]amix=inputs=2:normalize=0[d]" -map "[d]" -ac 1 sfx_only.wav
+ffmpeg -i work/renders/mix_$TS.mp4 -i work/project/assets/acut-norm.mp4 -filter_complex "[0:a]aformat=sample_rates=48000:channel_layouts=mono[a];[1:a]aformat=sample_rates=48000:channel_layouts=mono,volume=-1[b];[a][b]amix=inputs=2:normalize=0[d]" -map "[d]" -ac 1 sfx_only.wav
 ```
 Then measure RMS for 0.25 s at each SFX time and 0.5 s before it. Residue between effects should be about -55 dB or lower; whooshes land around -28, pops around -33, typing around -38. Bundled SFX levels and placement rules are in `references/sfx.md`.

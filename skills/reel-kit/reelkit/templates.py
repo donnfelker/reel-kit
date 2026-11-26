@@ -4,7 +4,7 @@ In scenes.json, {"template": "<name>", "s": ..., "e": ..., <copy fields>} expand
 times and copy laid over it, so a liked listicle card, quote or progress board is never rebuilt from scratch.
 Templates never store times: those always come from the reel that uses them."""
 import pathlib, re, time
-from .core import STATE, die, dump, load
+from .core import STATE, die, dump, load, paths
 
 DIR = STATE / "templates"
 CATEGORIES = {
@@ -71,8 +71,8 @@ def save(root, plate_id, name, category=None, description=None):
     The category defaults to the plate's own "category" field (set at the storyboard)."""
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
         die("template names are lowercase letters, digits and -")
-    r = load(pathlib.Path(root) / "reel.json")
-    sp = pathlib.Path(root) / r.get("scenes", "storyboard/scenes.json")
+    vp = paths(root)
+    r, sp = vp.reel, vp.scenes
     sc = load(sp) if sp.exists() else {}
     raw = next((p for p in sc.get("plates", []) if p.get("id") == plate_id), None)
     if not raw:

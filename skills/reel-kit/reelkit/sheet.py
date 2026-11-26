@@ -17,8 +17,8 @@ FIT = ('<script>for(const s of document.querySelectorAll(".cap > span")){'
 
 def _grab(reel, sc, t, out):
     """Still for time t: from the baked picture track if it's current, else rebuilt from the scene's source."""
-    pic = reel.path("work/picture.mp4")
-    scn = reel.path(reel.r.get("scenes", "storyboard/scenes.json"))
+    pic = reel.p.picture
+    scn = reel.p.scenes
     if sc is None or (pic.exists() and scn.exists() and pic.stat().st_mtime > scn.stat().st_mtime):
         src, ss, vf = (pic if sc is not None else reel.acut), t, "null"
         if sc is not None and sc["kind"] == "photo":
@@ -57,7 +57,7 @@ def _frame(reel, sc, t, still, plain=False):
         body += f'<div style="position:absolute;inset:0;background:url({still}) center/cover"></div>'
     def grab(rel, at):
         name = f"stills/v_{pathlib.Path(rel).stem}_{at:.2f}.jpg"
-        ffmpeg("-ss", f"{max(0, at):.3f}", "-i", reel.path(rel), "-frames:v", "1", "-q:v", "3", reel.path("storyboard") / name)
+        ffmpeg("-ss", f"{max(0, at):.3f}", "-i", reel.path(rel), "-frames:v", "1", "-q:v", "3", reel.p.storyboard / name)
         return name
     if not plain:
         for p in reel.plates:
@@ -68,7 +68,8 @@ def _frame(reel, sc, t, still, plain=False):
 
 
 def build(reel, plain_frames=0):
-    sb = reel.path("storyboard")
+    sb = reel.p.storyboard
+    reel.p.review.mkdir(parents=True, exist_ok=True)
     (sb / "stills").mkdir(parents=True, exist_ok=True)
     theme(theme_name(reel.r), sb)
     css = (sb / "theme.css").read_text() + P.css(reel) + T.CSS + captions.SHEET_CSS
@@ -131,15 +132,15 @@ figure{{margin:0}} figcaption{{font:400 12.5px/1.3 "Body";margin-top:5px}}</styl
     cw = (2200 - 64 - (cols - 1) * 14) / cols
     rows_n = -(-len(cells) // cols) + (-(-len(plain) // cols) if plain else 0)
     hgt = int(140 + rows_n * (cw * 16 / 9 + 110) + (60 if plain else 0))
-    sheet = chrome_shot(sb / "contact.html", sb / "contact-sheet.png", w=2200, h=hgt)
+    sheet = chrome_shot(sb / "contact.html", reel.p.contact_sheet, w=2200, h=hgt)
     # storyboard.md: one row per scene, for the review
-    md = [f"# Storyboard: {title}", "", f"A-cut `{reel.acut.relative_to(reel.root)}`, {reel.duration:.2f} s. Contact sheet: `storyboard/contact-sheet.png`.", "",
+    md = [f"# Storyboard: {title}", "", f"A-cut `{reel.acut.relative_to(reel.root)}`, {reel.duration:.2f} s. Contact sheet: `{reel.p.contact_sheet.relative_to(reel.root)}`.", "",
           "| # | Frame at (scene) | Picture | Plates | Line |", "|---|---|---|---|---|"]
     for k, (_, _, sc, t, on) in enumerate(cells):
         pic = sc["kind"] + (f" {sc.get('src')}" if sc["kind"] == "broll" else "") + (f" zoom {sc['zoom']}" if sc["kind"] == "aroll" and sc.get("zoom", 1) != 1 else "")
         md.append(f"| {k} | {t:.2f} ({sc['s']:.2f} to {sc['e']:.2f}) | {pic} | {', '.join(on)} | {sc.get('line', '').replace('|', '/')} |")
     if reel.r.get("questions"):
         md += ["", "## Open questions", ""] + [f"- {q}" for q in reel.r["questions"]]
-    (sb / "storyboard.md").write_text("\n".join(md) + "\n")
-    print(f"{sheet}\n{sb / 'storyboard.md'}")
+    reel.p.storyboard_md.write_text("\n".join(md) + "\n")
+    print(f"{sheet}\n{reel.p.storyboard_md}")
     return sheet

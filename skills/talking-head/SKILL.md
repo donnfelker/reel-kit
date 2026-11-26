@@ -8,7 +8,7 @@ description: Start here for any new reel. Use when the user hands over a raw ver
 
 Turn one raw 1080x1920 talking-head clip into a finished vertical Reel/Short in the user's look, then optionally build hook variants. The run ends with files the user posts by hand; the kit does not upload or schedule.
 
-`$SKILL` below means this skill's folder (`${CLAUDE_PLUGIN_ROOT}/skills/talking-head`). `$STATE` means the user's state folder: `$REEL_KIT_HOME` if set, else `~/.config/reel-kit` (an older `~/.config/talking-head-reel` is still read if it's the only one). `$K state` prints the folder in use.
+`$SKILL` below means this skill's folder (`${CLAUDE_PLUGIN_ROOT}/skills/talking-head`). `$STATE` means the active state folder: the nearest `.reel-kit/` above the video folder (a workspace, for example one per client), else `$REEL_KIT_HOME`, else `~/.config/reel-kit`. Each workspace is complete on its own; anything it doesn't set comes from the bundled defaults. `$K state` prints the folder in use; `$K workspace list` lists the workspaces.
 
 ## Stage 0: Load state (every run, before anything else)
 
@@ -16,7 +16,7 @@ Turn one raw 1080x1920 talking-head clip into a finished vertical Reel/Short in 
 2. **No profile yet, or an incomplete one** (no `profile.json`, `creator` still "Your Name", or no `platforms`; reel-design-system can create a bare profile first): create `$STATE` if needed. Copy `$SKILL/templates/state/profile.example.json` to `profile.json` and `$SKILL/templates/state/learnings.md` to `learnings.md` **only if those files don't exist**. An existing profile is never replaced: add the missing fields from the example and keep everything already there (`design_system`, defaults). Then ask these in one message and write the answers into `profile.json`:
    - Name or channel name.
    - A voice or ghostwriter skill for captions, if they have one, and any writing rules (save as `writing_rules`: `no_dashes`, a `banned` word list, `notes`).
-   - Where video folders live, and the folder naming.
+   - Where video folders live (`videos_root`; in a workspace it defaults to the workspace folder).
    - Platforms they post to (the copy is written for these).
    - Default preset (Full or Simple).
 3. **Design system (once per user):** if `profile.design_system` is missing, run the reel-design-system skill before the A-cut is built. It asks whether they have a design system (a skill, a brand guide, a site) or helps them make one from screenshots they like, previews it on their clip, and saves it. Never ask again once it's saved; the user changes it by asking ("change my look"). An older profile with only `design_skill` counts as `{"kind": "skill", "skill": <design_skill>, "theme": <theme>}`: write that to `design_system` and go on.
@@ -70,13 +70,18 @@ File formats (`reel.json`, `keep_config.json`, `scenes.json`): the reel-kit skil
 
 ```
 <videos_root>/<YYYYMMDD-slug>/
-  raw/            source clip(s)
-  transcripts/    whisper output, plus <stem>.words.json and <stem>.transcript.md for the raw clip and the A-cut
-  work/           silences.json, keep_config.json, keep.json, acut_filter.txt, acut.mp4, acut-norm.mp4, .venv/
-  storyboard/     scenes.json, storyboard.md, theme.css, stills/, contact-sheet.png (all from `$K sheet`)
-  project/        the HyperFrames build (theme.css, src/, compositions/, assets/, renders/)
-  reel.json       title, title_y, keys, video, duration (shared by storyboard and project)
-  instagram-caption.txt, youtube.txt
+  reel.json       state, brief, status, title, keys, duration (shared by every stage)
+  raw/            the source clip(s)
+  work/           everything in between:
+    transcripts/  Whisper output, <stem>.words.json and <stem>.transcript.md for the raw clip and the A-cut
+    audio/ cutout/ captions/
+    project/      the HyperFrames build
+    renders/      raw mixes and masters, timestamped
+    storyboard/   the sheet's stills and HTML
+    keep_config.json, acut.mp4, acut-norm.mp4, picture.mp4, scenes.json, .venv/
+  review/         what the stops show: contact-sheet.png, storyboard.md, frame grids, colormatch stills
+  final/          what gets posted (written by `$K deliver`): <slug>-instagram.mp4 + .txt, <slug>-youtube.mp4 + .txt,
+                  <slug>.srt, <slug>-cover.jpg, <slug>-thumb.jpg, README.md; earlier deliveries in versions/v<n>/
 ```
 
 ## Inputs
@@ -128,7 +133,8 @@ Per frame, a pixel is a speck when it is more than 14 levels above its 9 px medi
 
 **Resume.** Progress lives in `reel.json` → `"status": {"stage": "...", "waiting_on": "...", "updated": "<ISO time>"}`. Write it at every stage change and at every stop. On start:
 - `reel.json` in the folder: read `status`, say in one line where it left off, and continue. If `waiting_on` is set, the user's message is the answer.
-- A clip path given: make the video folder (layout below), copy the clip into `raw/`, write `reel.json` with the slug and `"status": {"stage": "acut"}`.
+- A clip path given: `$K new <clip> [--slug <slug>]`. It makes the video folder (layout below), puts the clip in `raw/` and writes `reel.json` with `"status": {"stage": "acut"}`. If it stops with "which workspace?" (a clip from outside every workspace, such as Downloads), ask with AskUserQuestion, one option per workspace from the message, then run it again with `--workspace <name>`. If it copied the clip across volumes, pass on its delete command for the original; never run it.
+- An old folder (`storyboard/`, `project/` or `transcripts/` at the top, or a warning saying so): run `$K migrate` in it first. It records the old paths in `reel.json` and moves nothing.
 - Neither: ask for the clip.
 
 | Stage | Skill | Ends at |
@@ -139,7 +145,7 @@ Per frame, a pixel is a speck when it is more than 14 levels above its 9 px medi
 | `hooks` (only if hooks were chosen at Stop 1): cut, rank, user picks | `references/stages.md` Stage 10 | **Hook pick stop** |
 | `build`: picture track, motion plates, SFX, captions, render, audio master, QA; hooks and variants if chosen | reel-build, reel-audio (Stages 10 and 11) | goes straight on |
 | `copy`: caption, YouTube title and description, lint; ask which plates to save as templates | reel-publish section 1, reel-build step 7 | **Stop 3** |
-| `handoff`: show the final MP4, copy the caption; the user posts it | reel-publish section 2 | goes straight on |
+| `handoff`: `$K deliver` to `final/`, show the final MP4, copy the caption; the user posts it | reel-publish section 2 | goes straight on |
 | `record`: projects.jsonl, DECISIONS.md, retro | reel-publish section 3 | `"stage": "done"` |
 
 **Nothing is skipped.** Every run does each of these, in this order, or says in one line why one doesn't apply (for example "Simple preset: no plates or SFX"):
@@ -154,8 +160,8 @@ Per frame, a pixel is a speck when it is more than 14 levels above its 9 px medi
 
 **The stops.** Each stop is a short report as text (paths, numbers, cuts, checks, one item per line), then **every decision asked with the AskUserQuestion tool**: one decision per question, each explaining in plain words what it changes, with a description on every option. Follow `references/questions.md` (the question bank and its rules); never ask a bare "Full or Simple?". Skip a question only when the answer is already known, and then state it on its own line. Set `waiting_on` and end the turn.
 1. **A-cut.** Open `acut-norm.mp4`. Show its length, loudness and every dropped range, and include the self-checks. Then ask the Stop 1 questions from `references/questions.md` with AskUserQuestion: motion graphics, title style and text, voice EQ, captions, despeck (only if specks were seen), color, extra footage, hooks, CTA, and the take when there's a choice. If the user asked for the A-cut and contact sheet in one pass, still ask the Full/Simple question and the options first (or use answers they already gave in this conversation), then show both at Stop 2. A profile default is never taken as the answer without showing it.
-2. **Storyboard.** Open the contact sheet and `storyboard.md`, and list the open questions. Nothing is built before the user approves.
-3. **Render and copy.** Show the final master path(s) with length, I, LRA and TP, open the frame grid, and include the self-checks. Show `instagram-caption.txt` and `youtube.txt` (the caption is already on the clipboard). Ask: any changes, and which new plates to save as templates (reel-build step 7). Once approved, hand off the files, record and run the retro without stopping again. The hook pick, if chosen, is an extra stop before this one; the cutout mock is shown with the storyboard at Stop 2.
+2. **Storyboard.** Open `review/contact-sheet.png` and `review/storyboard.md`, and list the open questions. Nothing is built before the user approves.
+3. **Render and copy.** Show the final master path(s) with length, I, LRA and TP, open the frame grid, and include the self-checks. Show `final/<slug>-instagram.txt` and `final/<slug>-youtube.txt` (the caption is already on the clipboard). Ask: any changes, and which new plates to save as templates (reel-build step 7). Once approved, hand off the files, record and run the retro without stopping again. The hook pick, if chosen, is an extra stop before this one; the cutout mock is shown with the storyboard at Stop 2.
 
 **Changes at a stop.** Use the stage skill's "Changes after review", then re-run every later stage up to the same stop on your own. An A-cut change re-runs the title check and the sheet. A scene change re-runs validate, sheet, build and render. Then show that stop again.
 
@@ -179,7 +185,7 @@ Everything a later run reuses is in `$STATE` (`$K state` lists it). Write to it 
 | Plate templates (listicle, quote, stat, progress...) | `templates/<name>.json` | Stop 3, after the user says yes | storyboard |
 | Added sound effects and their licenses | `sfx/`, `sfx/SOURCES.md` | when a new sound is added | build |
 
-Per video (in the video folder, not `$STATE`): `transcripts/` holds Whisper's full output plus `<name>.words.json` (word-level timings) and `<name>.transcript.md` (readable) for the raw clip and the A-cut; `reel.json` → `status` holds where the run is, so `/reel-kit:talking-head` in that folder resumes instead of starting over.
+Per video (in the video folder, not `$STATE`): `work/transcripts/` holds Whisper's full output plus `<name>.words.json` (word-level timings) and `<name>.transcript.md` (readable) for the raw clip and the A-cut; `reel.json` → `status` holds where the run is, so `/reel-kit:talking-head` in that folder resumes instead of starting over.
 
 ## Acceptance checks
 
