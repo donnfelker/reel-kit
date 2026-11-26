@@ -155,7 +155,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
 ## Adding to the kit
 
 - **A new plate type:** add its CSS, `html_for` (live and static), `js_for` and `sfx_for` in `reelkit/plates.py`, plus the type in `scenes.PLATES`. The sheet and the build both pick it up.
-- **A new caption style:** add `templates/captions_<style>.html` with `/*THEME*/`, `/*TOP*/<y>px`, `<!--GROUPS-->` and `/*G*/[]`, then add it to `captions.py`.
+- **A new caption style:** add it to `STYLES`, `PER_STYLE`, `CLS` and `CSS` in `captions.py`, and its word animation to `templates/captions.html` (one template for every style, keyed on `CFG.mode`).
 - **A new file or folder in the video folder:** add its key to `core.LAYOUT` and read it as `paths(root).<key>`.
 - **A rule that every video needs** (a check, a default): put it in the kit, not in a per-video script. Note it in talking-head's learnings if it came from a correction.
 

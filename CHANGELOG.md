@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.1 (2026-11-25)
+
+- Docs: README rewritten (install per OS, workspaces, folder layout, stages, stops, providers, style packs, troubleshooting), plus new `docs/configuration.md`, `audio.md`, `stages.md` and `contributing.md`. Stale lines fixed in the talking-head, reel-captions and reel-kit skills. reel-publish writes a TikTok caption when TikTok is a platform.
+
 ## 2.3.0 (2026-11-25)
 
 - New `reel-reference` skill and `reelkit reference <url|file>`: measures a reel's cuts, shot looks, motion, colors, loudness and speech pace, samples frames into a reference sheet, and maps it onto a named style (new `pacing` key). `--compare` shows it beside your footage. yt-dlp is an optional `doctor` item.

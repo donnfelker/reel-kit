@@ -39,7 +39,7 @@ Turn one raw 1080x1920 talking-head clip into a finished vertical Reel/Short in 
 ## Ground rules
 
 - **SFX:** use the bundled set first. When a beat needs a sound it doesn't have (a ding, a riser, a camera shutter), get one from a free library and add it with `$K sfxadd` (`references/sfx.md`).
-- **Audio:** every loudness, level-matching and mastering step is in `references/audio.md`. Every delivered file gets the Instagram master (`$K master`).
+- **Audio:** every loudness, level-matching and mastering step is in `references/audio.md`. Every delivered file gets its platform's master (`$K render` makes one per platform; `$K master` for a single mix).
 
 - **Never move or resize the subject without approval.** No reframe, zoom, crop, punch-in or band shift (`"band"` in reel.json, `"zoom"` on a scene) unless the user said yes to it in this run. Ask with AskUserQuestion first (the Framing question in `references/questions.md`), with the numbers and a before/after still. The default is the video as shot: a title or card may overlap the head rather than move the person.
 - **A-cut first.** Never time a plate, caption or SFX to the raw clip. Everything is timed to the A-cut.
@@ -109,9 +109,9 @@ Options come from the style (`$K style show`); the brief asks them when there is
 
 | Option | Choices | Skill default | Notes |
 |---|---|---|---|
-| Style preset | **Full** (motion plates, tags, SFX) or **Simple** (A-roll, a pinned title card and captions only) | Full | Simple has no scenes.json: no plates and no plate SFX (`$K build` builds A-roll, title and captions). |
+| Style preset (style `motion`) | **Full** (`full`: motion plates, tags, SFX) or **Simple** (`talking-head`: A-roll, a pinned title card and captions only) | Full | Simple has no scenes.json: no plates and no plate SFX (`$K build` builds A-roll, title and captions). |
 | Theme | the saved design system's theme, `clean` (bundled), or any theme in `$STATE/themes/` | profile `design_system.theme` | `clean`: Montserrat 900 display and captions, Inter body, Roboto Mono code, white cards, near-black ink, one red-orange accent. All three fonts are SIL OFL and bundled in `assets/fonts/`. |
-| Title | **none**, **pinned** (a small card, 54 px, for the whole reel or until a time), or **intro** (a large title, fitted to the column at about 96 to 120 px, on screen for the first 3 to 5 s, then it leaves with an exit and a whoosh; captions wait for it) | profile `defaults.title_style` (`ask` until the user sets one) | The user's exact text, line breaks and case; ink on paper; no accent unless asked. **Placement comes from `$K titlecheck`, never a fixed `top`**: it sizes the card from `reel.json` and tests the slots (pinned: top, top on one line, bottom; intro: top, then the chest below the chin, shrinking the title until it fits). Nothing above y 220. **Fully visible on frame 0** with no entrance, so it's in the thumbnail. A pinned title with a `title_end` also gets the exit and whoosh. |
+| Title | **none**, **pinned** (a small card, 54 px, for the whole reel or until a time), or **intro** (a large title, fitted to the column at about 96 to 120 px, on screen for the first 3 to 5 s, then it leaves with an exit and a whoosh; captions wait for it) | the style's `title_style` (`pinned`) | The user's exact text, line breaks and case; ink on paper; no accent unless asked. **Placement comes from `$K titlecheck`, never a fixed `top`**: it sizes the card from `reel.json` and tests the slots (pinned: top, top on one line, bottom; intro: top, then the chest below the chin, shrinking the title until it fits). Nothing above y 220. **Fully visible on frame 0** with no entrance, so it's in the thumbnail. A pinned title with a `title_end` also gets the exit and whoosh. |
 | Captions | `word-pop` (groups of up to 3, the spoken word pops in the accent), `one-word`, `line` (1 or 2 lines), `karaoke` or `none`; burned in plus an SRT by default | `word-pop` | Keep the same caption style across a user's videos unless they ask for a change. Set in `reel.json` `captions` (a style name or the settings in reel-captions). `$K captions --preview` shows each style on their clip. |
 | Color grade | none, or a grade baked into the A-cut with ffmpeg | none | Grades are easy to get wrong on skin (a warm grade read as "too reddish"). If asked, show an ungraded/graded pair first and keep red changes small. Bake into a new file (`acut-graded.mp4`) so the contact sheet shows the real result. |
 | Voice ("sound like an SM7B") | `natural` or `broadcast` preset; provider `local`, `auphonic` (needs the user's key) or `none` | profile `audio` (natural, local) | Play `review/voice-preview.wav` (`$K voice --preview`: as recorded, natural, broadcast) before asking. Runs on the voice only, after Stop 1 (reel-audio). |
@@ -204,7 +204,7 @@ Before calling a render done:
 - [ ] `npx hyperframes check --json`: no errors
 - [ ] No pause longer than about 0.6 s (longer ones shortened to 0.6 s, never removed), no clicks at cuts; tail ends after the last word
 - [ ] Subject not moved, zoomed or shifted unless the user approved it; nothing on the chin
-- [ ] All graphics inside x 80 to 940; nothing above y 220
+- [ ] All graphics inside x 80 to 940 and the platforms' safe zones (`$K verify storyboard`)
 - [ ] Title or hook card fully visible at frame 0 (first tile of the frame grid); title placement check passes for the slot used, re-run if the cut changed
 - [ ] No black frame at a cold-open join
 - [ ] SFX onsets just before their motion (Full)

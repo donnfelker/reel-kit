@@ -24,10 +24,12 @@ description: Finish a reel for posting by hand: write the Instagram/Facebook cap
 3. Write `final/<slug>-youtube.txt` with `TITLE` and `DESCRIPTION` sections:
    - **Title:** the user's words, or the pinned title, in Title Case, 100 characters max.
    - **Description:** `#Shorts` first in the hashtags when the reel is under 3 minutes.
-4. Lint both files:
+   When TikTok is a platform, also write `final/<slug>-tiktok.txt`: the Instagram caption trimmed to 2,200 characters, 3 to 5 hashtags.
+4. Lint the files:
    ```sh
    $K lint final/<slug>-instagram.txt --limit 2200
    $K lint final/<slug>-youtube.txt --limit 5000
+   $K lint final/<slug>-tiktok.txt --limit 2200   # when TikTok is a platform
    ```
    Fix every problem (dashes, banned words, length). No invented personal claims: say the creator did or built something only if they said so on camera or told you.
 5. Copy the caption to the clipboard (`$K clip final/<slug>-instagram.txt`; works on macOS, Windows and Linux), show both files, and stop. Users sometimes edit them by hand, so re-read them before the handoff.

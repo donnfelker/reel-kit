@@ -35,7 +35,7 @@ Groups break at `max_words`, at `.` `?` `!`, at `,` (`line`: once it has 3 words
 
 ## Settings
 
-Set as `"captions": "<style>"` or `"captions": {...}` in the theme, the profile or `reel.json` (later wins: theme, then profile, then `reel.json`).
+Set as `"captions": "<style>"` or `"captions": {...}` in the theme, the profile, the style or `reel.json` (later wins: theme, then profile, then style, then `reel.json`).
 
 | Key | Values | Default |
 |---|---|---|

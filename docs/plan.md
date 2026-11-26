@@ -1,5 +1,7 @@
 # reel-kit open-source plan
 
+> Implemented in 2.0.0 to 2.3.0; see [CHANGELOG.md](../CHANGELOG.md) for what shipped. Current docs: [README.md](../README.md) and the other files in `docs/`.
+
 Built from `docs/workflow-review.md` and three rounds of maintainer feedback. The work is split into workstreams (WS). Each one ships on its own branch and PR, bumps the version, and leaves the kit working. A workstream lists what it needs from others; when that isn't there yet, it uses the fallback named in its section.
 
 ## Principles
