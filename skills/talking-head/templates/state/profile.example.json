@@ -14,11 +14,11 @@
   "platforms": [
     "instagram"
   ],
-  "publish": null,
   "sfx_dir": null,
   "defaults": {
     "preset": "full",
     "captions": "pills",
+    "caption_words": 3,
     "title_style": "ask",
     "grade": "none",
     "voice_eq": "none",

@@ -1,21 +1,22 @@
 """Captions from the A-cut words. Styles:
-  pills    groups of up to 3 words, break on punctuation or a 0.35 s gap, active word in accent at 1.06x (default)
+  pills    groups of up to caption_words words (default 3), break on punctuation or a 0.35 s gap, active word in accent at 1.06x (default)
   oneword  one white word at a time, no pill
 `keys` in reel.json stay accent for the whole group. Split windows move captions to y 902 in ink (alt)."""
 import html, json, re
-from .core import KIT
+from .core import KIT, profile
 from . import transcript as tx
 
 DEFAULT_Y = {"pills": 1122, "oneword": 1330}
+DEFAULT_WORDS = 3
 clean = lambda w: html.escape(re.sub(r"[,?!.:;]+$", "", w.strip()))
 
 
-def groups(words, style="pills"):
+def groups(words, style="pills", n=DEFAULT_WORDS):
     out, cur = [], []
     for i, w in enumerate(words):
         cur.append(w)
         nxt = words[i + 1] if i + 1 < len(words) else None
-        if style == "oneword" or len(cur) == 3 or re.search(r"[.,?!]$", w["w"]) or (nxt and nxt["start"] - w["end"] > 0.35):
+        if style == "oneword" or len(cur) >= n or re.search(r"[.,?!]$", w["w"]) or (nxt and nxt["start"] - w["end"] > 0.35):
             out.append(cur); cur = []
     if cur:
         out.append(cur)
@@ -23,7 +24,8 @@ def groups(words, style="pills"):
 
 
 def _timed(reel, style):
-    gs = groups(reel.words, style)
+    n = int(reel.r.get("caption_words") or (profile().get("defaults") or {}).get("caption_words") or DEFAULT_WORDS)
+    gs = groups(reel.words, style, n)
     D = reel.duration
     alt = [(p["s"], p["e"]) for p in reel.plates if p["type"] == "split"]
     rows = []

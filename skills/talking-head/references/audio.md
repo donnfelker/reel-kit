@@ -32,7 +32,7 @@ Example: a retake from a second clip was -35.2 LUFS against -32 for the first, s
 
 ## 3. Instagram master (final pass on every delivered render)
 
-The user's rule. Applies to Reels, Stories and Feed, and to YouTube and Facebook uploads of the same file.
+The kit default. Applies to Reels, Stories and Feed, and to YouTube and Facebook uploads of the same file.
 
 | Target | Value |
 |---|---|
@@ -45,7 +45,7 @@ The user's rule. Applies to Reels, Stories and Feed, and to YouTube and Facebook
 
 Run:
 ```sh
-$SKILL/scripts/ig_master.sh project/renders/mix_$TS.mp4 project/renders/<slug>_<theme>[_variant]_ig-master_$TS
+$K master project/renders/mix_$TS.mp4 project/renders/<slug>_<theme>[_variant]_ig-master_$TS   # K=${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/bin/reelkit
 ```
 The chain is `highpass=f=35:poles=2` → fixed gain to -14.5 LUFS → `aresample=192000` → `alimiter=limit=0.794:attack=5:release=60:level=disabled` (-2.0 dBFS at 4x oversampling, which works as a true-peak limiter with about 0.5 dB of margin) → `aresample=48000`. Feed it the raw HyperFrames `mix_*.mp4`, not a file that has already been limited.
 

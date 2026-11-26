@@ -1,12 +1,12 @@
 import os
 #!/usr/bin/env python3
-"""Make a cutout reel with a new hook: copy hf-07-cutout, add a cold open (the hook clip in the
+"""Make a cutout reel with a new hook: copy the cutout variant (default reel-variants/cutout), add a cold open (the hook clip in the
 same framed + head-breakout layout, the hook card in the top half), a wipe, and shift the body.
 Hooks recorded separately can sit lower (80 px in one test) in frame than the A-cut, so measure the difference and place the hook clip that much higher.
-usage: make_cutout_hook.py <hook n> <dest dir name>"""
+usage: make_cutout_hook.py <hook n> <dest dir name> [cutout variant dir name]"""
 import json, re, shutil, sys
 ROOT = os.environ.get("REEL_ROOT", os.getcwd())  # the video folder: project/ (base HyperFrames build) + reel-variants/
-SRC = f"{ROOT}/reel-variants/hf-07-cutout"
+SRC = f"{ROOT}/reel-variants/{sys.argv[3] if len(sys.argv) > 3 else 'cutout'}"
 spec = json.load(open(f"{ROOT}/reel-variants/spec/reel-data.json"))
 n = int(sys.argv[1]); name = sys.argv[2]; dest = f"{ROOT}/reel-variants/{name}"
 hook = next(h for h in spec["hooks"] if h["n"] == n)

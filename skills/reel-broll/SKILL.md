@@ -49,4 +49,4 @@ $K validate && $K picture && $K sheet
 
 - Keep the picture track in one baked file. Seeking six clips with mixed sizes and frame rates inside HyperFrames is unreliable.
 - A claim with no picture breaks the brief. A line about walking the dog stays on A-roll until a dog-walk clip is added.
-- `picture` refuses to overwrite `work/picture.mp4`. Rename the old one (or `--out work/picture-v2.mp4` and `$K build --video work/picture-v2.mp4`).
+- `picture` rebakes `work/picture.mp4` only when scenes, band or source files changed, so running it again in reel-build is safe (`up to date` when nothing changed). To keep an old version, bake a new one with `--out work/picture-v2.mp4` and `$K build --video work/picture-v2.mp4`.

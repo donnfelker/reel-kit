@@ -110,6 +110,6 @@ Write `design_system` into `$STATE/profile.json` (create the profile from `${CLA
 Each person running the plugin has their own `$STATE`, so a team building reels for one creator needs that creator's design system:
 
 - **Export:** copy `$STATE/themes/<name>.json`, `$STATE/themes/<name>-fonts/` and `$STATE/design-system/` into one folder (or a zip) and swap absolute paths in the theme for `$STATE/...`. Give the user that folder.
-- **Import:** copy the folder's contents into the teammate's `$STATE`, run `$K themepreview <name>`, then save `design_system` as in step 6 with `"kind": "imported"`.
-- **A design system skill** works as is if every teammate installs the same skill; save its name as in 2a.
+- **Import:** copy the folder's contents into the other user's `$STATE`, run `$K themepreview <name>`, then save `design_system` as in step 6 with `"kind": "imported"`.
+- **A design system skill** works as is if everyone installs the same skill; save its name as in 2a.
 - **One shared folder:** a team can point `REEL_KIT_HOME` at a synced folder so profile, themes and learnings are shared. Then one person's learnings change everyone's reels; say so before suggesting it.

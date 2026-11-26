@@ -1,7 +1,7 @@
 """Transcripts: Whisper -> <stem>.words.json (word-level, for the agent) + <stem>.transcript.md (readable).
-Also word lookup for time anchors like "@debt", "@never#2-0.15".
+Also word lookup for time anchors like "@streak", "@never#2-0.15".
 """
-import os, json, pathlib, re, shutil, subprocess, tempfile
+import os, json, pathlib, re, shutil, subprocess, sys, tempfile
 from .core import sh, die, dump, load
 
 MODEL = "mlx-community/whisper-large-v3-turbo"
@@ -71,8 +71,41 @@ def write(src, pause=0.6, fixes=None):
     return wj
 
 
+def backend():
+    """Whisper backend, in order: mlx-whisper (Apple Silicon), faster-whisper (GPU when present), openai-whisper.
+    $REELKIT_WHISPER picks one by name. None when nothing is installed."""
+    import importlib.util, platform
+    have = {"mlx-whisper": bool(shutil.which("mlx_whisper")) and sys.platform == "darwin" and platform.machine() == "arm64",
+            "faster-whisper": importlib.util.find_spec("faster_whisper") is not None,
+            "openai-whisper": bool(shutil.which("whisper"))}
+    want = os.environ.get("REELKIT_WHISPER")
+    if want:
+        return want if have.get(want) else None
+    return next((k for k, v in have.items() if v), None)
+
+
+INSTALL = ("no Whisper found: `pip install mlx-whisper` (Apple Silicon), `pip install faster-whisper` (anything else), "
+           "or `pip install openai-whisper`. A hosted transcription service is possible only if the user agrees to upload the audio.")
+
+
+def _faster(media, out):
+    """faster-whisper in-process, written as a Whisper JSON (segments with per-word timings)."""
+    import numpy as np
+    from faster_whisper import WhisperModel
+    # decode with ffmpeg (16 kHz mono float) instead of faster-whisper's PyAV, which breaks across versions
+    pcm = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(media), "-vn", "-ac", "1", "-ar", "16000",
+                          "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    model = WhisperModel(os.environ.get("REELKIT_WHISPER_MODEL", "large-v3-turbo"), device="auto", compute_type="default")
+    segs, _ = model.transcribe(np.frombuffer(pcm, np.float32), language="en", word_timestamps=True)
+    data = {"segments": [{"start": s.start, "end": s.end, "text": s.text,
+                          "words": [{"word": w.word, "start": w.start, "end": w.end, "probability": w.probability}
+                                    for w in (s.words or [])]} for s in segs]}
+    data["text"] = "".join(s["text"] for s in data["segments"])
+    dump(out, data)
+
+
 def transcribe(media, outdir="transcripts", name=None, pause=0.6, force=False):
-    """mlx_whisper with word timestamps, saved as <outdir>/<name>.json (+ .words.json, .transcript.md).
+    """Whisper with word timestamps, saved as <outdir>/<name>.json (+ .words.json, .transcript.md).
     Runs in a temp dir: mlx_whisper names its output after the text before the first dot (s_22.5.wav -> s_22.json)."""
     media = pathlib.Path(media)
     name = name or media.stem
@@ -81,15 +114,17 @@ def transcribe(media, outdir="transcripts", name=None, pause=0.6, force=False):
         print(f"{out} exists (use --force to redo)")
         return write(out, pause)
     out.parent.mkdir(parents=True, exist_ok=True)
+    b = backend() or die(INSTALL)
+    if b == "faster-whisper":
+        _faster(media, out)
+        return write(out, pause)
     with tempfile.TemporaryDirectory() as tmp:
-        if shutil.which("mlx_whisper"):        # Apple Silicon
+        if b == "mlx-whisper":
             cmd = ["mlx_whisper", str(media), "--model", MODEL, "--word-timestamps", "True", "--output-dir", tmp,
                    "--output-format", "all", "--language", "en", "--verbose", "False"]
-        elif shutil.which("whisper"):          # openai-whisper anywhere else: same JSON with per-word timings
+        else:                                  # openai-whisper: same JSON with per-word timings
             cmd = ["whisper", str(media), "--model", os.environ.get("REELKIT_WHISPER_MODEL", "turbo"), "--word_timestamps", "True",
                    "--output_dir", tmp, "--output_format", "all", "--language", "en", "--verbose", "False"]
-        else:
-            die("no Whisper found: `pip install mlx-whisper` (Apple Silicon) or `pip install openai-whisper`")
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode:
             die(f"{cmd[0]} failed on {media}:\n{r.stderr[-1500:]}")

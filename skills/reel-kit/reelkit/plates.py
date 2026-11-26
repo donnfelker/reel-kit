@@ -3,7 +3,7 @@ and its SFX. Zones and the x 80 to 940 column: talking-head/references/layout.md
 
   card     {"mid": "Never skip a day."} or {"big": "2,300+", "sub": "days in a row"}       y 1290, under the captions
   counter  {"to": 2300, "suffix": "+", "sub": "days in a row", "land": 14.6}             counts up, pops on land
-  phone    {"image": "raw/x.png", "zoom_at": "@debt-0.1", "zoom": 1.7, "origin": "28% 36%", "cut": false}
+  phone    {"image": "raw/x.png", "zoom_at": "@streak-0.1", "zoom": 1.7, "origin": "28% 36%", "cut": false}
            zooms the screen content (scaling the phone pushes it above y 220). Put a "blur" scene under it.
   page     {"heading": "Copy this prompt", "file": "project/prompt.txt" | "text": "..."}  full-screen paper, mono text
   split    {"cutout": "work/cutout/seg-clean-g30.webm", "cut_at": 1.5, "slides": [...]}  A-roll shrinks into a frame at the

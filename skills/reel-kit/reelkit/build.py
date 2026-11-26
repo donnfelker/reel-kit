@@ -156,7 +156,9 @@ def build(reel, project="project", video=None):
                   "registry": "https://raw.githubusercontent.com/heygen-com/hyperframes/main/registry",
                   "paths": {"blocks": "compositions", "components": "compositions/components", "assets": "assets"},
                   "media": {"autoProxy": True}, "authoringSkill": "hyperframes"})
+    pj = video.with_suffix(".json") if video.name == "picture.mp4" else None
     dump(out / "build.json", {"video": f"assets/{video.name}", "duration": D, "theme": name,
+                              "picture_hash": load(pj).get("hash") if pj and pj.exists() else None,
                               "sfx": [{"t": t, "name": n} for t, n in events], "caption_groups": ngroups,
                               "plates": [p["id"] for p in reel.plates], "title_end": reel.title_end if has_title else None})
     density = len([n for _, n in events if n.startswith("w")]) / D * 4 if D else 0

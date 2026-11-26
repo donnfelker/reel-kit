@@ -1,7 +1,8 @@
 """Bake the picture track from scenes.json into one -g 30 file (A-cut audio kept): A-roll wide/punch-in,
 full-screen B-roll (crop, pan), blurred A-roll behind a phone, full-screen photos with a slow push.
 One seekable file is more reliable in HyperFrames than seeking several clips with different sizes and frame rates."""
-from .core import FPS, W, H, ffmpeg, probe, fresh
+import hashlib, json, os
+from .core import FPS, W, H, ffmpeg, probe, fresh, load
 
 COVER = f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H}"
 
@@ -31,8 +32,22 @@ def band_vf(reel, k=0):
             f"[bt{k}]crop={W}:{src}:0:0,scale={W}:{src + s}:flags=lanczos[btc{k}];[btc{k}][bmc{k}]vstack")
 
 
+def picture_hash(ins, filt):
+    """Hash of everything the bake reads: the filter (scene times, zooms, band, pans) and each input file."""
+    h = hashlib.sha256(filt.encode())
+    for a in ins:
+        h.update(str(a).encode())
+        if os.path.isfile(a):
+            st = os.stat(a)
+            h.update(f"{st.st_size}:{st.st_mtime_ns}".encode())
+    return h.hexdigest()[:16]
+
+
 def bake(reel, out=None):
-    out = fresh(out or reel.path("work/picture.mp4"))
+    """Default target work/picture.mp4 is rebaked only when its inputs changed (hash in work/picture.json).
+    An explicit --out still refuses an existing path."""
+    default = out is None
+    out = reel.path("work/picture.mp4") if default else fresh(out)
     ins = ["-i", reel.acut]
     f, cat = [], []
 
@@ -65,10 +80,20 @@ def bake(reel, out=None):
         f.append(v + f",setsar=1,format=yuv420p[s{k}]")
         cat.append(f"[s{k}]")
     f.append("".join(cat) + f"concat=n={len(cat)}:v=1:a=0[v]")
+    filt = ";".join(f)
+    key = picture_hash(ins, filt)
+    meta = out.with_suffix(".json")
+    if default and out.exists() and meta.exists() and load(meta).get("hash") == key:
+        print(f"{out}: up to date (hash {key}), not rebaked")
+        return out
+    out.parent.mkdir(parents=True, exist_ok=True)
     flt = out.with_name(out.stem + "_filter.txt")
-    flt.write_text(";".join(f))
+    flt.write_text(filt)
+    tmp = out.with_name(out.stem + ".tmp.mp4")
     ffmpeg(*ins, "-/filter_complex", flt, "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-crf", "17", "-g", "30", "-r", str(FPS),
-           "-pix_fmt", "yuv420p", "-c:a", "copy", out)
+           "-pix_fmt", "yuv420p", "-c:a", "copy", tmp)
+    os.replace(tmp, out)
+    meta.write_text(json.dumps({"hash": key}) + "\n")
     p = probe(out)
     print(f"{out}: {p['video']['frames']} frames, video {p['video']['duration']:.2f} s, audio {p['audio']['duration']:.2f} s")
     return out

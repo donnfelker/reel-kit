@@ -36,6 +36,7 @@ Before starting, read `$STATE/learnings.md`. A learning beats this file. The kit
 
    Other edits:
    - **Retakes from another file:** add it to `inputs` and point the segment at `"in": 1`.
+   - **Color between files:** if takes from different files differ in brightness or tint, run `$K colormatch raw/clip-1.mov raw/clip-2.mov` and point `inputs` at `raw/clip-2-matched.mp4`. It prints the Y/U/V means (passing: `after_yuv` within 2 of `ref_yuv`) and writes `review/colormatch-clip-2.png` (reference, before, after). Show that image at Stop 1. Skip it when the clips already match.
    - **Levels:** measure each take on the raw files (`$K loud raw/x.mov --ss a --to b`) and set `gain_db` so they match.
    - **Filler words:** ask before cutting them.
 4. **Build:**

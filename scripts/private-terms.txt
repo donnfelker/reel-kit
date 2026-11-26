@@ -10,3 +10,8 @@ Ember
 Raleway
 Work Sans
 getknown
+read-book
+boring rule
+zero-balance
+hf-07-cutout
+Slack avatar

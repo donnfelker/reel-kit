@@ -21,6 +21,19 @@ CATEGORIES = {
     "hook": "an opening card or tag that names the topic",
     "other": "anything that doesn't fit the above",
 }
+# The plate type each category is usually built with (reel-kit SKILL.md, "Plate categories").
+TYPES = {
+    "listicle": "card", "quote": "card", "stat": "counter", "progress": "board", "comparison": "board",
+    "definition": "card", "process": "board", "screenshot": "phone", "code": "page", "cta": "card",
+    "hook": "card", "other": None,
+}
+
+
+def categories():
+    """Each category with its usual plate type and what it's for."""
+    return {c: {"type": TYPES[c], "for": d} for c, d in CATEGORIES.items()}
+
+
 TIME_FIELDS = {"s", "e", "zoom_at", "land", "cut_at", "gather_at", "drift_at", "sheet_at", "at", "until"}
 
 

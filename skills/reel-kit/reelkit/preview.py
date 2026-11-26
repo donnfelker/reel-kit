@@ -20,7 +20,7 @@ def preview(name, out=None, still=None, at=1.0):
         if s.suffix.lower() in (".mp4", ".mov", ".m4v", ".webm"):
             ffmpeg("-ss", str(at), "-i", s, "-frames:v", "1", "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920", d / "still.png")
             s = d / "still.png"
-        bg = f"center/cover url('file://{s}')"
+        bg = f"center/cover url('{s.as_uri()}')"
     a = ('<div class="tcard" style="top:260px">Your Title Card<br>Goes Here</div>'
          '<div class="cap cap-pills" style="top:1122px"><span><b class="cap-w">THREE</b><b class="cap-w cap-on">WORD</b><b class="cap-w">PILL</b></span></div>'
          '<div class="card"><div class="mid">Never skip a day.</div><div class="sub">text card</div></div>')

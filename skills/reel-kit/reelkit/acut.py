@@ -269,3 +269,41 @@ def check(root, c, keep, acut_words, media):
                           "note": "missing words: a cut swallowed a quiet word, add that silence to protect; replace pairs are usually Whisper spelling"},
             "tail_s": tail, "tail_ok": tail is not None and 0.05 <= tail <= 0.5,
             "longest_kept_pause_s": round(longest, 2)}
+
+
+# ---------- color / exposure match between clips ----------
+
+def _yuv_means(video):
+    """Mean Y, U, V (8-bit) over the clip, sampled at 2 fps."""
+    err = ffmpeg_stderr("-i", video, "-an", "-vf", "fps=2,format=yuv420p,signalstats,metadata=print", "-f", "null", "-")
+    out = []
+    for k in ("YAVG", "UAVG", "VAVG"):
+        vals = [float(x) for x in re.findall(rf"lavfi\.signalstats\.{k}=([\d.]+)", err)]
+        if not vals:
+            die(f"no signalstats from {video}")
+        out.append(sum(vals) / len(vals))
+    return out
+
+
+def colormatch(ref, clip, out=None, at=1.0, review="review"):
+    """Shift clip's mean Y/U/V to ref's (a take from another clip that looks brighter or warmer).
+    Writes the matched clip (never overwrites) and review/colormatch-<stem>.png: ref | before | after at `at` s."""
+    clip = pathlib.Path(clip)
+    out = pathlib.Path(out or clip.with_name(clip.stem + "-matched.mp4"))
+    if out.exists():
+        die(f"{out} exists; pick a new name with --out")
+    r, c = _yuv_means(ref), _yuv_means(clip)
+    d = [round(a - b) for a, b in zip(r, c)]   # whole steps: lutyuv truncates fractions
+    vf = "format=yuv420p,lutyuv=" + ":".join(f"{ch}=clip(val+({x})\\,0\\,255)" for ch, x in zip("yuv", d))
+    ffmpeg("-i", clip, "-vf", vf, "-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p", "-c:a", "copy", out)
+    rv = pathlib.Path(review)
+    rv.mkdir(parents=True, exist_ok=True)
+    png = rv / f"colormatch-{clip.stem}.png"
+    s = ",scale=360:-2,setsar=1"
+    ffmpeg("-ss", f"{at}", "-i", ref, "-ss", f"{at}", "-i", clip, "-ss", f"{at}", "-i", out,
+           "-filter_complex", f"[0:v]format=yuv420p{s}[a];[1:v]format=yuv420p{s}[b];[2:v]format=yuv420p{s}[c];[a][b][c]hstack=3",
+           "-frames:v", "1", png)
+    rep = {"ref_yuv": [round(x, 1) for x in r], "clip_yuv": [round(x, 1) for x in c], "shift_yuv": d,
+           "after_yuv": [round(x, 1) for x in _yuv_means(out)], "out": str(out), "review": str(png)}
+    print(json.dumps(rep, indent=1))
+    return rep

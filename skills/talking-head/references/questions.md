@@ -39,5 +39,4 @@ Approval of the cut itself is the first line of the stop message ("Approve the c
 
 - **Stop 2 (Storyboard):** one question: "Approve the storyboard?" (**Approve and build** / **Change something**: say which frame). Open questions from `reel.json` → `questions` each become their own question with options.
 - **Hook pick:** one question listing the ranked hooks (spoken line as the label, why it ranks there as the description); `multiSelect` when they may want several versions.
-- **Stop 3 (Render and copy):** "Save any of these graphics as templates for future reels?" (`multiSelect`, one option per new graphic: "h1: listicle card, 'Your face on your Slack avatar'"). "Any changes to the video or the copy?" (**Looks good** / **Change something**).
-- **Stop 4 (Publish):** "Where should it go?" (`multiSelect`, the profile's platforms) and "When?" (**Post now** / **Schedule**: give a time / **I'll post it myself**).
+- **Stop 3 (Render and copy):** "Save any of these graphics as templates for future reels?" (`multiSelect`, one option per new graphic: "h1: listicle card, 'Write the hook first'"). "Any changes to the video or the copy?" (**Looks good** / **Change something**).

@@ -1,7 +1,7 @@
 {
   "name": "reel-kit",
-  "version": "1.2.2",
-  "description": "Turn a raw vertical talking-head clip into a finished, mastered Instagram Reel / YouTube Short in the creator's own design system. /talking-head runs the whole flow and stops for review at the A-cut, the storyboard, the render and before posting.",
+  "version": "2.0.0",
+  "description": "Turn a raw vertical talking-head clip into a finished, mastered Instagram Reel / YouTube Short in the creator's own design system. /talking-head runs the whole flow and stops for review at the A-cut, the storyboard and the render, and ends with files you post by hand.",
   "author": {
     "name": "Donn Felker",
     "email": "donnfelker@gmail.com"

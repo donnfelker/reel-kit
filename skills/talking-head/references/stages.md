@@ -46,7 +46,7 @@ Tools in `$SKILL/scripts/variants/`, run from the video folder (or set `REEL_ROO
    ```
    Same for `hooks-norm.mp4` → `hooks-cutout-g30.webm`.
 3. Layout in `references/layout.md`.
-4. Hooks: `python3 $SKILL/scripts/variants/make_cutout_hook.py <n> <dest>`. Offset the hook clip by the head-height difference between hooks and body footage so the head breaks out at the same height.
+4. Hooks: `python3 $SKILL/scripts/variants/make_cutout_hook.py <n> <dest> [<cutout variant>]` (copies `reel-variants/cutout` unless you name another variant). Offset the hook clip by the head-height difference between hooks and body footage so the head breaks out at the same height.
 
 ### Stage 12: Deliver
 - Render each variant, run the voice EQ if chosen, then the Instagram master on each (`$K master <mix.mp4> <outbase> [--sm7b]`). Name `<slug>_<theme>[_hook<N>][_sm7b][_clean]_ig-master_<TS>.mp4` (plus the `.wav`).
@@ -64,13 +64,15 @@ Write them after the final render, from the A-cut transcript and the storyboard,
    - **The reel's CTA,** then one save/share line.
    - **About 5 hashtags** on the last line.
 3. Rules: plain text only (Instagram doesn't render markdown; numbered lines and `-` bullets are fine). **2,200 characters max** (`wc -m`); trim your own prose, never the verbatim on-screen text. No invented personal claims: only say the creator built, did or uses something if they said so in the video or told you.
-4. Save as `instagram-caption.txt` in the video folder, copy it to the clipboard (`pbcopy` on macOS, `wl-copy` or `xclip -selection clipboard` on Linux), and show it in a code block. It is also the Facebook Page text.
+4. Save as `instagram-caption.txt` in the video folder, copy it to the clipboard (`$K clip instagram-caption.txt`), and show it in a code block. It is also the Facebook Page text.
 5. **YouTube**, saved as `youtube.txt` with a `TITLE` and a `DESCRIPTION` section:
    - **Title:** the user's exact words if given; otherwise the pinned title or the hook line. Title Case, 100 characters max, no hashtags, nothing the video doesn't pay off.
    - **Description:** the caption body (the first 2 lines show before "more"). Hashtags on the last line, starting with `#Shorts` when the reel is under 3 minutes. 5,000 characters max.
 
 **Check:** under 2,200 characters, writing rules pass, the hook line fits before the cutoff, on-screen text matches its source exactly, `youtube.txt` has both sections.
 
-### Stage 14: Publish
-See the reel-publish skill, section 2: the user's saved publish method (direct, a scheduler such as Postiz or Blotato, or manual), asked once and stored in `profile.publish`.
+### Stage 14: Handoff
+See the reel-publish skill, section 2. The kit does not upload or schedule: show the final MP4 in `final/`, copy the caption to the clipboard, print the YouTube copy. The user posts it.
+
+**Check:** the handoff message has the MP4 path and both copy files.
 

@@ -8,7 +8,6 @@ SRC = f"{ROOT}/project"
 spec = json.load(open(f"{ROOT}/reel-variants/spec/reel-data.json"))
 n = int(sys.argv[1]); dest = f"{ROOT}/reel-variants/{sys.argv[2]}"
 hook = next(h for h in spec["hooks"] if h["n"] == n)
-EMPH = {1: "by hand", 2: "by hand", 3: "Stop scrolling.", 4: "whole book", 5: "wrong.", 6: "free", 7: "4 different ways."}
 WIPE = 0.18
 clip = round(hook["clipEnd"] - hook["clipStart"], 3)
 H = clip  # the wipe covers the last WIPE seconds of the clip; the body cuts in underneath
@@ -28,8 +27,8 @@ idx = head + rest
 idx = re.sub(r'      <audio id="sfx-01" .*\n', "", idx)
 idx = idx.replace(f'data-duration="{BODY}" data-width="1080"', f'data-duration="{round(BODY + H, 3)}" data-width="1080"', 1)
 
-text = hook["hook"]; em = EMPH[n]
-hook_html = text.replace(em, f'<span class="co-em">{em}</span>') if em in text else text
+text = hook.get("card") or hook["hook"]; em = hook.get("em", "")
+hook_html = text.replace(em, f'<span class="co-em">{em}</span>') if em and em in text else text
 cold = f'''      <video id="cold-roll" class="clip" src="assets/acut-norm.mp4" playsinline data-has-audio="true" data-start="0" data-duration="{clip}" data-media-start="{hook['clipStart']}" data-track-index="0"
         style="position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; z-index: 1; opacity: var(--arollOpacity)"></video>
       <div id="coldopen" data-composition-id="coldopen" data-composition-src="compositions/coldopen.html" data-start="0" data-duration="{clip}" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:3"></div>

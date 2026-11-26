@@ -13,7 +13,7 @@ description: Turn an approved reel storyboard into a HyperFrames project and ren
 
 1. **Picture track** (only when scenes have B-roll, punch-ins, blur or photos):
    ```sh
-   $K picture      # work/picture.mp4, -g 30; refuses to overwrite (move or rename the old one)
+   $K picture      # work/picture.mp4, -g 30; rebakes only when scenes, band or sources changed (hash in work/picture.json)
    ```
 2. **Build:**
    ```sh
@@ -23,8 +23,7 @@ description: Turn an approved reel storyboard into a HyperFrames project and ren
    - The kit copies every asset in (video, images, cutouts, SFX) and writes `index.html`, `compositions/title.html`, `compositions/captions.html` and `build.json`.
    - It prints the whoosh density: aim for about 1 per 4 s, since far fewer felt flat.
    - It won't write into a project it didn't create. Use a new `--project` folder for those.
-3. **Look before rendering:** `cd project && npx --yes hyperframes@<version> snapshot` (version: profile `hyperframes_version`, default 0.9.13) at the moments you built, or run `$K sheet` again after any scene change.
-4. **Render:**
+3. **Render** (the contact sheet approved at Stop 2 is the look-before-render; no separate snapshot step):
    ```sh
    $K render --name <slug>_<theme>[_variant] [--sm7b]
    ```
@@ -38,16 +37,16 @@ description: Turn an approved reel storyboard into a HyperFrames project and ren
    7. A frame grid.
 
    A 48 s reel with 18 SFX takes under a minute end to end.
-5. **Check the report and the grid yourself:**
+4. **Check the report and the grid yourself:**
    - `sfx.not_audible` is empty;
    - `master.ok` is true (-14 to -15 LUFS, TP ≤ -1.5 dBTP);
    - `qa.last_frame_black` is false.
    - on the grid, no card wraps onto a second line where the contact sheet showed one (orphans like "on.").
 
    Then give the user the path, length, I, LRA and TP.
-6. **Hooks and variants**, if chosen at Stop 1: run talking-head Stages 10 and 11 (`references/stages.md`) now, then master each the same way.
-7. **Go straight on to copy** (reel-publish section 1). Stop 3 is one message: the render report, the copy files, and the template question below.
-8. **Offer to save templates (part of Stop 3, never skipped):** ask with AskUserQuestion (`multiSelect`) which graphics built fresh this time (no `template` field) to save for future reels: one option per plate, labeled with its id, category and copy ("h1: listicle card, 'Your face on your Slack avatar'"), described in plain words ("a card that numbers each tip; next time a reel has a list, it reuses this look"). For each yes:
+5. **Hooks and variants**, if chosen at Stop 1: run talking-head Stages 10 and 11 (`references/stages.md`) now, then master each the same way.
+6. **Go straight on to copy** (reel-publish section 1). Stop 3 is one message: the render report, the copy files, and the template question below.
+7. **Offer to save templates (part of Stop 3, never skipped):** ask with AskUserQuestion (`multiSelect`) which graphics built fresh this time (no `template` field) to save for future reels: one option per plate, labeled with its id, category and copy ("h1: listicle card, 'Write the hook first'"), described in plain words ("a card that numbers each tip; next time a reel has a list, it reuses this look"). For each yes:
    ```sh
    $K template save <plate id> --name <short-name>        # category comes from the plate; --category to override
    ```

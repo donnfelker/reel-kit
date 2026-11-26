@@ -16,7 +16,7 @@ If `CLAUDE_PLUGIN_ROOT` isn't set (the skills were copied into another agent), `
 **State folder** (`$K state` prints it): `$REEL_KIT_HOME`, else `~/.config/reel-kit`. It holds `profile.json` (with the saved `design_system`), `learnings.md`, `projects.jsonl`, `themes/`, `design-system/` and `sfx/`. Nothing personal lives in the plugin.
 
 Ground rules (from talking-head, enforced by the kit where it can):
-- **Never overwrite.** A second A-cut becomes `acut-v2.mp4`. Renders are timestamped. `picture`, `master` and `paragraphs --draft` refuse existing paths. Generated project files are rewritten only in folders the kit built (`build.json` marks them).
+- **Never overwrite.** A second A-cut becomes `acut-v2.mp4`. Renders are timestamped. `master`, `colormatch` and `paragraphs --draft` refuse existing paths; `picture` rewrites only its own `work/picture.mp4`, and only when its inputs changed. Generated project files are rewritten only in folders the kit built (`build.json` marks them).
 - **Everything is timed to the A-cut**, in seconds or word anchors (below).
 - **One source of truth.** `scenes.json` drives the contact sheet and the build, so what was approved is what renders.
 - Every video HyperFrames seeks is `-g 30`. HyperFrames is pinned from `profile.json` (`hyperframes_version`).
@@ -25,40 +25,43 @@ Ground rules (from talking-head, enforced by the kit where it can):
 
 | Stage | Command | What it does |
 |---|---|---|
-| Transcribe | `$K transcribe raw/IMG_1.mov` | mlx_whisper, then `transcripts/<name>.words.json` (word-level, for the agent) and `<name>.transcript.md` (readable, pauses ≥ 0.6 s marked) |
+| Transcribe | `$K transcribe raw/IMG_1.mov` | Whisper (mlx-whisper on Apple Silicon, else faster-whisper, else openai-whisper; `REELKIT_WHISPER` picks one), then `transcripts/<name>.words.json` (word-level, for the agent) and `<name>.transcript.md` (readable, pauses ≥ 0.6 s marked) |
 | | `$K words transcripts/x.json` | the two files from an existing Whisper JSON |
 | A-cut | `$K paragraphs transcripts/IMG_1.words.json --input raw/IMG_1.mov --gap 1.5 --retranscribe --draft work/keep_config.json` | paragraphs from real silences, retakes, stalls and noise flagged, a keep_config draft keeping the last take |
 | | `$K acut [work/keep_config.json] [--name acut-v2]` | concat with 12 ms fades, normalize, stream-length fix, transcript, word diff, tail check |
+| | `$K colormatch <ref clip> <other clip> [--out] [--at 1.0]` | shift the other clip's mean Y/U/V (signalstats) to the reference; writes `<clip>-matched.mp4` and `review/colormatch-<clip>.png` (reference, before, after) |
 | Audio | `$K loud <file> [--ss --to]`, `$K bands <file>` | I / LRA / true peak; band RMS for tone matching |
 | | `$K master <mix.mp4> <outbase> [--sm7b]` | Instagram master (WAV + MP4) |
 | | `$K sfxcheck <mix.mp4>` | every SFX in build.json measured against the residue |
 | Storyboard | `$K validate` | reel.json + scenes.json errors (gaps, missing files, clips too short) |
 | | `$K titlecheck work/acut-norm.mp4` | title placement: sizes the card from reel.json, prints the `title_y` (and `title_size` for an intro that needs to shrink) |
 | | `$K sheet [--plain 5]` | `storyboard/contact-sheet.png` + `storyboard.md`, mocked with the build's own HTML |
-| Build | `$K picture` | bake `work/picture.mp4` when scenes need it |
+| Build | `$K picture` | bake `work/picture.mp4` when scenes need it; a second run with nothing changed prints `up to date` |
 | | `$K build [--project project]` | the HyperFrames project |
 | Render | `$K render --name <slug>_<theme>[_variant] [--sm7b]` | check, render, SFX check, [SM7B] master, stream/black-frame QA, frame grid |
 | QA | `$K probe`, `$K qa`, `$K grid <video>`, `$K mattecheck <webm> --line 725` | |
-| Publish | `$K lint instagram-caption.txt --limit 2200`, `$K upload <mp4>` | the profile's `writing_rules` (dashes, banned words) + length; Postiz upload |
+| Publish | `$K lint instagram-caption.txt --limit 2200` | the profile's `writing_rules` (dashes, banned words) + length |
 | Look | `$K themepreview <theme> [--still <clip or image>]` | PNG of a theme drawn with the build's CSS (reel-design-system) |
 | SFX | `$K sfxlist`, `$K sfxadd <file> <name> [--ss --to] --source "<url> (<license>)"` | every usable SFX name; add a downloaded sound, trimmed and normalized to -15.7 dBFS (talking-head `references/sfx.md`) |
 | Templates | `$K template categories`, `$K template list [--category c]`, `$K template show <name>`, `$K template save <plate id> --name <n> [--category <c>]` | reusable plates in the state folder's `templates/`; category defaults to the plate's `category`; a plate with `"template": "<name>"` expands to the saved look with its own times and copy |
 | State | `$K state` | state folder, profile, design system, themes, SFX folders |
+| Setup | `$K doctor` | JSON report of OS, ffmpeg (and the filters the kit uses), Node, Chrome, Whisper backend, clipboard, optional packages and keys; an install command for each missing item; last line `ok` when nothing required is missing |
+| | `$K clip <file>`, `$K reveal <path>` | copy a text file to the clipboard; show a file in the file manager (macOS, Windows, Linux) |
 
 ## reel.json
 
 ```json
-{"slug": "one-boring-rule", "theme": "clean",
- "title": "1 boring rule →<br>$100K+ debt gone", "title_y": 1274, "title_end": 8.2,
+{"slug": "one-daily-habit", "theme": "clean",
+ "title": "1 daily habit →<br>2,300 days in a row", "title_y": 1274, "title_end": 8.2,
  "acut": "work/acut-norm.mp4", "transcript": "transcripts/acut.words.json", "duration": 48.5,
- "captions": "pills", "caption_y": 1122, "keys": ["debt", "2,300"], "word_fixes": {"Cloud": "Claude"},
+ "captions": "pills", "caption_y": 1122, "keys": ["streak", "2,300"], "word_fixes": {"Cloud": "Claude"},
  "scenes": "storyboard/scenes.json", "questions": ["Full screen or card for the B-roll?"]}
 ```
 - `title_style`: `pinned` (default; Display 54 px), `intro` (large, fitted to the column, 72 to 120 px, default `title_end` 4 s, captions held until it leaves) or `none`. `title_size` overrides the size.
 - `title_end`: seconds or an anchor; `null` pins the title for the whole reel. A title that leaves early gets a 0.28 s exit and a w1 whoosh (`"title_sfx": false` to drop it). Leave `title` out for no title. Symbols like → are set in the Body font automatically (many display fonts have no arrow).
 - `theme`: leave it out to use the saved design system's theme (`profile.design_system.theme`).
 - `title_y` comes from `titlecheck`, never a guess.
-- `captions`: `pills` (≤ 3 words, active word accent) or `oneword` (white, one word at a time).
+- `captions`: `pills` (up to `caption_words` words per group, default 3, active word accent) or `oneword` (white, one word at a time). `caption_words` falls back to `profile.defaults.caption_words`.
 - `transcript` defaults to `transcripts/<acut stem without -norm>.words.json`.
 - No `scenes.json` = the Simple preset (A-roll, title, captions).
 
@@ -88,7 +91,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
             {"s": 50, "e": 52, "kind": "photo", "image": "raw/beach.jpg", "zoom": [1.0, 1.08]}],
  "plates": [{"id": "cnt", "type": "counter", "s": 12.75, "e": 16.05, "to": 2300, "suffix": "+", "sub": "days in a row", "land": 14.6},
             {"id": "nv", "type": "card", "s": "@never-0.15", "e": 24.3, "mid": "Never skip a day."},
-            {"id": "ph", "type": "phone", "s": 27.12, "e": 30.65, "image": "raw/zero-balance.png", "zoom_at": "@debt-0.1", "zoom": 1.7, "origin": "28% 36%"}],
+            {"id": "ph", "type": "phone", "s": 27.12, "e": 30.65, "image": "raw/streak.png", "zoom_at": "@streak-0.1", "zoom": 1.7, "origin": "28% 36%"}],
  "sfx": [{"t": 44.4, "name": "pop1"}], "sfx_auto": true}
 ```
 - **Scenes** cover 0 to the duration with no gaps. Kinds:
@@ -105,7 +108,23 @@ Ground rules (from talking-head, enforced by the kit where it can):
   - `split`: the cutout split window, described in reel-cutout.
   - `board`: motion graphics from items placed by center (chips, rows, a typed search box, wiki nodes and lines, chat bubbles, a gather box), each popping in on its own anchor; `gather_at` flies items into a box, `drift_at` scatters them, `sheet_at` adds contact-sheet frames per step. Full-frame boards go over a `blur` scene; chest boards sit below the captions. Spec in `plates.py`.
 - **Templates:** any plate can be `{"template": "<name>", "s": ..., "e": ..., <copy>}`. The saved plate is laid under it; fields on the plate win. Templates never hold times. `category` on a plate is a label for the storyboard and template saving; the build ignores it.
-- **Times** are seconds or word anchors: `"@debt"`, `"@never#2-0.15"` (2nd "never", 0.15 s early). Anchors survive A-cut changes.
+- **Plate categories.** Each plate gets a `category`; it picks the usual `type` (`templates.TYPES`, `$K template categories`):
+
+  | `category` | Usual `type` | For |
+  |---|---|---|
+  | `listicle` | `card` | numbered tips, one card per item |
+  | `quote` | `card` | a line said on camera, set big |
+  | `stat` | `counter` | a number that counts up or lands big |
+  | `progress` | `board` | steps, a checklist, bars, a before/after |
+  | `comparison` | `board` | X vs Y, do/don't |
+  | `definition` | `card` | a term and what it means |
+  | `process` | `board` | nodes and arrows, a pipeline, a loop |
+  | `screenshot` | `phone` | an app, site or message in a phone frame |
+  | `code` | `page` | a prompt, command or code to copy |
+  | `cta` | `card` | comment a keyword, follow, link in bio |
+  | `hook` | `card` | an opening card that names the topic |
+  | `other` | any | anything else |
+- **Times** are seconds or word anchors: `"@streak"`, `"@never#2-0.15"` (2nd "never", 0.15 s early). Anchors survive A-cut changes.
 - **SFX** are automatic:
   - A whoosh on every plate enter and exit, and on every cut into or out of B-roll, photo or blur that no plate covers.
   - w6 on a phone zoom or slide change.
@@ -123,7 +142,8 @@ Ground rules (from talking-head, enforced by the kit where it can):
 
 - `bin/reelkit`: CLI entry.
 - `reelkit/`:
-  - `core.py`: paths, ffmpeg, Chrome, never-overwrite.
+  - `core.py`: paths, ffmpeg, Chrome (`CHROME` env wins), clipboard, reveal, never-overwrite.
+  - `doctor.py`: `reelkit doctor`.
   - `transcript.py`: words, anchors.
   - `acut.py`, `audio.py`, `scenes.py`, `picture.py`, `plates.py`, `captions.py`, `title.py`, `build.py`, `sheet.py`, `render.py`, `qa.py`, `publish.py`.
 - `templates/`: `captions_pills.html` and `captions_oneword.html`.

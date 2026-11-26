@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0 (2026-11-25)
+
+Breaking: legacy templates removed, uploading removed.
+
+- Removed uploading: `reelkit upload`, Postiz, scheduler and direct posting, and the Stop 4 publish questions. reel-publish writes and lints the copy, hands over the MP4 and copy from `final/`, and records the project.
+- Removed the old hand-built templates (`simple`, `full-example`, `acut`, `storyboard/build_sheet.py`, `captions_head.html`), `build_keep.py`, stale Remotion rules and source codes. One silence rule (pauses over 0.6 s become 0.6 s) and one `caption_words` setting. Neutral example copy, a plate category-to-type table, more private terms.
+- Cross-platform: `reelkit doctor` (one JSON report with install commands), `reelkit clip` and `reelkit reveal`, Chrome found on Windows and Linux, Whisper order mlx-whisper, then faster-whisper, then openai-whisper. `ig_master.sh` replaced by `reelkit master`.
+- `picture` no longer fails on a second run and rebakes only when scenes, band or sources changed (hash in `work/picture.json` and `build.json`). The duplicate HyperFrames snapshot step is gone. New `reelkit colormatch` matches exposure and color between clips, with a before/after image in `review/`.
+
 ## 1.2.2 (2026-11-20)
 
 - Never move or resize the subject without the user's approval: no reframe, zoom, crop, punch-in or band shift unless they said yes in this run. Framing is a report-only check at the A-cut; a new Framing question at Stop 1 asks before moving anything, and a title over the head is the default when the top slot fails.

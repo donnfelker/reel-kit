@@ -10,7 +10,7 @@
 | Captions | y 1122 to 1234 |
 | Bottom title slot (when the head blocks the top) | top y 1274, keep above y 1600 |
 | Cards | y 1260 to 1600 |
-| Keep clear (Instagram UI) | below about y 1600 (TODO: S10.10 says below is fine if visible) |
+| Keep clear (Instagram UI) | below about y 1600 for text that must be read; a plate edge running lower is fine |
 | Width column, all graphics | x 80 to 940 (right-side buttons at x > 960; tall phones crop ~50 px per side) |
 
 Applies to `.card`, `#modes-grid`, `#study-stage`, `.cap-g`, and in cutout also `.top-tag`, the video frame and its shadow.

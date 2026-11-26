@@ -5,9 +5,7 @@
 | Frozen frames | Re-encode the source with `-g 30` (a-roll and cutout webm) |
 | `multiple_root_compositions` | One root `index.html`; one alpha render, cut with ffmpeg |
 | `--start/--end` ignored | Only works with mp4; render the whole mov and cut |
-| zsh loop doesn't split | `${=p}` or python |
 | dcg blocks `rm -rf` / `mv` prompts | Write new timestamped files; hand deletes to the user |
-| `&#x27;` in Remotion captions | `html.unescape` the spec and `reel-data.json` |
 | Black gap after cold open | Wipe over clip end; H = clip length |
 | Caption spacing collapses | Scale 1.06, gap 24 px |
 | Player shows old render | Timestamped filenames |

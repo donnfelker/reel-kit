@@ -1,10 +1,10 @@
 # reel-kit
 
-**Turn a raw vertical talking-head clip into a finished Instagram Reel / YouTube Short in your own look.** One command cuts the clip, plans the edit, adds motion graphics, captions and sound effects, masters the audio for Instagram, writes the post copy and publishes it. It stops for your review at four points and never posts without asking.
+**Turn a raw vertical talking-head clip into a finished Instagram Reel / YouTube Short in your own look.** One command cuts the clip, plans the edit, adds motion graphics, captions and sound effects, masters the audio for Instagram, and writes the post copy. It stops for your review at three points. The run ends with the final MP4 and copy in `final/`; you post it yourself (the kit does not upload or schedule).
 
-A Claude Code plugin. Built so a team can produce reels for one creator in that creator's design system.
+A Claude Code plugin.
 
-> **Start here: run `/reel-kit:talking-head` with your clip.** It is the only command you need. It kicks off the whole flow and runs every other skill in this plugin for you: design system setup, A-cut, storyboard and contact sheet, motion graphics, sound effects, audio leveling, captions, mastering, copy and publishing. The other skills are there for redoing one part later.
+> **Start here: run `/reel-kit:talking-head` with your clip.** It is the only command you need. It kicks off the whole flow and runs every other skill in this plugin for you: design system setup, A-cut, storyboard and contact sheet, motion graphics, sound effects, audio leveling, captions, mastering and post copy. The other skills are there for redoing one part later.
 
 ---
 
@@ -17,12 +17,10 @@ In Claude Code:
 /plugin install reel-kit@reel-kit
 ```
 
-The repo is private: each teammate needs read access on GitHub and a working `gh auth login` or SSH key.
-
 For local development, point the marketplace at your clone:
 
 ```
-/plugin marketplace add ~/source/reel-kit
+/plugin marketplace add /path/to/your/reel-kit
 ```
 
 Then install the tools the kit calls (see [Requirements](#requirements)).
@@ -45,14 +43,13 @@ Then install the tools the kit calls (see [Requirements](#requirements)).
      - or use the bundled `clean` look for now.
 
    The answer is saved, so no later reel asks again. Say "change my look" to redo it.
-4. **The four stops.** Everything between them runs on its own.
+4. **The three stops.** Everything between them runs on its own.
 
    | Stop | You see | You decide |
    |---|---|---|
    | 1. A-cut | the trimmed clip, every cut, loudness | approve the cut; pick options: preset, title style (none, pinned for the whole reel, or a large intro title for the first 3 to 5 s), captions, voice EQ |
    | 2. Storyboard | a contact sheet of every scene in your look | approve or change scenes |
-   | 3. Render + copy | the mastered MP4, a frame grid, the caption and YouTube text | changes, or which platforms |
-   | 4. Publish | the post plan | post now, schedule, or skip |
+   | 3. Render + copy | the mastered MP4, a frame grid, the caption and YouTube text | changes; which new graphics to save as templates |
 
 5. **It learns.** Corrections are saved as rules for next time. If you pick the same non-default option on 2 of 3 reels, it offers to make it your default.
 6. **It builds a template library.** Every motion graphic is classified (listicle, quote, stat, progress, comparison, definition, process, screenshot, code, call to action, hook). At Stop 3 it asks which new ones you liked and saves them as templates. The next reel with a listicle or a quote reuses your saved template instead of designing it again, so each reel is faster and cheaper than the last.
@@ -69,7 +66,7 @@ Nothing is skipped. `/reel-kit:talking-head` does each step in order, or says in
 | 4 | Build: motion plates, sound effects on every plate, captions, title card | |
 | 5 | Render, check every sound effect is audible, master for Instagram (-14.5 LUFS, -1.5 dBTP), QA | |
 | 6 | Write the caption and YouTube copy | **Stop 3**: review; save new templates |
-| 7 | Post or schedule, then record the reel and offer new defaults | **Stop 4**: confirm before anything goes out |
+| 7 | Hand you the MP4 and copy to post, then record the reel and offer new defaults | |
 
 ---
 
@@ -79,7 +76,7 @@ Nothing is skipped. `/reel-kit:talking-head` does each step in order, or says in
 
 | I want to... | Skill |
 |---|---|
-| **Go from a raw clip to a posted reel (start here)** | `talking-head` |
+| **Go from a raw clip to a finished reel (start here)** | `talking-head` |
 | Set up, change, import or export my look | `reel-design-system` |
 | Trim a raw clip, drop retakes, level the voice | `reel-acut` |
 | See the plan as a contact sheet before anything renders | `reel-storyboard` |
@@ -87,14 +84,14 @@ Nothing is skipped. `/reel-kit:talking-head` does each step in order, or says in
 | Add B-roll, punch-ins, screenshots in a phone frame | `reel-broll` |
 | Cut myself out over the graphics (split windows) | `reel-cutout` |
 | Fix levels, match a retake, "sound like an SM7B", master for Instagram | `reel-audio` |
-| Write the caption and YouTube copy, then post or schedule | `reel-publish` |
+| Write the caption and YouTube copy, and record what was decided | `reel-publish` |
 | Use the `reelkit` CLI or its file formats, or add a plate type | `reel-kit` |
 
 ## How the skills fit together
 
 ```
                       ┌──────────────────────────────┐
-                      │        talking-head          │  one command, four stops
+                      │        talking-head          │  one command, three stops
                       └──────────────┬───────────────┘
         ┌──────────┬─────────────────┼──────────────┬──────────────┐
         ▼          ▼                 ▼              ▼              ▼
@@ -118,7 +115,7 @@ The plugin is generic. Everything about one creator lives in their **state folde
 
 ```
 ~/.config/reel-kit/
-  profile.json        name, platforms, defaults, design_system, publish method, writing rules
+  profile.json        name, platforms, defaults, design_system, writing rules
   learnings.md        corrections from past reels (they override the defaults)
   projects.jsonl      one line per finished reel
   themes/             reel themes (colors + font files)
@@ -130,14 +127,6 @@ The plugin is generic. Everything about one creator lives in their **state folde
 Every run reads this folder first and writes back as it goes, so later reels skip the questions you already answered and reuse what you already approved.
 
 `reelkit state` prints the folder in use. A folder from the older `talking-head-reel` skill (`~/.config/talking-head-reel`) is still read if it's the only one.
-
-### Working as a team for one creator
-
-Every teammate needs the creator's look. Pick one:
-
-- **Same design system skill:** everyone installs the creator's design-system skill; the first run saves its name.
-- **Export and import:** the creator runs `reel-design-system` and asks to export; teammates ask it to import that folder.
-- **Shared state folder:** set `REEL_KIT_HOME` to a synced folder for the whole team. Learnings and defaults are then shared too.
 
 ---
 
@@ -155,13 +144,15 @@ Sources and licenses: [skills/talking-head/references/sfx.md](skills/talking-hea
 
 ## Requirements
 
+Run `reelkit doctor` (`python3 skills/reel-kit/bin/reelkit doctor`) to check every tool below on macOS, Linux or Windows. It prints an install command for each missing one and ends with `ok`.
+
 | Tool | Why | Install (macOS) |
 |---|---|---|
 | ffmpeg | every cut, mix and master | `brew install ffmpeg` |
 | Node 18+ | `npx hyperframes` renders the motion graphics | `brew install node` |
 | Python 3.10+ | the `reelkit` CLI | built in, or `brew install python` |
 | Google Chrome or Chromium | contact sheets and previews (headless) | chrome.google.com; set `CHROME=/path` if it's elsewhere |
-| mlx-whisper (Apple Silicon) or whisper / faster-whisper | word-level transcripts | `pip install mlx-whisper` |
+| mlx-whisper (Apple Silicon), faster-whisper (anything else) or openai-whisper | word-level transcripts | `pip install mlx-whisper` or `pip install faster-whisper` |
 
 The title placement check and cutouts make a per-video venv (`work/.venv`) with OpenCV, NumPy and MediaPipe; the skills give the exact command when it's needed.
 
