@@ -1,0 +1,28 @@
+{
+ "about": "The bundled SFX by role. trim_db is a per-sound cut on top of the reel's sfx_level (harsh clicks and pops sit lower). cues map each moment the kit places a sound to the sound(s) it uses; a style or profile `sfx_roles` replaces any cue. Every file is peak-normalized to -15.7 dBFS. See skills/talking-head/references/sfx.md.",
+ "cues": {
+  "transition_in": "w8",
+  "transition_out": "w1",
+  "transition_swap": "w6",
+  "transition_cut": ["w5", "w2"],
+  "pop": ["pop0", "pop1", "pop2", "pop3", "pop4"],
+  "typing": "typing",
+  "impact": null,
+  "riser": null,
+  "ding": null,
+  "ambience": null
+ },
+ "sounds": {
+  "w1": {"role": "transition", "trim_db": -1, "use": "whoosh: plate exit, split window in", "license": "bundled with reel-kit since 1.0 (original source not recorded)"},
+  "w2": {"role": "transition", "trim_db": 0, "use": "whoosh: B-roll cut", "license": "bundled with reel-kit since 1.0 (original source not recorded)"},
+  "w5": {"role": "transition", "trim_db": -4, "use": "short whoosh: B-roll cut", "license": "bundled with reel-kit since 1.0 (original source not recorded)"},
+  "w6": {"role": "transition", "trim_db": -2, "use": "whoosh: mid-plate swap, phone zoom", "license": "bundled with reel-kit since 1.0 (original source not recorded)"},
+  "w8": {"role": "transition", "trim_db": 0, "use": "whoosh: plate enter", "license": "bundled with reel-kit since 1.0 (original source not recorded)"},
+  "pop0": {"role": "pop", "trim_db": -5, "use": "first item in a run", "license": "bundled with reel-kit since 1.0 (original source not recorded)"},
+  "pop1": {"role": "pop", "trim_db": -5, "use": "second item, a semitone up", "license": "bundled with reel-kit since 1.0 (original source not recorded)"},
+  "pop2": {"role": "pop", "trim_db": -5, "use": "third item", "license": "bundled with reel-kit since 1.0 (original source not recorded)"},
+  "pop3": {"role": "pop", "trim_db": -5, "use": "fourth item, counter landing", "license": "bundled with reel-kit since 1.0 (original source not recorded)"},
+  "pop4": {"role": "pop", "trim_db": -5, "use": "fifth item and later", "license": "bundled with reel-kit since 1.0 (original source not recorded)"},
+  "typing": {"role": "typing", "trim_db": -6, "use": "0.95 s of keys under typed text", "license": "bundled with reel-kit since 1.0 (original source not recorded)"}
+ }
+}

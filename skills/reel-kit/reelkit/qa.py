@@ -3,11 +3,17 @@ import re
 from .core import ffmpeg, ffmpeg_stderr, probe
 
 
-def grid(video, out, n=10, cols=5, width=270):
-    """Contact grid of n evenly spaced frames (look at it before saying a render is done)."""
+def grid(video, out, n=10, cols=5, width=270, zones=True):
+    """Contact grid of n evenly spaced frames (look at it before saying a render is done). zones: shade the profile
+    platforms' safe zones (layout.py; a list of platform names picks others, False leaves them off)."""
     d = probe(video)["duration"]
     rows = -(-n // cols)
-    ffmpeg("-i", video, "-frames:v", "1", "-vf", f"fps={n / d:.5f},scale={width}:-1,tile={cols}x{rows}", out)
+    z = ""
+    if zones:
+        from . import layout as L
+        from .core import profile
+        z = ",".join(L.grid_filters(L.zones(zones if isinstance(zones, list) else profile().get("platforms") or ["instagram"]))) + ","
+    ffmpeg("-i", video, "-frames:v", "1", "-vf", f"fps={n / d:.5f},{z}scale={width}:-1,tile={cols}x{rows}", out)
     return out
 
 

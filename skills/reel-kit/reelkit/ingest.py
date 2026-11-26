@@ -75,7 +75,7 @@ def new(clips, slug=None, ws_arg=None, into=None):
             how = "copied"
             deletes.append(_rm_cmd(c))
         rows.append({"file": f"{LAYOUT['raw']}/{c.name}", "from": str(c), "size": size, "sha256": h, "how": how})
-    reel = {"slug": slug, "layout": 2, "created": _now(), "raw": [r["file"] for r in rows], "ingest": rows,
+    reel = {"slug": slug, "folder_layout": 2, "created": _now(), "raw": [r["file"] for r in rows], "ingest": rows,
             "workspace": str(ws) if ws else None, "status": {"stage": "acut", "updated": _now()}}
     dump(folder / "reel.json", reel)
     out = {"folder": str(folder), "workspace": reel["workspace"], "clips": rows}
@@ -98,7 +98,7 @@ def migrate_video(root=None):
         if k not in rec and (root / old).exists() and not (root / LAYOUT[k]).exists():
             rec[k] = old
     r["paths"] = rec
-    r["layout"] = 1 if rec else 2
+    r["folder_layout"] = 1 if rec else 2
     r.setdefault("slug", re.sub(r"^\d{8}-", "", root.name))
     dump(rj, r)
     return {"folder": str(root), "paths": rec, "note": "nothing moved; new files go to the 2.0 layout" if rec else "already the 2.0 layout"}
@@ -148,7 +148,8 @@ def deliver(root=None, platforms=None, video=None):
             die(f"no master in {p.renders} for {k}; run `reelkit render` first or pass --video")
         want.append((f"{p.slug}-{k}.mp4", src, f"{k} video"))
         want.append((f"{p.slug}-{k}.txt", pick(f"{p.slug}-{k}.txt", legacy.get(k)), f"{k} {'title and description' if k == 'youtube' else 'caption'}"))
-    want.append((f"{p.slug}.srt", pick(f"{p.slug}.srt", p.captions / f"{p.slug}.srt", _newest(p.captions, "*.srt") if p.captions.is_dir() else None), "captions (SRT)"))
+    cs = p.captions / f"{p.slug}.srt"      # the captions stage's SRT wins: it's the newest
+    want.append((f"{p.slug}.srt", cs if cs.is_file() else pick(f"{p.slug}.srt", _newest(p.captions, "*.srt") if p.captions.is_dir() else None), "captions (SRT)"))
     want.append((f"{p.slug}-cover.jpg", pick(f"{p.slug}-cover.jpg"), "Instagram cover, 1080x1920"))
     if "youtube" in keys:
         want.append((f"{p.slug}-thumb.jpg", pick(f"{p.slug}-thumb.jpg"), "YouTube thumbnail, 1280x720"))

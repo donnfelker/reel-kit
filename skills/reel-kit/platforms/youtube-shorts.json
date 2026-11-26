@@ -1,0 +1,32 @@
+{
+ "name": "youtube-shorts",
+ "label": "YouTube Shorts",
+ "size": [
+  1080,
+  1920
+ ],
+ "about": "Zones are px from each edge of a 1080x1920 frame as [soft, hard]: the soft line is where the UI ends on most phones, the hard limit where it ends on the largest. validate fails an element past the hard limit.",
+ "zones": {
+  "top": [
+   110,
+   110
+  ],
+  "bottom": [
+   420,
+   420
+  ],
+  "left": [
+   0,
+   0
+  ],
+  "right": [
+   140,
+   140
+  ]
+ },
+ "notes": {
+  "top": "the search and menu buttons",
+  "bottom": "channel name, title, subscribe button and sound",
+  "right": "the right rail of like, dislike, comment, share and remix"
+ }
+}

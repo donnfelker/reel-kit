@@ -1,0 +1,61 @@
+<template>
+  <style>
+    /*THEME*/
+    #root { position: absolute; inset: 0; background: transparent; }
+    #root * { box-sizing: border-box; margin: 0; padding: 0; }
+    /*CAPCSS*/
+  </style>
+  <div id="root" data-composition-id="captions" data-width="1080" data-height="1920" style="/*VARS*/">
+<!--GROUPS-->
+  </div>
+  <script>
+    // Groups and word timings come from work/captions/captions.json (reelkit captions), on the A-cut timeline 1:1.
+    const G = /*G*/[];
+    const CFG = /*CFG*/{};
+    const root = document.getElementById("root");
+    const HL = getComputedStyle(root).getPropertyValue("--cap-hl").trim() || "#E63B2E";
+    const fit = window.__hyperframes && window.__hyperframes.fitTextFontSize;
+    if (fit) {
+      // the widest line of a group sets the size for the whole group
+      const pad = CFG.box ? 60 : 20, scale = CFG.mode === "word-pop" ? 1.06 : 1;
+      G.forEach((g, k) => {
+        const pill = document.getElementById("cap-p" + k);
+        const w0 = pill.querySelector(".cap-w");
+        const cs = getComputedStyle(w0), up = cs.textTransform === "uppercase", low = cs.textTransform === "lowercase";
+        let size = CFG.size;
+        pill.querySelectorAll(".cap-l").forEach((ln) => {
+          const txt = up ? ln.textContent.toUpperCase() : low ? ln.textContent.toLowerCase() : ln.textContent;
+          const r = fit(txt, { fontFamily: CFG.family, fontWeight: parseInt(cs.fontWeight) || 700, maxWidth: (CFG.width - pad) / scale,
+                               baseFontSize: CFG.size, minFontSize: Math.round(CFG.size * 0.68) });
+          if (r && r.fontSize < size) size = r.fontSize;
+        });
+        if (size < CFG.size) pill.querySelectorAll(".cap-w").forEach((el) => (el.style.fontSize = size + "px"));
+      });
+    }
+    const tl = gsap.timeline({ paused: true });
+    G.forEach((g, k) => {
+      const pill = "#cap-p" + k;
+      const half = (g.e - g.s) / 2;   // clamp tweens on very short groups (gsap_tween_tail)
+      if (CFG.mode === "one-word") {
+        tl.fromTo(pill, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: Math.min(0.08, half), ease: "back.out(2)" }, g.s);
+      } else {
+        tl.fromTo(pill, { opacity: 0, scale: 0.9, y: 10 }, { opacity: 1, scale: 1, y: 0, duration: Math.min(0.12, half), ease: "back.out(2)" }, g.s);
+      }
+      g.w.forEach(([ws, we, key], j) => {
+        const el = "#cap-w" + k + "-" + j;
+        const base = getComputedStyle(document.querySelector(el)).color;
+        if (CFG.mode === "word-pop") {
+          const last = j === g.w.length - 1;
+          tl.fromTo(el, { scale: 1, color: base }, { scale: 1.06, color: HL, duration: 0.06, ease: "power2.out" }, Math.max(g.s, ws));
+          if (!last && !key) tl.to(el, { scale: 1, color: base, duration: 0.08, ease: "power2.in" }, Math.min(we, g.w[j + 1][0]));
+        } else if (CFG.mode === "karaoke" && !key) {
+          tl.fromTo(el, { color: base }, { color: HL, duration: 0.05, ease: "none" }, Math.max(g.s, ws));
+        }
+      });
+      const dout = CFG.mode === "one-word" ? Math.min(0.05, half) : Math.min(0.08, half);
+      tl.to(pill, { opacity: 0, duration: dout, ease: "power2.in" }, g.e - (CFG.mode === "one-word" ? dout : Math.min(0.09, half)));
+      tl.set(pill, { opacity: 0, visibility: "hidden" }, g.e);   // hard kill: a word tween can't leave the group on screen
+    });
+    window.__timelines["captions"] = tl;
+  </script>
+</template>

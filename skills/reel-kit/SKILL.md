@@ -45,20 +45,22 @@ Ground rules (from talking-head, enforced by the kit where it can):
 | | `$K acut [work/keep_config.json] [--name acut-v2]` | concat with 12 ms fades, normalize, stream-length fix, transcript, word diff, tail check |
 | | `$K colormatch <ref clip> <other clip> [--out] [--at 1.0]` | shift the other clip's mean Y/U/V (signalstats) to the reference; writes `<clip>-matched.mp4` and `review/colormatch-<clip>.png` (reference, before, after) |
 | Audio | `$K loud <file> [--ss --to]`, `$K bands <file>` | I / LRA / true peak; band RMS for tone matching |
-| | `$K master <mix.mp4> <outbase> [--sm7b]` | Instagram master (WAV + MP4) |
-| | `$K sfxcheck <mix.mp4>` | every SFX in build.json measured against the residue |
+| | `$K voice [--provider local\|auphonic\|none] [--preset natural\|broadcast] [--preview]` | the voice chain on the A-cut audio: `work/audio/voice.wav`; `--preview` writes `review/voice-preview.wav` (as recorded, natural, broadcast) |
+| | `$K master <mix> <outbase> [--video f] [--target -14] [--tp -1.0]` | master any mix (WAV + MP4) |
+| | `$K sfx [--write]` | the reel's SFX: time, sound, why, kept or dropped by the budget; `--write` puts the automatic ones in scenes.json (`$K sheet` does this) |
+| | `$K sfxcheck <mix_TS.wav>` | every SFX in build.json: audible over the residue, and under the voice by its margin |
 | Storyboard | `$K validate` | reel.json + scenes.json errors (gaps, missing files, clips too short) |
 | | `$K titlecheck work/acut-norm.mp4` | title placement: sizes the card from reel.json, prints the `title_y` (and `title_size` for an intro that needs to shrink) |
-| | `$K sheet [--plain 5]` | `review/contact-sheet.png` + `review/storyboard.md`, mocked with the build's own HTML |
+| | `$K sheet [--plain 5] [--no-zones]` | `review/contact-sheet.png` + `review/storyboard.md`, mocked with the build's own HTML, with the safe zones and their legend |
 | Build | `$K picture` | bake `work/picture.mp4` when scenes need it; a second run with nothing changed prints `up to date` |
 | | `$K build [--project work/project]` | the HyperFrames project |
-| Render | `$K render --name <slug>_<theme>[_variant] [--sm7b]` | check, render, SFX check, [SM7B] master, stream/black-frame QA into `work/renders/`; frame grid in `review/` |
-| QA | `$K probe`, `$K qa`, `$K grid <video>`, `$K mattecheck <webm> --line 725` | |
+| Render | `$K render --name <slug>_<theme>[_variant] [--picture <earlier picture_TS.mp4>]` | check, picture render, mix of the stems, two-sided SFX check, a master per platform, stream/black-frame QA into `work/renders/`; frame grid in `review/` |
+| QA | `$K probe`, `$K qa`, `$K grid <video> [--no-zones]`, `$K mattecheck <webm> --line 725` | |
 | Checks | `$K verify <stage> [--checks full\|essential\|off] [--file f]` | stage is ingest, acut, audio, storyboard, build, master, render or deliver; writes `review/checks-<stage>.json` (name, value, target, pass, or skipped with the reason), prints the table, exits 1 on a failure |
 | Publish | `$K lint final/<slug>-instagram.txt --limit 2200` | the profile's `writing_rules` (dashes, banned words) + length |
 | Deliver | `$K deliver [--platforms instagram,youtube]` | copies the newest master, copy files, SRT and thumbnails to `final/<slug>-*` (only what exists; the rest is listed as missing), moves an earlier delivery to `final/versions/v<n>/`, writes `final/README.md` |
 | Look | `$K themepreview <theme> [--still <clip or image>]` | PNG of a theme drawn with the build's CSS (reel-design-system) |
-| SFX | `$K sfxlist`, `$K sfxadd <file> <name> [--ss --to] --source "<url> (<license>)"` | every usable SFX name; add a downloaded sound, trimmed and normalized to -15.7 dBFS (talking-head `references/sfx.md`) |
+| SFX | `$K sfxlist`, `$K sfxadd <file> <name> [--ss --to] [--role ding] [--trim -3] --source "<url> (<license>)"` | every usable SFX name; add a downloaded sound, trimmed and normalized to -15.7 dBFS (talking-head `references/sfx.md`) |
 | Templates | `$K template categories`, `$K template list [--category c]`, `$K template show <name>`, `$K template save <plate id> --name <n> [--category <c>]` | reusable plates in the state folder's `templates/`; category defaults to the plate's `category`; a plate with `"template": "<name>"` expands to the saved look with its own times and copy |
 | State | `$K state` | state folder, workspace, profile, design system, themes, SFX folders |
 | Setup | `$K doctor` | JSON report of OS, ffmpeg (and the filters the kit uses), Node, Chrome, Whisper backend, clipboard, optional packages and keys; an install command for each missing item; last line `ok` when nothing required is missing |
@@ -68,18 +70,18 @@ Ground rules (from talking-head, enforced by the kit where it can):
 
 ```json
 {"slug": "one-daily-habit", "theme": "clean",
- "title": "1 daily habit →<br>2,300 days in a row", "title_y": 1274, "title_end": 8.2,
+ "title": "1 daily habit →<br>2,300 days in a row", "title_y": 285, "title_end": 8.2,
  "acut": "work/acut-norm.mp4", "transcript": "work/transcripts/acut.words.json", "duration": 48.5,
- "captions": "pills", "caption_y": 1122, "keys": ["streak", "2,300"], "word_fixes": {"Cloud": "Claude"},
+ "captions": "word-pop", "keys": ["streak", "2,300"], "word_fixes": {"Cloud": "Claude"},
  "scenes": "work/scenes.json", "questions": ["Full screen or card for the B-roll?"]}
 ```
 - `title_style`: `pinned` (default; Display 54 px), `intro` (large, fitted to the column, 72 to 120 px, default `title_end` 4 s, captions held until it leaves) or `none`. `title_size` overrides the size.
 - `title_end`: seconds or an anchor; `null` pins the title for the whole reel. A title that leaves early gets a 0.28 s exit and a w1 whoosh (`"title_sfx": false` to drop it). Leave `title` out for no title. Symbols like → are set in the Body font automatically (many display fonts have no arrow).
 - `theme`: leave it out to use the saved design system's theme (`profile.design_system.theme`).
 - `title_y` comes from `titlecheck`, never a guess.
-- `captions`: `pills` (up to `caption_words` words per group, default 3, active word accent) or `oneword` (white, one word at a time). `caption_words` falls back to `profile.defaults.caption_words`.
+- `captions`: a style (`word-pop`, `one-word`, `line`, `karaoke`, `none`) or the settings object in the reel-captions skill. `reelkit captions` turns it into `work/captions/captions.json`, which the sheet and the build draw. `caption_words` is an alias of `max_words`.
 - `acut`, `scenes` and `transcript` default to `work/acut-norm.mp4`, `work/scenes.json` and `work/transcripts/<acut stem without -norm>.words.json`.
-- Written by the kit: `slug`, `layout` (2; 1 for a migrated folder), `ingest` (each raw clip's size and SHA-256), `paths` (old locations, from `migrate`), `status`.
+- Written by the kit: `slug`, `folder_layout` (2; 1 for a migrated folder), `ingest` (each raw clip's size and SHA-256), `paths` (old locations, from `migrate`), `status`.
 - No `scenes.json` = the Simple preset (A-roll, title, captions).
 
 ## keep_config.json (A-cut)
@@ -164,8 +166,8 @@ Ground rules (from talking-head, enforced by the kit where it can):
   - `doctor.py`: `reelkit doctor`.
   - `ingest.py`: `new`, `migrate` (video folder), `deliver`. `workspace.py`: `workspace init/list`, `migrate --profile`.
   - `transcript.py`: words, anchors.
-  - `acut.py`, `audio.py`, `scenes.py`, `picture.py`, `plates.py`, `captions.py`, `title.py`, `build.py`, `sheet.py`, `render.py`, `qa.py`, `publish.py`.
-- `templates/`: `captions_pills.html` and `captions_oneword.html`.
+  - `acut.py`, `audio.py`, `scenes.py`, `picture.py`, `plates.py`, `captions.py`, `title.py`, `layout.py` (safe zones, positions, the zone check), `build.py`, `sheet.py`, `render.py`, `qa.py`, `publish.py`.
+- `templates/captions.html`: the captions composition for every style (filled from captions.json).
 - `scripts/clean_person.py`: MediaPipe person-mask cleanup for cutouts.
 - `reelkit/preview.py`: `themepreview`.
-- Theme, title check, SM7B chain and bundled SFX stay in the sibling `talking-head` skill (`scripts/apply_theme.py`, `scripts/title_safe_check.py`, `scripts/sm7b_eq.txt`, `assets/sfx/`, `themes/clean.json`); the kit reads them from there. User themes and added SFX are in the state folder.
+- Theme, title check, voice EQ presets and bundled SFX stay in the sibling `talking-head` skill (`scripts/apply_theme.py`, `scripts/title_safe_check.py`, `scripts/eq/`, `assets/sfx/` with `library.json`, `themes/clean.json`); the kit reads them from there. User themes and added SFX are in the state folder.

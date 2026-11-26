@@ -1,19 +1,41 @@
 # Layout
 
-**Standard zones, 1080x1920:**
+**Safe zones.** Each platform has a profile in `${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/platforms/<name>.json`: px from each edge of 1080x1920 as `[soft, hard]`.
 
-| Zone | Position |
-|---|---|
-| Top safe line (iPhone cutout + Instagram header above it) | y 220; nothing above it |
-| Top tags | y 220 to 310 |
-| Face | y 350 to 1100 |
-| Captions | y 1122 to 1234 |
-| Bottom title slot (when the head blocks the top) | top y 1274, keep above y 1600 |
-| Cards | y 1260 to 1600 |
-| Keep clear (Instagram UI) | below about y 1600 for text that must be read; a plate edge running lower is fine |
-| Width column, all graphics | x 80 to 940 (right-side buttons at x > 960; tall phones crop ~50 px per side) |
+| Profile (alias) | Top | Bottom | Right rail |
+|---|---|---|---|
+| `instagram-reels` (`instagram`), `facebook-reels` (`facebook`) | 220 to 270 | 430 to 670 | 65 to 130 |
+| `instagram-stories` (`stories`) | 250 | 250 | none |
+| `tiktok` | 130 to 160 | 480 to 485 | 120 to 140 |
+| `youtube-shorts` (`youtube`) | 110 | 420 | 140 |
 
-Applies to `.card`, `#modes-grid`, `#study-stage`, `.cap-g`, and in cutout also `.top-tag`, the video frame and its shadow.
+Instagram also has the grid crop: the 1080x1350 middle (y 285 to 1635) is all the profile grid shows.
+
+- The platforms come from `reel.json` `"platforms"`, else the profile's, else `instagram`. Several platforms use the union: the largest zone on each edge.
+- Past a hard line (the larger number) `validate` fails. The soft line is drawn on the sheet only. A title outside the grid crop is a warning.
+- `validate` also fails two elements on screen at the same time whose boxes overlap, and warns on anything outside the layout column. Every message names the element and the numbers.
+- The contact sheet and frame grids shade the hard zones red, draw the soft line dashed white and the grid crop yellow, with a legend (also in `storyboard.md`). `$K sheet --no-zones` and `$K grid --no-zones` leave it off.
+
+**Layout.** `"layout"` in the theme (the style), defaults in the bundled `clean` theme; `reel.json` `"layout"` overrides one reel:
+
+```json
+{"captions": {"position": "lower", "y": null, "max_width": 860},
+ "title": {"slot": "auto", "y": null},
+ "cards": {"zone": "lower"},
+ "column": [80, 940]}
+```
+
+| Key | Values | Position (Instagram numbers) |
+|---|---|---|
+| `captions.position` | `lower` | 16 px above the bottom hard line: y 1122 to 1234 |
+| | `middle`, `upper`, `over-face` | centered (y 904), y 480, y 760 (over the face, only when the user picks it) |
+| | `custom` | `captions.y` (needed) |
+| `title.slot` | `auto` | `title_y` from `$K titlecheck` (face-tracked), else `top` |
+| | `top`, `bottom`, `chest` | the top hard line or grid crop top (y 285); just above the captions; `title_y`, else y 1000 |
+| `cards.zone` | `lower`, `upper`, `center` | just above the captions; 24 px under the top hard line; centered |
+| `column` | `[x0, x1]` | every element stays inside (x 80 to 940) |
+
+`title.y` and `captions.y` set a position directly. `reel.json` `caption_y`, `title_y` and `card_y` still work and win over the slot. Element sizes come from `reelkit/layout.py`.
 
 **Cutout:**
 - Canvas: theme `paper`.

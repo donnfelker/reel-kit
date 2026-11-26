@@ -78,7 +78,7 @@ class Paths:
         for k, rel in LAYOUT.items():
             setattr(self, k, self.root / (self.reel.get(k) if k in ("acut", "scenes") and self.reel.get(k) else rec.get(k, rel)))
         self.slug = self.reel.get("slug") or re.sub(r"^\d{8}-", "", self.root.name)
-        if self.root not in _WARNED and not rec and not self.reel.get("layout") and any((self.root / d).is_dir() for d in ("storyboard", "project", "transcripts")):
+        if self.root not in _WARNED and not rec and not self.reel.get("folder_layout") and any((self.root / d).is_dir() for d in ("storyboard", "project", "transcripts")):
             print(f"reelkit: {self.root.name} uses the old layout (storyboard/, project/ or transcripts/ at the top); "
                   "run `reelkit migrate` in it so commands find those files", file=sys.stderr)
             _WARNED.add(self.root)
@@ -214,6 +214,26 @@ def video_root(start=None):
 def theme(name, *dests):
     """Write theme.css + fonts into each folder (talking-head's apply_theme.py)."""
     sh([sys.executable, THR / "scripts/apply_theme.py", name, *dests], quiet=True)
+
+
+def env_file(start=None):
+    """The .env that holds this workspace's keys: <workspace>/.reel-kit/.env (else $REEL_KIT_HOME/.env outside workspaces)."""
+    ws = workspace_of(start) if start else WORKSPACE
+    return (ws / ".reel-kit" if ws else HOME) / ".env"
+
+
+def secret(name, start=None):
+    """An API key: the environment first, then the workspace .env (NAME=value lines). Returns (value, where it was found)
+    or (None, None). Never print or log the value; report only the place."""
+    if os.environ.get(name):
+        return os.environ[name].strip(), "environment"
+    f = env_file(start)
+    if f.is_file():
+        for line in f.read_text(errors="ignore").splitlines():
+            k, sep, v = line.strip().removeprefix("export ").partition("=")
+            if sep and k.strip() == name and v.strip().strip("'\""):
+                return v.strip().strip("'\""), str(f)
+    return None, None
 
 
 def sfx_dirs():

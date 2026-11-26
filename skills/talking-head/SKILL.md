@@ -1,7 +1,7 @@
 ---
 name: talking-head
 version: 4.0.0
-description: Start here for any new reel. Use when the user hands over a raw vertical talking-head clip, or says "make a reel from this clip", "edit my talking-head video", "turn this into a Short" or "run the reel flow". Runs the whole flow and every other reel-kit skill in order: design system setup on first use, A-cut, storyboard and contact sheet, motion graphics with templates, SFX, captions, audio leveling, Instagram master (-14.5 LUFS) and post copy. The run ends with the final MP4 and copy in final/ for the user to post by hand (the kit does not upload or schedule). Stops only for the A-cut, the storyboard, and the render and copy review; resumes from reel.json; saves preferences, design system and templates in a per-user state folder so later reels are faster.
+description: Start here for any new reel. Use when the user hands over a raw vertical talking-head clip, or says "make a reel from this clip", "edit my talking-head video", "turn this into a Short" or "run the reel flow". Runs the whole flow and every other reel-kit skill in order: design system setup on first use, A-cut, storyboard and contact sheet, motion graphics with templates, SFX, captions, voice chain (local or Auphonic), SFX at a set level under the voice, platform masters (-14 LUFS, -1.0 dBTP) and post copy. The run ends with the final MP4 and copy in final/ for the user to post by hand (the kit does not upload or schedule). Stops only for the A-cut, the storyboard, and the render and copy review; resumes from reel.json; saves preferences, design system and templates in a per-user state folder so later reels are faster.
 ---
 
 # Talking head
@@ -57,11 +57,12 @@ The stages below are done with the `reelkit` CLI (`$K`, below) and the focused r
 | Stages | Skill | Main commands |
 |---|---|---|
 | 1 to 4 (transcribe, A-cut, retakes, dialogue level) | reel-acut | `transcribe`, `paragraphs --retranscribe --draft`, `acut` |
+| Captions (groups, timing, style, SRT) | reel-captions | `captions`, `captions --preview` |
 | 5 (storyboard, title placement, contact sheet) | reel-storyboard | `titlecheck`, `validate`, `sheet` |
 | B-roll | reel-broll | `picture` |
 | Cutouts, split windows | reel-cutout | `scripts/clean_person.py`, `mattecheck` |
 | 6 to 9 (build, SFX, captions, render, master) | reel-build | `build`, `render` |
-| Audio questions, SM7B, retake matching | reel-audio | `loud`, `bands`, `master`, `sfxcheck` |
+| Voice chain, levels, broadcast EQ, Auphonic, music, retake matching | reel-audio | `voice`, `loud`, `bands`, `master`, `sfxcheck` |
 | 13 to 14 (copy, handoff), decision record | reel-publish | `lint` |
 
 File formats (`reel.json`, `keep_config.json`, `scenes.json`): the reel-kit skill. Hooks and variants (Stages 10 and 11) still use `scripts/variants/`.
@@ -110,16 +111,12 @@ Ask which options apply at the A-cut checkpoint, not after the render. Show any 
 | Style preset | **Full** (motion plates, tags, SFX) or **Simple** (A-roll, a pinned title card and captions only) | Full | Simple has no scenes.json: no plates and no plate SFX (`$K build` builds A-roll, title and captions). |
 | Theme | the saved design system's theme, `clean` (bundled), or any theme in `$STATE/themes/` | profile `design_system.theme` | `clean`: Montserrat 900 display and captions, Inter body, Roboto Mono code, white cards, near-black ink, one red-orange accent. All three fonts are SIL OFL and bundled in `assets/fonts/`. |
 | Title | **none**, **pinned** (a small card, 54 px, for the whole reel or until a time), or **intro** (a large title, fitted to the column at about 96 to 120 px, on screen for the first 3 to 5 s, then it leaves with an exit and a whoosh; captions wait for it) | profile `defaults.title_style` (`ask` until the user sets one) | The user's exact text, line breaks and case; ink on paper; no accent unless asked. **Placement comes from `$K titlecheck`, never a fixed `top`**: it sizes the card from `reel.json` and tests the slots (pinned: top, top on one line, bottom; intro: top, then the chest below the chin, shrinking the title until it fits). Nothing above y 220. **Fully visible on frame 0** with no entrance, so it's in the thumbnail. A pinned title with a `title_end` also gets the exit and whoosh. |
-| Captions | pill groups (up to `caption_words` words, default 3; break on punctuation or a 0.35 s gap, active word in accent) or one word at a time | pill groups | Keep the same caption style across a user's videos unless they ask for a change. Set in `reel.json` `captions`: `pills` or `oneword`. |
+| Captions | `word-pop` (groups of up to 3, the spoken word pops in the accent), `one-word`, `line` (1 or 2 lines), `karaoke` or `none`; burned in plus an SRT by default | `word-pop` | Keep the same caption style across a user's videos unless they ask for a change. Set in `reel.json` `captions` (a style name or the settings in reel-captions). `$K captions --preview` shows each style on their clip. |
 | Color grade | none, or a grade baked into the A-cut with ffmpeg | none | Grades are easy to get wrong on skin (a warm grade read as "too reddish"). If asked, show an ungraded/graded pair first and keep red changes small. Bake into a new file (`acut-graded.mp4`) so the contact sheet shows the real result. |
-| Voice EQ ("sound like an SM7B") | none or the SM7B chain | none | See below. Applied after the render, on a copy. |
+| Voice ("sound like an SM7B") | `natural` or `broadcast` preset; provider `local`, `auphonic` (needs the user's key) or `none` | profile `audio` (natural, local) | Play `review/voice-preview.wav` (`$K voice --preview`: as recorded, natural, broadcast) before asking. Runs on the voice only, after Stop 1 (reel-audio). |
 | Lint and specks on dark clothing | none or despeck | offer it if you see white dots on a dark shirt in the stills | See below. Run on the A-cut before the HyperFrames build so overlays aren't touched. |
 
-**SM7B chain** (a lav sounding closer to a broadcast dynamic mic): `$SKILL/scripts/sm7b_eq.txt`.
-```
-highpass=f=85:poles=2,equalizer=f=150:t=q:w=0.9:g=3,equalizer=f=400:t=q:w=1.2:g=-3,equalizer=f=2600:t=q:w=1.5:g=-1.5,equalizer=f=4500:t=q:w=1.2:g=1.5,deesser=i=0.4:m=0.5:f=0.5,highshelf=f=7500:g=-7,lowpass=f=15000,acompressor=threshold=-20dB:ratio=3:attack=8:release=120:makeup=2
-```
-`$K render --sm7b` applies it to the raw mix before the Instagram master (`references/audio.md` section 3). Verify by band RMS against the original (`lowpass=f=120`, `bandpass=f=400:width_type=o:w=1`, `bandpass=f=5000:width_type=o:w=1`, `highpass=f=10000`, each with `astats`). Target: lows up ~3 dB, 400 Hz down ~1 dB, top above 10 kHz not brighter. A -3 dB shelf at 10 kHz came out brighter on top (the compressor and presence boost lift it); -7 dB at 7.5 kHz fixed it. Name the file `..._sm7b_ig-master_$TS.mp4`.
+**Voice chain:** `$K voice` writes `work/audio/voice.wav` from the A-cut audio with the chosen provider and preset; SFX and music never go through it. Chains, presets and targets: reel-audio and `references/audio.md`.
 
 **Despeck** (`$SKILL/scripts/despeck.py`):
 ```sh
@@ -141,6 +138,8 @@ Per frame, a pixel is a speck when it is more than 14 levels above its 9 px medi
 |---|---|---|
 | `setup` (first run only): profile, then the design system (use theirs or build one) | Stage 0, reel-design-system | goes straight on once saved |
 | `acut`: transcribe, cut, level, framing check (report only) | reel-acut | **Stop 1** |
+| `audio`: voice chain to `work/audio/voice.wav` with the Stop 1 choice, `$K verify audio` | reel-audio | goes straight on |
+| `captions`: group and time the A-cut words in the chosen style, write captions.json and the SRT | reel-captions | goes straight on |
 | `storyboard`: scenes, title check, contact sheet (B-roll and cutout prep if chosen) | reel-storyboard (reel-broll, reel-cutout) | **Stop 2** |
 | `hooks` (only if hooks were chosen at Stop 1): cut, rank, user picks | `references/stages.md` Stage 10 | **Hook pick stop** |
 | `build`: picture track, motion plates, SFX, captions, render, audio master, QA; hooks and variants if chosen | reel-build, reel-audio (Stages 10 and 11) | goes straight on |
@@ -154,18 +153,18 @@ Per frame, a pixel is a speck when it is more than 14 levels above its 9 px medi
 3. At Stop 1, ask whether they want motion graphics (Full) or a title card and captions only (Simple), plus the other options.
 4. Storyboard: one scene per beat, each plate classified (listicle, quote, stat, progress, comparison, definition, process, screenshot, code, cta, hook), saved templates reused, title placement checked, contact sheet made and shown.
 5. Build: motion plates (Full), SFX on every plate in and out (Full), captions, the title in the chosen style (and its exit whoosh if it leaves early).
-6. Render, SFX audibility check, Instagram master (-14.5 LUFS, -1.5 dBTP), QA and frame grid.
+6. Voice chain, render, mix of voice + SFX + music, two-sided SFX check, a master per platform (-14 LUFS, -1.0 dBTP), QA and frame grid.
 7. Offer to save the plates the user liked as templates.
 8. Copy, hand off the files, then record the project and run the retro.
 
 **The stops.** Each stop is a short report as text (paths, numbers, cuts, checks, one item per line), then **every decision asked with the AskUserQuestion tool**: one decision per question, each explaining in plain words what it changes, with a description on every option. Follow `references/questions.md` (the question bank and its rules); never ask a bare "Full or Simple?". Skip a question only when the answer is already known, and then state it on its own line. Set `waiting_on` and end the turn.
-1. **A-cut.** Open `acut-norm.mp4`. Show its length, loudness and every dropped range, and include the self-checks. Then ask the Stop 1 questions from `references/questions.md` with AskUserQuestion: motion graphics, title style and text, voice EQ, captions, despeck (only if specks were seen), color, extra footage, hooks, CTA, and the take when there's a choice. If the user asked for the A-cut and contact sheet in one pass, still ask the Full/Simple question and the options first (or use answers they already gave in this conversation), then show both at Stop 2. A profile default is never taken as the answer without showing it.
+1. **A-cut.** Open `acut-norm.mp4`. Show its length, loudness and every dropped range, and include the self-checks. Run `$K voice --preview` and give the path to `review/voice-preview.wav`. Then ask the Stop 1 questions from `references/questions.md` with AskUserQuestion: motion graphics, title style and text, voice EQ, captions, despeck (only if specks were seen), color, extra footage, hooks, CTA, and the take when there's a choice. If the user asked for the A-cut and contact sheet in one pass, still ask the Full/Simple question and the options first (or use answers they already gave in this conversation), then show both at Stop 2. A profile default is never taken as the answer without showing it.
 2. **Storyboard.** Open `review/contact-sheet.png` and `review/storyboard.md`, and list the open questions. Nothing is built before the user approves.
 3. **Render and copy.** Show the final master path(s) with length, I, LRA and TP, open the frame grid, and include the self-checks. Show `final/<slug>-instagram.txt` and `final/<slug>-youtube.txt` (the caption is already on the clipboard). Ask: any changes, and which new plates to save as templates (reel-build step 7). Once approved, hand off the files, record and run the retro without stopping again. The hook pick, if chosen, is an extra stop before this one; the cutout mock is shown with the storyboard at Stop 2.
 
 **Changes at a stop.** Use the stage skill's "Changes after review", then re-run every later stage up to the same stop on your own. An A-cut change re-runs the title check and the sheet. A scene change re-runs validate, sheet, build and render. Then show that stop again.
 
-**Checks before every stop.** Every stage ends with `$K verify <stage>` (`ingest` after `new`, then `acut`, `audio`, `storyboard`, `build`, `master`, `render`, `deliver`). It writes `review/checks-<stage>.json` (value, target, pass per row), prints the table and exits 1 on a failure. Passing looks like `0 failed`. **A stop is never shown with a failed check:** fix it and run verify again. Put the table in the stop report and list each skipped row with its reason (a row whose stage doesn't exist yet, such as safe zones, says so).
+**Checks before every stop.** Every stage ends with `$K verify <stage>` (`ingest` after `new`, then `acut`, `captions`, `audio`, `storyboard`, `build`, `master`, `render`, `deliver`). It writes `review/checks-<stage>.json` (value, target, pass per row), prints the table and exits 1 on a failure. Passing looks like `0 failed`. **A stop is never shown with a failed check:** fix it and run verify again. Put the table in the stop report and list each skipped row with its reason (a row whose stage doesn't exist yet, such as safe zones, says so).
 - Level: `checks` in `reel.json`, else the profile, else `full`; `--checks essential|off` for one run. `essential` skips the rows that decode video (black, frozen, pauses, HyperFrames check, SFX audibility, title check); `off` keeps only the final-file rows. Both still check loudness, true peak, length and resolution on `master`, `render` and `deliver`.
 - AI review (advisory): with `"ai_review": true` in `reel.json` or the profile (default false), at Stop 3 read the frame grid and contact sheet for text overlap, faces covered, readability and pacing gaps. List the findings; they never block.
 
@@ -194,7 +193,7 @@ Per video (in the video folder, not `$STATE`): `work/transcripts/` holds Whisper
 ## Acceptance checks
 
 Before calling a render done:
-- [ ] Instagram master (`references/audio.md`): -14 to -15 LUFS integrated, true peak ≤ -1.5 dBTP on the encoded MP4, 35 Hz high-pass, LRA reported; 24-bit WAV and 320k AAC MP4 written
+- [ ] Masters (`references/audio.md`): -14 ± 0.5 LUFS integrated, true peak ≤ -1.0 dBTP on the encoded MP4, LRA reported; 24-bit WAV and 320k AAC MP4 written per platform
 - [ ] 1080x1920, 30 fps
 - [ ] `npx hyperframes check --json`: no errors
 - [ ] No pause longer than about 0.6 s (longer ones shortened to 0.6 s, never removed), no clicks at cuts; tail ends after the last word
@@ -229,7 +228,7 @@ See `references/pitfalls.md`.
 - `scripts/transcript.py`: Whisper JSON to `<stem>.words.json` (word-level, for the agent) and `<stem>.transcript.md` (readable, pauses marked).
 - `scripts/title_safe_check.py`: title placement check.
 - `scripts/despeck.py`: lint removal on dark clothing.
-- `scripts/sm7b_eq.txt`: SM7B-style voice chain.
+- `scripts/eq/`: voice EQ presets (`natural`, `broadcast`).
 - `scripts/variants/`: hook and cutout variant tools.
 - `templates/state/`: the first-run profile and learnings.
 - `references/questions.md`: how every stop asks its questions (AskUserQuestion, one decision each, plain-language context) and the Stop 1 question bank.

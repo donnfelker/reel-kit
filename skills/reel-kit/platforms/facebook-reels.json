@@ -1,0 +1,32 @@
+{
+ "name": "facebook-reels",
+ "label": "Facebook Reels",
+ "size": [
+  1080,
+  1920
+ ],
+ "about": "Zones are px from each edge of a 1080x1920 frame as [soft, hard]: the soft line is where the UI ends on most phones, the hard limit where it ends on the largest. validate fails an element past the hard limit.",
+ "zones": {
+  "top": [
+   220,
+   270
+  ],
+  "bottom": [
+   430,
+   670
+  ],
+  "left": [
+   0,
+   0
+  ],
+  "right": [
+   65,
+   130
+  ]
+ },
+ "notes": {
+  "top": "the Reels header and the phone's status bar",
+  "bottom": "page name, caption, audio line and CTA",
+  "right": "the right rail of like, comment and share buttons"
+ }
+}

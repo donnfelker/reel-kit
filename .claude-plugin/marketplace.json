@@ -6,13 +6,13 @@
   },
   "metadata": {
     "description": "Turn a raw vertical talking-head clip into a finished, mastered Instagram Reel / YouTube Short in the creator's own design system.",
-    "version": "2.0.0"
+    "version": "2.1.0"
   },
   "plugins": [
     {
       "name": "reel-kit",
       "source": "./",
-      "description": "10 skills for talking-head reels: /talking-head runs the whole flow (A-cut, storyboard, motion plates, captions, SFX, Instagram master, post copy; ends with files you post by hand); the stage skills (reel-acut, reel-storyboard, reel-build, reel-broll, reel-cutout, reel-audio, reel-publish) and reel-design-system set up and remember each creator's look."
+      "description": "11 skills for talking-head reels: /talking-head runs the whole flow (A-cut, storyboard, motion plates, captions (word-pop, one-word, line, karaoke; burned in plus SRT), SFX, Instagram master, post copy; ends with files you post by hand); the stage skills (reel-acut, reel-captions, reel-storyboard, reel-build, reel-broll, reel-cutout, reel-audio, reel-publish) and reel-design-system set up and remember each creator's look."
     }
   ]
 }

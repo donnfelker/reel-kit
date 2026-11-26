@@ -1,7 +1,7 @@
 """Plate library. Each plate type gives HTML (live for the build, static for the contact sheet), GSAP for the build,
 and its SFX. Zones and the x 80 to 940 column: talking-head/references/layout.md.
 
-  card     {"mid": "Never skip a day."} or {"big": "2,300+", "sub": "days in a row"}       y 1290, under the captions
+  card     {"mid": "Never skip a day."} or {"big": "2,300+", "sub": "days in a row"}       top from layout.card_top (cards.zone)
   counter  {"to": 2300, "suffix": "+", "sub": "days in a row", "land": 14.6}             counts up, pops on land
   phone    {"image": "raw/x.png", "zoom_at": "@streak-0.1", "zoom": 1.7, "origin": "28% 36%", "cut": false}
            zooms the screen content (scaling the phone pushes it above y 220). Put a "blur" scene under it.
@@ -277,7 +277,9 @@ def asset(p, key, assets):
 def html_for(p, reel, static=False, t=None, assets=None, grab=None):
     hide = "" if static else ' style="opacity: 0"'
     if p["type"] in ("card", "counter"):
-        return f'<div id="{p["id"]}" class="card"{hide}>{_card_inner(p, static)}</div>'
+        from .layout import card_top
+        st = f'top: {card_top(reel, p)}px' + ("" if static else "; opacity: 0")
+        return f'<div id="{p["id"]}" class="card" style="{st}">{_card_inner(p, static)}</div>'
     if p["type"] == "phone":
         z = ""
         if static and "zoom_at" in p and t is not None and t >= p["zoom_at"]:

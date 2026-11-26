@@ -35,20 +35,32 @@ def main(argv=None):
     a = sub.add_parser("probe", help="stream durations, size, fps"); a.add_argument("file")
     sub.add_parser("validate", help="check reel.json + scenes.json")
     a = sub.add_parser("verify", help="a stage's checks into review/checks-<stage>.json; exits 1 on a failed check")
-    a.add_argument("stage", choices=["ingest", "acut", "audio", "storyboard", "build", "master", "render", "deliver"])
+    a.add_argument("stage", choices=["ingest", "acut", "captions", "audio", "storyboard", "build", "master", "render", "deliver"])
     a.add_argument("--checks", choices=["full", "essential", "off"], help="default: reel.json checks, else the profile's, else full")
     a.add_argument("--file", help="the file (or project folder for build) to check instead of the default")
     a = sub.add_parser("picture", help="bake work/picture.mp4 from scenes.json"); a.add_argument("--out")
+    a = sub.add_parser("captions", help="work/captions/captions.json + <slug>.srt from the A-cut words and the caption settings")
+    a.add_argument("--preview", action="store_true", help="also review/captions-<style>.png: three frames per style on this footage")
     a = sub.add_parser("sheet", help="review/contact-sheet.png + review/storyboard.md"); a.add_argument("--plain", type=int, default=0)
+    a.add_argument("--no-zones", action="store_true", help="leave the safe-zone overlay off the frames")
     a = sub.add_parser("build", help="write the HyperFrames project (default work/project)"); a.add_argument("--project"); a.add_argument("--video")
     a.add_argument("--simple", action="store_true", help="ignore scenes.json: A-roll + title + captions (the plain comparison cut)")
-    a = sub.add_parser("render", help="check, render, SFX check, master, QA into work/renders"); a.add_argument("--project")
-    a.add_argument("--name", required=True, help="<slug>_<theme>[_variant]"); a.add_argument("--sm7b", action="store_true")
-    a.add_argument("--target", type=float, default=-14.5); a.add_argument("--skip-check", action="store_true")
-    a = sub.add_parser("master", help="Instagram master of a mix"); a.add_argument("mix"); a.add_argument("outbase")
-    a.add_argument("--sm7b", action="store_true"); a.add_argument("--target", type=float, default=-14.5)
-    a = sub.add_parser("sfxcheck", help="SFX audibility on a raw mix"); a.add_argument("mix"); a.add_argument("--project")
+    a = sub.add_parser("render", help="check, render the picture, mix the stems, SFX check, a master per platform, QA into work/renders")
+    a.add_argument("--project"); a.add_argument("--name", required=True, help="<slug>_<theme>[_variant]"); a.add_argument("--skip-check", action="store_true")
+    a.add_argument("--picture", help="reuse an earlier work/renders/picture_<ts>.mp4: remix and remaster only (new SFX level, music or voice)")
+    a.add_argument("--sm7b", action="store_true", help=argparse.SUPPRESS); a.add_argument("--target", type=float, help=argparse.SUPPRESS)
+    a = sub.add_parser("master", help="master a mix: fixed gain to the target, true-peak limiter, 24-bit WAV + 320k AAC MP4")
+    a.add_argument("mix"); a.add_argument("outbase"); a.add_argument("--video", help="video to put the audio on (default: the mix's own)")
+    a.add_argument("--target", type=float, help="LUFS (default: audio.master_lufs, -14)"); a.add_argument("--tp", type=float, help="dBTP ceiling (default -1.0)")
+    a.add_argument("--sm7b", action="store_true", help=argparse.SUPPRESS)
+    a = sub.add_parser("voice", help="the voice chain on the A-cut audio: work/audio/voice.wav (provider and preset from the profile audio settings)")
+    a.add_argument("--provider", choices=["local", "auphonic", "none"]); a.add_argument("--preset", help="natural, broadcast (sm7b works too), or $STATE/eq/<name>")
+    a.add_argument("--preview", action="store_true", help="review/voice-preview.wav: 10 s as recorded, natural, broadcast (for Stop 1)")
+    a = sub.add_parser("sfx", help="list the reel's SFX (time, sound, why, kept or dropped by the budget); --write puts the automatic ones in scenes.json")
+    a.add_argument("--write", action="store_true")
+    a = sub.add_parser("sfxcheck", help="SFX audible and under the voice by its margin, on the summed mix"); a.add_argument("mix"); a.add_argument("--project")
     a = sub.add_parser("grid", help="frame grid"); a.add_argument("video"); a.add_argument("--out"); a.add_argument("--n", type=int, default=10)
+    a.add_argument("--no-zones", action="store_true", help="leave the safe-zone overlay off")
     a = sub.add_parser("qa", help="stream lengths + black last frame"); a.add_argument("video")
     a = sub.add_parser("mattecheck", help="cutout matte over magenta"); a.add_argument("webm"); a.add_argument("--out"); a.add_argument("--line", type=int)
     a = sub.add_parser("titlecheck", help="title placement check (talking-head)"); a.add_argument("args", nargs=argparse.REMAINDER)
@@ -56,6 +68,8 @@ def main(argv=None):
     a = sub.add_parser("sfxadd", help="trim + peak-normalize a downloaded SFX into $REEL_KIT_HOME/sfx/<name>.wav")
     a.add_argument("file"); a.add_argument("name"); a.add_argument("--ss"); a.add_argument("--to")
     a.add_argument("--source", help="where it came from (URL) and its license, logged in sfx/SOURCES.md")
+    a.add_argument("--role", choices=["transition", "pop", "impact", "riser", "ding", "typing", "ambience"], help="its role in the SFX library")
+    a.add_argument("--trim", type=float, default=0.0, help="dB on top of sfx_level (harsh sounds: -2 to -6)")
     sub.add_parser("sfxlist", help="every SFX name the build can use, and where it comes from")
     a = sub.add_parser("themepreview", help="PNG of a theme: title, captions, cards, swatches"); a.add_argument("theme")
     a.add_argument("--still", help="an image or video of the creator to draw on"); a.add_argument("--at", type=float, default=1.0); a.add_argument("--out")
@@ -117,6 +131,9 @@ def main(argv=None):
     elif o.cmd in ("loud", "bands"):
         from . import audio
         out(getattr(audio, "loudness" if o.cmd == "loud" else "bands")(o.file, o.ss, o.to))
+    elif o.cmd == "captions":
+        from .captions import run
+        out(run(preview=o.preview))
     elif o.cmd == "verify":
         from .verify import verify
         sys.exit(verify(o.stage, o.checks, file=o.file))
@@ -128,27 +145,50 @@ def main(argv=None):
     elif o.cmd == "grid":
         from .qa import grid
         p = pathlib.Path(o.video)
-        print(grid(p, o.out or p.with_name(p.stem + "_grid.png"), o.n))
+        print(grid(p, o.out or p.with_name(p.stem + "_grid.png"), o.n, zones=not o.no_zones))
     elif o.cmd == "mattecheck":
         from .qa import matte_grid
         p = pathlib.Path(o.webm)
         print(matte_grid(p, o.out or p.with_name(p.stem + "_matte.png"), line=o.line))
     elif o.cmd == "master":
         from .audio import master
-        out(master(o.mix, o.outbase, o.target, o.sm7b))
+        if o.sm7b:
+            die("--sm7b moved to the voice chain: `reelkit voice --preset broadcast`, then build and render")
+        out(master(o.mix, o.outbase, o.target, o.tp, o.video))
+    elif o.cmd == "voice":
+        from . import audio
+        out(audio.preview() if o.preview else audio.voice(provider=o.provider, preset=o.preset))
     elif o.cmd == "render":
         from .render import render
+        if o.sm7b or o.target is not None:
+            die("--sm7b and --target moved: the broadcast EQ is a voice preset (`reelkit voice --preset broadcast`); "
+                "loudness targets are profile audio.master_lufs and audio.true_peak")
         from .core import paths
         vp = paths()
-        render(vp.root / o.project if o.project else vp.project, o.name, o.sm7b, o.target, o.skip_check,
-               renders=vp.renders, review=vp.review)
+        render(vp.root / o.project if o.project else vp.project, o.name, o.skip_check,
+               renders=vp.renders, review=vp.review, picture=o.picture)
     elif o.cmd == "sfxcheck":
         from .audio import sfx_check
-        from .core import load
-        from .core import paths
-        pr = video_root() / o.project if o.project else paths().project
+        from .core import load, paths
+        root = video_root()
+        pr = root / o.project if o.project else paths().project
         b = load(pr / "build.json")
-        out(sfx_check(o.mix, pr / b["video"], [(e["t"], e["name"]) for e in b["sfx"]]))
+        if b.get("voice"):      # stems: the summed mix (work/renders/mix_<ts>.wav) against voice.wav and the SFX stem
+            out(sfx_check(o.mix, root / b["voice"], b["sfx"], b.get("sfx_stem") and root / b["sfx_stem"], b.get("voice_lufs")))
+        else:
+            out(sfx_check(o.mix, pr / b["video"], b["sfx"]))
+    elif o.cmd == "sfx":
+        from .scenes import Reel
+        from . import audio, sfx as S
+        reel = Reel(video_root())
+        if o.write:
+            S.write_auto(reel)
+            reel = Reel(video_root())
+        ev = S.events(reel)
+        kept, dropped, over = S.budget(ev, int(audio.settings(reel.r)["sfx_budget"]))
+        out({"events": [{k: e[k] for k in ("t", "name", "kind", "why") if k in e} for e in kept],
+             "dropped": [{"t": e["t"], "name": e["name"], "why": e["why"]} for e in dropped],
+             "over_budget_from": over[0]["t"] if over else None, "written": bool(o.write)})
     elif o.cmd == "titlecheck":
         py = video_root() / "work/.venv/bin/python"
         if not py.exists():
@@ -159,6 +199,12 @@ def main(argv=None):
             from . import title as T
             reel = Reel(video_root())
             args += ["--title-h", str(T.height(reel))]
+            from . import layout as L
+            x0, y0, x1, y1 = L.inside(L.resolve(reel)["zones"])
+            cb = L.caption_box(reel)
+            for k, v in (("--safe-top", L.title_top(L.resolve(reel)["zones"])), ("--safe-bottom", y1), ("--captions-top", cb["y"]), ("--captions-h", cb["h"])):
+                if k not in args:
+                    args += [k, str(v)]
             if T.exits(reel) and "--until" not in args:
                 args += ["--until", f"{reel.title_end:.2f}"]
             if T.style(reel) == "intro":
@@ -188,8 +234,8 @@ def main(argv=None):
         from .publish import lint
         out(lint(o.file, o.limit))
     elif o.cmd == "sfxadd":
-        from .audio import sfx_add
-        out(sfx_add(o.file, o.name, o.ss, o.to, o.source))
+        from .sfx import add
+        out(add(o.file, o.name, o.ss, o.to, o.source, o.role, o.trim))
     elif o.cmd == "sfxlist":
         from .core import sfx_dirs
         seen = {}
@@ -248,7 +294,7 @@ def main(argv=None):
             bake(reel, o.out)
         elif o.cmd == "sheet":
             from .sheet import build
-            build(reel, o.plain)
+            build(reel, o.plain, zones=not o.no_zones)
         elif o.cmd == "build":
             from .build import build
             if o.simple:

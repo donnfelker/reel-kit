@@ -15,13 +15,18 @@
     "instagram"
   ],
   "sfx_dir": null,
+  "audio": {
+    "provider": "local",
+    "preset": "natural",
+    "sfx_level": "standard",
+    "music": false
+  },
   "defaults": {
     "preset": "full",
     "captions": "pills",
     "caption_words": 3,
     "title_style": "ask",
     "grade": "none",
-    "voice_eq": "none",
     "despeck": "offer-if-seen",
     "hooks": "ask"
   },

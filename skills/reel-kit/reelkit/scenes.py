@@ -138,6 +138,9 @@ class Reel:
                     warns.append(f"plate {p['id']} starts at {p['s']:.2f} s, under the intro title (0 to {self.title_end:.2f} s): start it after the title leaves, or shorten title_end")
         if ts == "intro" and not self.r.get("title_y"):
             warns.append("intro title has no title_y: run `reelkit titlecheck` (it sizes the card from reel.json)")
+        from . import layout
+        le, lw = layout.validate(self)
+        errs += le; warns += lw
         if S:
             lens = [s["e"] - s["s"] for s in S]
             warns.append(f"info: {len(S)} scenes, {min(lens):.2f} to {max(lens):.2f} s, mean {sum(lens) / len(lens):.2f} s")

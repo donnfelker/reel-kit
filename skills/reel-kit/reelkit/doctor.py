@@ -70,22 +70,11 @@ def _clip_tool():
     return None
 
 
-def _key(name):
-    """Where an API key comes from: the environment, else the workspace .reel-kit/.env (nearest parent)."""
-    if os.environ.get(name):
-        return "environment"
-    for d in [pathlib.Path.cwd(), *pathlib.Path.cwd().parents]:
-        env = d / ".reel-kit" / ".env"
-        if env.is_file() and re.search(rf"^\s*{name}\s*=\s*\S", env.read_text(errors="ignore"), re.M):
-            return str(env)
-    return None
-
-
 def report():
     py_ok = sys.version_info >= (3, 10)
     wb = backend()
     clip = _clip_tool()
-    key = _key("AUPHONIC_API_KEY")
+    _, key = core.secret("AUPHONIC_API_KEY")
     items = {
         "python": {"ok": py_ok, "found": platform.python_version(), "needs": "3.10+"},
         "ffmpeg": _ffmpeg(),
@@ -100,7 +89,7 @@ def report():
         "fonttools": {"ok": importlib.util.find_spec("fontTools") is not None, "for": "title glyph check (skipped without it)"},
         "opencv_mediapipe": {"ok": None, "for": "cutouts and title placement; the skills make a per-video work/.venv when needed"},
         "AUPHONIC_API_KEY": {"ok": bool(key), "found": f"found in {key}" if key else None,
-                             "for": "optional Auphonic leveling; set it in the environment or the workspace .reel-kit/.env"},
+                             "for": f"optional Auphonic voice processing; set it in the environment or {core.env_file()}"},
     }
     for k, v in items.items():
         if not v["ok"] and "install" not in v:

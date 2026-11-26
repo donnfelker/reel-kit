@@ -11,17 +11,19 @@ Usage: python title_safe_check.py <video> --title-h <px> [--one-line-h <px>] [--
 Prints JSON: head-top stats, whether each slot passes, and the recommendation.
 """
 import argparse, json, cv2, numpy as np
-SAFE_TOP = 220          # y px; references/layout.md "Top tags y 220 to 310"
-SAFE_BOTTOM = 1600      # below this is Instagram caption/username UI
+SAFE_TOP = 270          # y px: Instagram's top hard line; `reelkit titlecheck` passes the chosen platforms' line
+SAFE_BOTTOM = 1250      # y px: Instagram's bottom hard line (1920 - 670); same
 HAIR, MARGIN, CHIN = 0.32, 16, 1.12   # hair above the Haar face box, calibrated on the 2026-11-08 reel (0.29 measured)
 ap = argparse.ArgumentParser()
 ap.add_argument("video"); ap.add_argument("--title-h", type=int, required=True, help="title card height in px at its current size")
 ap.add_argument("--one-line-h", type=int, default=0, help="height if set on one line, smaller (0 = skip)")
 ap.add_argument("--every", type=float, default=0.5); ap.add_argument("--captions-top", type=int, default=1122)
 ap.add_argument("--captions-h", type=int, default=112)
+ap.add_argument("--safe-top", type=int, default=SAFE_TOP); ap.add_argument("--safe-bottom", type=int, default=SAFE_BOTTOM)
 ap.add_argument("--until", type=float, default=0, help="only check frames before this time (s)")
 ap.add_argument("--intro", action="store_true", help="a large intro title: captions wait for it, so try the chest slot (below the chin) after the top")
 a = ap.parse_args()
+SAFE_TOP, SAFE_BOTTOM = a.safe_top, a.safe_bottom
 cas = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
 cap = cv2.VideoCapture(a.video); fps = cap.get(5); n = int(cap.get(7)); step = max(1, int(round(fps * a.every)))
 tops, chins, missed, worst_t = [], [], 0, None

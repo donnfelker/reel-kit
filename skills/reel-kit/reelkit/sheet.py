@@ -1,12 +1,18 @@
 """Storyboard + contact sheet from reel.json + scenes.json, mocked with the same plate, title and caption HTML as the build.
-Writes storyboard/contact-sheet.png and storyboard/storyboard.md. Red dashed line = y 220, blue = the x 80 to 940 column."""
+Writes review/contact-sheet.png and review/storyboard.md. Each frame shows the platforms' safe zones (layout.py):
+shaded red = past the hard line, white dashed = the soft line, yellow = the grid crop; blue dashed = the layout column.
+`reelkit sheet --no-zones` leaves the zones off (the legend stays in storyboard.md)."""
 import html, pathlib, re
 from .core import FPS, W, H, chrome_shot, ffmpeg, theme, theme_name, profile
-from . import captions, plates as P, title as T
+from . import captions, layout as L, plates as P, title as T
 from .picture import COVER, _aroll_zoom, band_vf
 
-GUIDES = '<div style="position:absolute;left:0;right:0;top:220px;border-top:3px dashed rgba(255,0,0,.6);z-index:20"></div>' \
-         '<div style="position:absolute;top:0;bottom:0;left:80px;width:860px;border-left:2px dashed rgba(0,160,255,.5);border-right:2px dashed rgba(0,160,255,.5);z-index:20"></div>'
+def _guides(reel, zones=True):
+    lay = L.resolve(reel)
+    cl, cr = lay.get("column") or [80, 940]
+    col = (f'<div style="position:absolute;top:0;bottom:0;left:{cl}px;width:{cr - cl}px;border-left:2px dashed rgba(0,160,255,.5);'
+           f'border-right:2px dashed rgba(0,160,255,.5);z-index:20"></div>')
+    return col + (L.overlay_html(lay["zones"]) if zones else "")
 
 
 # shrink a caption that runs past 800 px, as fitTextFontSize does in the build
@@ -67,11 +73,16 @@ def _frame(reel, sc, t, still, plain=False):
     return body
 
 
-def build(reel, plain_frames=0):
+def build(reel, plain_frames=0, zones=True):
     sb = reel.p.storyboard
     reel.p.review.mkdir(parents=True, exist_ok=True)
     (sb / "stills").mkdir(parents=True, exist_ok=True)
     theme(theme_name(reel.r), sb)
+    GUIDES = _guides(reel, zones)
+    legend = L.legend(L.resolve(reel)["zones"])
+    from . import sfx as S      # the automatic SFX go into scenes.json now, so they are approved with the storyboard
+    S.write_auto(reel)
+    sfx_strip = S.strip_html(reel)
     css = (sb / "theme.css").read_text() + P.css(reel) + T.CSS + captions.SHEET_CSS
     page = lambda body: (f'<!doctype html><meta charset=utf-8><style>{css}html,body{{margin:0;width:{W}px;height:{H}px;overflow:hidden;background:var(--dark)}}'
                          f'.f{{position:relative;width:{W}px;height:{H}px;overflow:hidden}}</style><div class=f>{body}{GUIDES}</div>{FIT}')
@@ -126,12 +137,13 @@ def build(reel, plain_frames=0):
     (sb / "contact.html").write_text(f"""<!doctype html><meta charset=utf-8><style>{(sb / "theme.css").read_text()}
 body{{margin:0;background:#f4f4f4;font-family:"Body";color:#111;padding:32px}} h1{{font:800 30px "Body";margin:0 0 4px}} h2{{font:800 24px "Body";margin:24px 0 8px}}
 p{{margin:0 0 14px;font-size:16px}} .g{{display:grid;grid-template-columns:repeat({cols},1fr);gap:14px}} img{{width:100%;display:block;border-radius:6px}}
-figure{{margin:0}} figcaption{{font:400 12.5px/1.3 "Body";margin-top:5px}}</style>
-<h1>{title}: contact sheet</h1><p>{len(cells)} frames, {reel.duration:.1f} s. Red dashed = y 220 safe line. Blue dashed = x 80 to 940 column.</p>
-<div class=g>{"".join(fig(s, l) for s, l, *_ in cells)}</div>{sec2}""")
+.lg{{margin:0 0 16px;padding-left:20px;font-size:15px;line-height:1.45}} figure{{margin:0}} figcaption{{font:400 12.5px/1.3 "Body";margin-top:5px}}</style>
+<h1>{title}: contact sheet</h1><p>{len(cells)} frames, {reel.duration:.1f} s. {"Shaded red: hidden by the platform UI. White dashed: the soft line. Yellow: the grid crop. " if zones else ""}Blue dashed: the layout column.</p>
+<ul class=lg>{"".join(f"<li>{html.escape(x)}</li>" for x in legend)}</ul>
+<div class=g>{"".join(fig(s, l) for s, l, *_ in cells)}</div>{sfx_strip}{sec2}""")
     cw = (2200 - 64 - (cols - 1) * 14) / cols
     rows_n = -(-len(cells) // cols) + (-(-len(plain) // cols) if plain else 0)
-    hgt = int(140 + rows_n * (cw * 16 / 9 + 110) + (60 if plain else 0))
+    hgt = int(140 + 22 * len(legend) + rows_n * (cw * 16 / 9 + 110) + (60 if plain else 0) + (130 if sfx_strip else 0))
     sheet = chrome_shot(sb / "contact.html", reel.p.contact_sheet, w=2200, h=hgt)
     # storyboard.md: one row per scene, for the review
     md = [f"# Storyboard: {title}", "", f"A-cut `{reel.acut.relative_to(reel.root)}`, {reel.duration:.2f} s. Contact sheet: `{reel.p.contact_sheet.relative_to(reel.root)}`.", "",
@@ -139,6 +151,8 @@ figure{{margin:0}} figcaption{{font:400 12.5px/1.3 "Body";margin-top:5px}}</styl
     for k, (_, _, sc, t, on) in enumerate(cells):
         pic = sc["kind"] + (f" {sc.get('src')}" if sc["kind"] == "broll" else "") + (f" zoom {sc['zoom']}" if sc["kind"] == "aroll" and sc.get("zoom", 1) != 1 else "")
         md.append(f"| {k} | {t:.2f} ({sc['s']:.2f} to {sc['e']:.2f}) | {pic} | {', '.join(on)} | {sc.get('line', '').replace('|', '/')} |")
+    md += ["", "## Safe zones", ""] + [f"- {x}" for x in legend]
+    md += S.md_rows(reel)
     if reel.r.get("questions"):
         md += ["", "## Open questions", ""] + [f"- {q}" for q in reel.r["questions"]]
     reel.p.storyboard_md.write_text("\n".join(md) + "\n")

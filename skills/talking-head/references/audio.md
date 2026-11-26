@@ -1,66 +1,62 @@
 # Audio
 
-Every audio step from raw clip to the Instagram master: dialogue loudness, matching takes from different clips, the final master, the voice EQ, and the checks. SKILL.md Stages 4, 9 and 12 point here.
+Every audio step from raw clip to the platform masters, in order, with the targets and why. The commands are in the reel-audio skill.
 
-## 1. Dialogue loudness on the A-cut (Stage 4)
+## Targets (defaults; all set in the profile or reel.json `audio`)
 
-```sh
-ffmpeg -i work/acut.mp4 -c:v copy -af "loudnorm=I=-14:TP=-1.5:LRA=11" -ar 48000 -c:a aac -b:a 192k work/acut-norm.mp4
-```
-This is a working level for review and captions, not the master. Measure it and record the value (hooks match it in Stage 10).
+| Layer | Target |
+|---|---|
+| Voice (`work/audio/voice.wav`) | -14 LUFS integrated, sample peak under -1 dBFS, pauses ≤ -55 dBFS |
+| Sound effects | 10 to 20 dB under the voice (`sfx_level`: subtle 20, standard 15, punchy 10), plus a per-sound trim; peaks never above -8 dBFS |
+| Music bed (optional) | `music_level` 22 dB under the voice, ducked `music_duck` 6 dB more while speech plays |
+| Master | -14 LUFS integrated, true peak ≤ -1.0 dBTP measured on the **encoded** MP4, LRA reported |
 
-**Stream-length check (always):** `ffprobe -show_entries stream=codec_type,duration` on the A-cut. If audio outlasts video, players show a black last frame. Trim the audio just under the video length with a short fade:
-```sh
-ffmpeg -i acut-norm.mp4 -c:v copy -af "atrim=end=<video_dur - 0.01>,afade=t=out:st=<end - 0.05>:d=0.05" -c:a aac -b:a 192k -ar 48000 acut-norm-trim.mp4
-```
+"Under the voice" compares like with like: the voice's integrated loudness against the sound's loudest 400 ms (momentary loudness), both measured as they play in the stereo mix.
+
+## 1. Dialogue level on the A-cut (reel-acut)
+
+`$K acut` levels the A-cut to -14 LUFS as a working level for review and captions. It is not the voice chain. It also trims the audio just under the video length: audio that outlasts the video shows a black last frame.
 
 ## 2. Matching takes from different clips
 
-When a retake comes from another file (a new recording of one paragraph, a new opening line), the levels differ: mic distance and delivery change between recordings.
+When a retake comes from another file, the levels differ (mic distance, delivery).
 
-1. Measure each kept range on the **raw** files before cutting: `ffmpeg -ss <a> -to <b> -i raw/<clip> -af ebur128 -f null -` (integrated `I:`).
-2. Put a per-segment gain into `acut_filter.txt` (`volume=<g>dB` before the edge fades) so the new take matches the paragraphs around it. A short punchy line (an opener) can sit ~1 dB hot, as it did in the original.
-3. Normalize the whole cut with **one fixed gain** plus the limiter, not `loudnorm` dynamic mode, so the matched segments keep their relative levels:
-   ```sh
-   ffmpeg -i acut.mp4 -c:v copy -af "volume=<-14 - measured I>dB,alimiter=limit=0.841:attack=5:release=50:level=disabled" -ar 48000 -c:a aac -b:a 192k acut-norm.mp4
-   ```
-4. Check per paragraph on the result (`-ss/-to` with `ebur128`). Target: every paragraph within about 0.5 dB.
-5. Check tone: band RMS (`lowpass=f=120`, `bandpass=f=400:width_type=o:w=1`, `bandpass=f=5000:width_type=o:w=1`, `highpass=f=10000`, each with `astats`) of the new take against a neighboring paragraph. Within ~2 dB per band is a match; more means an EQ match is needed.
+1. Measure each kept range on the **raw** files before cutting (`$K loud <clip> --ss a --to b`).
+2. Put a per-segment `gain_db` in `keep_config.json` so the new take matches the paragraphs around it.
+3. With any gain, the A-cut is leveled with **one fixed gain** plus a limiter, not `loudnorm`, so matched segments keep their relative levels.
+4. Check per paragraph on the result: every paragraph within about 0.5 dB.
+5. Check tone with band RMS (`$K bands`): within about 2 dB per band is a match.
 6. Check the noise floor of each clip in a pause (`astats` RMS). A big difference shows as a jump in room tone at the cut.
 
 Example: a retake from a second clip was -35.2 LUFS against -32 for the first, so +2.9 dB; the closer was 2.5 dB hot, so -2.2 dB; paragraphs then landed at -14.1, -14.2, -13.9, -13.4.
 
-## 3. Instagram master (final pass on every delivered render)
+## 3. Voice chain (`$K voice`)
 
-The kit default. Applies to Reels, Stories and Feed, and to YouTube and Facebook uploads of the same file.
+On the A-cut audio only (downmixed to mono, written as stereo 24-bit).
 
-| Target | Value |
+| Provider | Chain |
 |---|---|
-| Integrated loudness | -14 to -15 LUFS (aim -14.5) for spoken word. A commercial music master may sit at -7 to -9. |
-| True peak ceiling | -1.5 dBTP hard, measured on the **encoded** file (headroom for AAC/MP3 transcoding on upload) |
-| Loudness range | 5 to 8 LU. Spoken-word reels often measure ~4.5 to 5. That is fine; don't add an expander to raise it. |
-| Low end | high-pass at 35 Hz (cleans sub energy below 30 to 40 Hz that strains phone speakers) |
-| Limiter | look-ahead, true-peak aware |
-| Export | 24-bit WAV plus an MP4 with 320k AAC, 48 kHz |
+| `local` | `highpass=80` → `adeclick` → `afftdn` (noise reduction) → EQ preset → `deesser` → `acompressor` 3:1 → fixed gain to -14 LUFS → gentle gate on pauses (at most 12 dB) → 4x-oversampled limiter |
+| `auphonic` | leveler, noise and reverb reduction, filtering, -14 LUFS target, silence/filler/cough cutting off; then the same fixed gain and limiter |
+| `none` | fixed gain and limiter only |
 
-Run:
-```sh
-$K master work/renders/mix_$TS.mp4 work/renders/<slug>_<theme>[_variant]_ig-master_$TS   # K=${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/bin/reelkit
-```
-The chain is `highpass=f=35:poles=2` → fixed gain to -14.5 LUFS → `aresample=192000` → `alimiter=limit=0.794:attack=5:release=60:level=disabled` (-2.0 dBFS at 4x oversampling, which works as a true-peak limiter with about 0.5 dB of margin) → `aresample=48000`. Feed it the raw HyperFrames `mix_*.mp4`, not a file that has already been limited.
+- Presets: `natural` (`anull`) and `broadcast` (`talking-head/scripts/eq/`): +3 dB at 150 Hz, -3 dB at 400 Hz, -1.5 dB at 2.6 kHz, +1.5 dB at 4.5 kHz, -7 dB shelf at 7.5 kHz, low-pass 15 kHz. A -3 dB shelf at 10 kHz came out brighter on top (the compressor and presence boost lift it); -7 dB at 7.5 kHz fixed it. Users add their own as `$STATE/eq/<name>.txt`.
+- Timing: `afftdn` delays the signal 25 ms at 48 kHz and the limiter 5 ms. The chain trims the first and runs the limiter with `latency=1`, so the voice stays on the picture (measured offset under 1 ms).
+- Check broadcast against natural with `$K bands`: lows up about 3 dB, 400 Hz down about 1 dB, nothing brighter above 10 kHz.
 
-**Why not the old Stage 9 limiter alone:** `alimiter` at 48 kHz limits sample peaks. HyperFrames mixes measured -0.2 dBTP true peak; at 48 kHz the limiter left about -1.5 dBTP, with no margin once the file is re-encoded. Two-pass `loudnorm` with `linear=true` also falls back to dynamic mode whenever the input's true peak plus the gain is above the target TP, which these mixes usually are.
+## 4. Stems, mix and master (`$K build`, `$K render`)
 
-**Verify (both files):** `ffmpeg -i <file> -af ebur128=peak=true -f null -` and read `I:`, `LRA:` and the true-peak `Peak:`. Report all three per file. Check that the high-pass worked: `lowpass=f=30:poles=2,lowpass=f=30:poles=2,astats` RMS drops (it went from -62 to -66 dB).
+- **SFX stem:** each kept event at `voice − sfx_level + trim` (its loudest 400 ms), placed with `adelay`, summed. The budget (default 3 per 10 s) drops plate and title exits first, then B-roll cut whooshes.
+- **Music stem:** the track looped to the reel length, faded in 0.5 s and out 1.5 s, `sidechaincompress` keyed on the voice (ratio 8, threshold set for about `music_duck` dB at voice level).
+- **Mix:** voice + SFX + music summed with `amix normalize=0` into 32-bit float. No EQ, compression or limiting on the sum.
+- **Master:** `highpass=35` → fixed gain to the target → `aresample=192000` → `alimiter` 0.5 dB under the ceiling with `latency=1` → `aresample=48000`. If the limiter took more than 0.2 LU off, the gain is raised and the pass repeated (at most twice). Writes a 24-bit WAV and the MP4 (picture copied, 320k AAC, 48 kHz). One master per platform tag: `ig` (Instagram, Facebook, TikTok) and `yt` when YouTube is a platform.
 
-## 4. Voice EQ (SM7B chain)
+**Why a fixed gain and not two-pass `loudnorm`:** `loudnorm` with `linear=true` falls back to dynamic mode whenever the input's true peak plus the gain is over the target TP, which mixes usually are. **Why 4x oversampling:** at 48 kHz `alimiter` limits sample peaks, and mixes measured -0.2 dBTP afterwards.
 
-The chain itself, its verification and its tuning notes are in SKILL.md (Workflow options, SM7B chain) and `scripts/sm7b_eq.txt`. Run it on the raw mix, then run the Instagram master (section 3) on the EQ'd copy instead of the older two-pass loudnorm. Name the file `..._sm7b_ig-master_$TS`.
+## 5. SFX check (two-sided)
 
-## 5. SFX audibility check
+`$K render` and `$K verify master` run it on `mix_<TS>.wav`:
+- **Audible:** subtract the voice from the mix; RMS of 0.25 s at the event is ≥ 10 dB over the quietest of three windows 0.5 to 1.5 s before it, and above -45 dB. With stems the voice cancels exactly, so the residue between sounds is the music bed or silence.
+- **Under the voice:** the event's loudest 400 ms on the SFX stem, against the voice's integrated loudness, is within ± 3 dB of the margin it was placed at (`under_db` in build.json). Overlapping sounds are the usual reason for a miss.
 
-Subtract the voice to isolate the effects, using the **raw** HyperFrames mix (`work/renders/mix_*.mp4`). A limited or mastered file doesn't cancel against the A-cut, so its residue sits near -10 dB and hides every effect.
-```sh
-ffmpeg -i work/renders/mix_$TS.mp4 -i work/project/assets/acut-norm.mp4 -filter_complex "[0:a]aformat=sample_rates=48000:channel_layouts=mono[a];[1:a]aformat=sample_rates=48000:channel_layouts=mono,volume=-1[b];[a][b]amix=inputs=2:normalize=0[d]" -map "[d]" -ac 1 sfx_only.wav
-```
-Then measure RMS for 0.25 s at each SFX time and 0.5 s before it. Residue between effects should be about -55 dB or lower; whooshes land around -28, pops around -33, typing around -38. Bundled SFX levels and placement rules are in `references/sfx.md`.
+A mastered file can't be used for the first check: it doesn't cancel against the voice, so its residue sits near -10 dB and hides every effect.

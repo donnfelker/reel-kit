@@ -12,14 +12,12 @@ import json, pathlib, re, sys, time
 from .core import FPS, H, W, die, dump, load, paths, probe, profile
 from . import qa
 
-STAGES = ("ingest", "acut", "audio", "storyboard", "build", "master", "render", "deliver")
+STAGES = ("ingest", "acut", "captions", "audio", "storyboard", "build", "master", "render", "deliver")
 LEVELS = ("full", "essential", "off")
 
-# Final master targets. WS5 moves these into the style/profile; until then they match `reelkit master`.
-MASTER_I, MASTER_I_TOL = -14.5, 0.55          # -15.05 to -13.95 LUFS integrated
-TP_MAX = -1.0                                 # dBTP on the encoded file (decided ceiling)
+# Loudness targets come from the audio settings (audio.DEFAULTS, profile "audio", reel.json "audio"): see targets().
 MAX_LEN = 180.0                               # Reels and Shorts both cap at 3 min
-VOICE_I, VOICE_TOL, NOISE_MAX = -14.0, 1.0, -55.0
+NOISE_MAX = -55.0
 BLACK = "blackdetect=d=0.1:pix_th=0.10"
 
 
@@ -97,8 +95,20 @@ def expected_len(p):
     return p.reel.get("duration")
 
 
-def final_rows(r, f, D, pre=""):
+def targets(p, platform="instagram"):
+    """(integrated LUFS, tolerance, true-peak ceiling) for a platform's master."""
+    from . import audio
+    i, tp = audio.master_target(audio.settings(p.reel), platform)
+    return i, audio.MASTER_TOL, tp
+
+
+def platform_of(f):
+    return "youtube" if "_yt-master_" in pathlib.Path(f).name else "instagram"
+
+
+def final_rows(r, f, D, pre="", tgt=(-14.0, 0.5, -1.0)):
     """The rows a platform rejects or turns down on: loudness, true peak, length, resolution. Always run."""
+    MASTER_I, MASTER_I_TOL, TP_MAX = tgt
     def res():
         v = probe(f).get("video") or {}
         val = f"{v.get('width')}x{v.get('height')} @ {v.get('fps')} fps"
@@ -194,13 +204,72 @@ def v_acut(r, p, f=None):
     picture_rows(r, f, 1.0, silence=True)      # same pass as the pause row
 
 
+def caption_errors(p, c):
+    """Word errors between captions.json and the A-cut words (word_fixes applied, fillers dropped when hidden)."""
+    import difflib
+    from . import captions as C, transcript as tx
+    got = [tx.norm(w if isinstance(w, str) else w.get("w") or w.get("text", "")) for g in c.get("groups", [])
+           for w in (g.get("words") or str(g.get("text", "")).split())]
+    name = p.acut.stem[:-5] if p.acut.stem.endswith("-norm") else p.acut.stem
+    wj = need(next((x for x in (p.transcripts / f"{name}.words.json", p.transcripts / "acut.words.json") if x.exists()), None), "A-cut words.json")
+    hide = (c.get("style") or {}).get("fillers") == "hidden"
+    exp = [tx.norm(w["w"]) for w in C.spoken(tx.load_words(wj), p.reel.get("word_fixes"), hide)]
+    err = sum(max(a2 - a1, b2 - b1) for op, a1, a2, b1, b2 in difflib.SequenceMatcher(None, exp, [g for g in got if g], autojunk=False).get_opcodes() if op != "equal")
+    return err, err == 0
+
+
+def v_captions(r, p, f=None):
+    cj = pathlib.Path(f) if f else p.captions / "captions.json"
+    r.check("captions.json", "present", lambda: ("present" if cj.exists() else "missing", cj.exists()), "essential")
+    if not cj.exists():
+        return
+    c = load(cj)
+    s, gs = c.get("style") or {}, c.get("groups") or []
+    n = int(s.get("max_words") or 3)
+    def over():
+        bad = [g.get("text", "") for g in gs if len(g.get("words") or []) > n]
+        return (len(bad) if not bad else f"{len(bad)}: {bad[0][:40]}"), not bad
+    r.check("groups over max_words", f"0 (max_words {n})", over, "essential")
+    def order():
+        bad, prev = [], 0.0
+        for g in gs:
+            ws = [(w["s"], w["e"]) for w in g.get("words") or []]
+            ok = g["s"] < g["e"] and g["s"] >= prev - 0.001 and all(a <= b for a, b in ws) and all(x[0] <= y[0] for x, y in zip(ws, ws[1:]))
+            if not ok:
+                bad.append(f"{g['s']:.2f} s")
+            prev = g["e"]
+        return (len(bad) if not bad else f"{len(bad)}: {', '.join(bad[:4])}"), not bad
+    r.check("timings monotonic (no overlap, words in order)", "0 out of order", order, "essential")
+    def inside():
+        D = round(probe(need(p.acut, "A-cut"))["duration"], 3)
+        if not gs:
+            return "no groups", False
+        a, b = gs[0]["s"], gs[-1]["e"]
+        return f"{a:.2f} to {b:.2f} of {D:.2f} s", a >= 0 and b <= D
+    r.check("groups inside the A-cut", "0 to A-cut length", inside, "essential")
+    r.check("captions match the transcript (word errors)", "0", lambda: caption_errors(p, c), "essential")
+    if c.get("srt"):
+        srt = next((x for x in (p.captions / f"{p.slug}.srt", p.final_file(".srt")) if x.exists()), None)
+        def has():
+            if not srt:
+                return "missing", False
+            old = srt.stat().st_mtime < cj.stat().st_mtime - 1
+            cues = srt.read_text().count(" --> ")
+            return f"{srt.relative_to(p.root)}, {cues} cues" + (", older than captions.json" if old else ""), cues == len(gs) and not old
+        r.check(f"{p.slug}.srt (delivery {s.get('delivery')})", f"{len(gs)} cues", has, "essential")
+    else:
+        r.skip(f"{p.slug}.srt", "present", f"delivery {s.get('delivery')}: no SRT asked for")
+
+
 def v_audio(r, p, f=None):
+    from . import audio
     v = pathlib.Path(f) if f else p.audio / "voice.wav"
+    VOICE_I, VOICE_TOL = audio.settings(p.reel)["voice_lufs"], audio.VOICE_TOL
     names = [("length change vs A-cut (s)", "<= 1 frame (0.033)"), (f"voice loudness (LUFS)", f"{VOICE_I} ± {VOICE_TOL}"),
              ("noise floor in pauses (dBFS)", f"<= {NOISE_MAX}"), ("sample peak (dBFS)", "< 0")]
     if not v.exists():
         for n, t in names:
-            r.skip(n, t, "no work/audio/voice.wav yet (the voice chain arrives with WS5)")
+            r.skip(n, t, "no work/audio/voice.wav yet (run `reelkit voice`)")
         return
     def dur():
         d = round(abs(probe(v)["duration"] - probe(p.acut)["audio"]["duration"]), 3)
@@ -257,12 +326,16 @@ def v_storyboard(r, p, f=None):
             py = p.work / ".venv/Scripts/python.exe"
         if not py.exists():
             raise Skip("no work/.venv with opencv (reel-storyboard step 2 makes it)")
-        y = rl.r.get("title_y")
-        if y is None:
+        from . import layout as L
+        if rl.r.get("title_y") is None and (L.resolve(rl)["title"].get("slot") or "auto") in ("auto", "chest") and L.resolve(rl)["title"].get("y") is None:
             return "no title_y in reel.json", False
+        y = L.title_y(rl)
         h = T.height(rl)
+        x0, y0, x1, y1 = L.inside(L.resolve(rl)["zones"])
+        cb = L.caption_box(rl)
         # every 2 s: `reelkit titlecheck` already sampled every 0.5 s; this re-checks the slot in the budget
-        args = [str(py), str(THR / "scripts/title_safe_check.py"), str(rl.acut), "--title-h", str(h), "--every", "2"]
+        args = [str(py), str(THR / "scripts/title_safe_check.py"), str(rl.acut), "--title-h", str(h), "--every", "2",
+                "--safe-top", str(L.title_top(L.resolve(rl)["zones"])), "--safe-bottom", str(y1), "--captions-top", str(cb["y"]), "--captions-h", str(cb["h"])]
         if T.exits(rl):
             args += ["--until", f"{rl.title_end:.2f}"]
         if T.style(rl) == "intro":
@@ -276,7 +349,7 @@ def v_storyboard(r, p, f=None):
             raise Skip(d["error"])
         limit = d["head_top_min"] - 16
         above = d["safe_top"] <= y and y + h <= limit
-        below = any(k != "top" and not k.startswith("top_") and y >= s["top"] and y + h <= 1600 for k, s in d["slots"].items())
+        below = any(k != "top" and not k.startswith("top_") and y >= s["top"] and y + h <= y1 for k, s in d["slots"].items())
         return f"y {y} to {y + h}, head top {d['head_top_min']}", above or below
     r.check("title clears the head (titlecheck)", "inside a passing slot", title)
 
@@ -289,8 +362,20 @@ def v_storyboard(r, p, f=None):
         r.check(what, "present, newer than scenes.json", fn, "essential")
     fresh(p.contact_sheet, "contact sheet")
     fresh(p.storyboard_md, "storyboard.md")
-    r.skip("elements inside the platforms' safe zones", "0 outside", "safe zones arrive with WS8")
-    r.skip("no zone overlap", "0 overlaps", "safe zones arrive with WS8")
+    def zone_rows():
+        from . import layout as L
+        rl = reel()
+        if "v" not in box:
+            box["v"] = [x for x in L.check(L.elements(rl), L.resolve(rl)) if x["level"] == "error"]
+        return box["v"]
+    def outside():
+        v = [x for x in zone_rows() if "overlaps" not in x["msg"]]
+        return (f"{len(v)}: {v[0]['msg']}" if v else 0), not v
+    def overlap():
+        v = [x for x in zone_rows() if "overlaps" in x["msg"]]
+        return (f"{len(v)}: {v[0]['msg']}" if v else 0), not v
+    r.check("elements inside the platforms' safe zones", "0 outside", outside, "essential")
+    r.check("no zone overlap", "0 overlaps", overlap, "essential")
     r.skip("every claim has a picture or a note", "all", "judged on the contact sheet at the stop (not a code check)")
 
 
@@ -320,7 +405,15 @@ def v_build(r, p, f=None):
                         miss.append(s)
         return (len(miss) if not miss else f"{len(miss)}: {', '.join(miss[:3])}"), not miss
     r.check("missing local assets", "0", assets, "essential")
-    r.skip("SFX count within budget", "<= budget per 10 s", "the SFX budget arrives with WS6")
+    def sfx_budget():
+        if "sfx_budget" not in b:
+            raise Skip("build.json from before the SFX budget (`reelkit build` again)")
+        from .sfx import peak_density
+        most = peak_density(b.get("sfx", []))
+        over = b.get("sfx_over_budget")
+        val = f"{most} at most in 10 s, {len(b.get('sfx_dropped', []))} dropped" + (f"; over from {over[0]} s" if over else "")
+        return val, most <= b["sfx_budget"]
+    r.check("SFX count within budget", f"<= {b.get('sfx_budget', 3)} per 10 s", sfx_budget, "essential")
 
     def hfcheck():
         from .render import check
@@ -344,20 +437,37 @@ def _master(p, f):
 def v_master(r, p, f=None):
     m = _master(p, f)
     print(f"master: {m.name}")
-    final_rows(r, m, expected_len(p))
+    final_rows(r, m, expected_len(p), tgt=targets(p, platform_of(m)))
+
+    box = {}
+    def rows():
+        if "rows" not in box:
+            from .audio import sfx_check
+            ts = re.search(r"_(\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d)$", m.stem)
+            b = load(need(p.project / "build.json", "build.json"))
+            if not b.get("sfx"):
+                raise Skip("no SFX in this build")
+            if b.get("voice"):       # stems: the summed mix against voice.wav and the SFX stem
+                mix = need(ts and m.with_name(f"mix_{ts.group(1)}.wav"), "summed mix beside the master (mix_<timestamp>.wav)")
+                box["rows"] = sfx_check(mix, p.root / b["voice"], b["sfx"], b.get("sfx_stem") and p.root / b["sfx_stem"], b.get("voice_lufs"))
+            else:
+                mix = need(ts and m.with_name(f"mix_{ts.group(1)}.mp4"), "raw mix beside the master (mix_<timestamp>.mp4)")
+                box["rows"] = sfx_check(mix, p.project / b["video"], b["sfx"])
+        return box["rows"]
 
     def audible():
-        from .audio import sfx_check
-        ts = re.search(r"_(\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d)$", m.stem)
-        mix = need(ts and m.with_name(f"mix_{ts.group(1)}.mp4"), "raw mix beside the master (mix_<timestamp>.mp4)")
-        b = load(need(p.project / "build.json", "build.json"))
-        if not b.get("sfx"):
-            raise Skip("no SFX in this build")
-        rows = sfx_check(mix, p.project / b["video"], [(e["t"], e["name"]) for e in b["sfx"]])
-        bad = [f"{x['sfx']} at {x['t']}" for x in rows if not x["audible"]]
-        return (f"{len(rows) - len(bad)} of {len(rows)}" + (f"; quiet: {', '.join(bad[:4])}" if bad else "")), not bad
+        rs = rows()
+        bad = [f"{x['sfx']} at {x['t']}" for x in rs if not x["audible"]]
+        return (f"{len(rs) - len(bad)} of {len(rs)}" + (f"; quiet: {', '.join(bad[:4])}" if bad else "")), not bad
     r.check("every SFX audible (>= 10 dB over residue)", "all", audible)
-    r.skip("every SFX under the voice by its margin", "sfx_level ± 3 dB", "SFX levels arrive with WS5 and WS6")
+
+    def margin():
+        rs = [x for x in rows() if "margin_ok" in x]
+        if not rs:
+            raise Skip("build made before SFX levels (`reelkit build` again)")
+        bad = [f"{x['sfx']} at {x['t']}: {x['under_db']} vs {x['target_under_db']}" for x in rs if not x["margin_ok"]]
+        return (f"{len(rs) - len(bad)} of {len(rs)}" + (f"; off: {', '.join(bad[:3])}" if bad else "")), not bad
+    r.check("every SFX under the voice by its margin (dB)", "placed margin ± 3", margin)
 
 
 def v_render(r, p, f=None):
@@ -366,7 +476,7 @@ def v_render(r, p, f=None):
     D = expected_len(p)
     if r.want("full"):
         scan(m, 2.0)            # one pass for the picture rows and the loudness rows
-    final_rows(r, m, D)
+    final_rows(r, m, D, tgt=targets(p, platform_of(m)))
     def frames():
         n = probe(m)["video"]["frames"]
         if not D:
@@ -376,17 +486,10 @@ def v_render(r, p, f=None):
     picture_rows(r, m, 2.0)      # a held plate can sit still for a second; 2 s frozen is a fault
 
     def caps():
-        cj = need(p.captions / "captions.json", "work/captions/captions.json (captions stage arrives with WS15)")
-        from . import transcript as tx
-        c = load(cj)
-        got = [tx.norm(w if isinstance(w, str) else w.get("w") or w.get("text", "")) for g in c.get("groups", [])
-               for w in (g.get("words") or str(g.get("text", "")).split())]
-        name = p.acut.stem[:-5] if p.acut.stem.endswith("-norm") else p.acut.stem
-        wj = need(next((x for x in (p.transcripts / f"{name}.words.json", p.transcripts / "acut.words.json") if x.exists()), None), "A-cut words.json")
-        exp = [tx.norm(w["w"]) for w in tx.load_words(wj)]
-        import difflib
-        err = sum(max(a2 - a1, b2 - b1) for op, a1, a2, b1, b2 in difflib.SequenceMatcher(None, exp, [g for g in got if g], autojunk=False).get_opcodes() if op != "equal")
-        return err, err == 0
+        c = load(need(p.captions / "captions.json", "work/captions/captions.json (run `reelkit captions`)"))
+        if c.get("burned") is False:
+            raise Skip("captions are not burned in (style none or delivery srt)")
+        return caption_errors(p, c)
     r.check("captions match the transcript (word errors)", "0", caps, "essential")
     flag = p.reel.get("ai_review", profile().get("ai_review", False))
     if flag:
@@ -404,8 +507,13 @@ def v_deliver(r, p, f=None):
         r.check(f"{mp4.name}", "present", lambda mp4=mp4: (("present" if mp4.exists() else "missing"), mp4.exists()), "final")
         r.check(f"{txt.name}", "present", lambda txt=txt: (("present" if txt.exists() else "missing"), txt.exists()), "essential")
         if mp4.exists():
-            final_rows(r, mp4, D, pre=f"{k}: ")
-    r.skip(f"{p.slug}.srt", "present", "the captions stage (WS15) writes it")
+            final_rows(r, mp4, D, pre=f"{k}: ", tgt=targets(p, k))
+    cj = p.captions / "captions.json"
+    if cj.exists() and load(cj).get("srt"):
+        srt = p.final_file(".srt")
+        r.check(srt.name, "present", lambda: (("present" if srt.exists() else "missing"), srt.exists()), "essential")
+    else:
+        r.skip(f"{p.slug}.srt", "present", "no captions.json, or its delivery is burned only")
     r.skip(f"{p.slug}-cover.jpg", "present", "the thumbnail stage (WS9) writes it")
     if "youtube" in keys:
         r.skip(f"{p.slug}-thumb.jpg", "present", "the thumbnail stage (WS9) writes it")

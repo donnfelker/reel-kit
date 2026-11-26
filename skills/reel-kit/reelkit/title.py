@@ -4,7 +4,7 @@ Fully visible on frame 0 (the thumbnail), no entrance. title_style:
   intro   large Display text fitted to the column (about 96 to 120 px), 0 to title_end (default 4 s)
   none    no title
 A title that ends before the reel does leaves with a short exit and a whoosh.
-Placement (title_y) comes from talking-head/scripts/title_safe_check.py, never a fixed top."""
+Placement: layout.title_y (style layout.title.slot; auto = title_y from talking-head/scripts/title_safe_check.py), never a fixed top."""
 import html, re
 
 SYMBOLS = "→←↑↓↔✓✗×•…★"   # set in the Body font: display fonts often lack them (many have no arrow)
@@ -100,8 +100,9 @@ def band_html(reel):
 
 
 def _style(reel):
-    """top from title_y; the size from size() (54 px pinned, fitted for intro, or title_size)."""
-    st = f'top: {reel.r.get("title_y", 220)}px'
+    """top from layout.title_y (the style's title slot, or reel.json title_y); the size from size() (54 px pinned, fitted for intro, or title_size)."""
+    from .layout import title_y
+    st = f'top: {title_y(reel)}px'
     sz = size(reel)
     return st + (f"; font-size: {sz}px" if sz != 54 else "")
 

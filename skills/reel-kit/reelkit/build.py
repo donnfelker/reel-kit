@@ -2,45 +2,20 @@
   index.html            the video (baked picture track or the A-cut), plates on the main timeline, SFX
   compositions/title.html, compositions/captions.html
   assets/               every file the project uses, copied in (no missing_local_asset)
-  build.json            what was built: video, SFX events (render uses it for the audibility check)
+  build.json            what was built: video, voice, SFX events and stems (render mixes and checks from it)
+  work/audio/sfx.wav    the SFX stem: every kept event at the voice level minus sfx_level, plus its trim
+  work/audio/music.wav  the music stem, only when audio.music names a file
 Simple preset = no scenes.json (A-roll + title + captions). Re-running rewrites the generated files only.
 """
-import json, pathlib, shutil
-from .core import sfx_path, die, dump, load, probe, profile, theme, theme_name
-from . import captions, plates as P, title as T
-
-SFX_LEN = {}
-
-
-def sfx_len(name):
-    if name not in SFX_LEN:
-        SFX_LEN[name] = round(probe(sfx_path(name))["duration"], 3)
-    return SFX_LEN[name]
-
-
-def scene_sfx(reel, taken):
-    """A whoosh on every cut into or out of B-roll/photo/blur that no plate SFX covers; pops on montage scenes."""
-    ev, alt = [], ["w5", "w2"]
-    for a, b in zip(reel.scenes, reel.scenes[1:]):
-        if b.get("sfx") is False:
-            continue
-        if "montage" in b:
-            ev.append((b["s"], f"pop{min(int(b['montage']), 4)}"))
-            continue
-        if "aroll" == a["kind"] == b["kind"]:
-            continue
-        t = b["s"] - 0.05
-        if any(abs(t - x) < 0.3 for x, _ in taken + ev):
-            continue
-        ev.append((t, alt[len(ev) % 2]))
-    return ev
-
+import hashlib, json, pathlib, shutil
+from .core import die, dump, ffmpeg, load, probe, profile, theme, theme_name
+from . import audio as A, captions, plates as P, sfx as S, title as T
 
 def build(reel, project=None, video=None):
     out = reel.path(project) if project else reel.p.project
     if (out / "index.html").exists() and not (out / "build.json").exists():
         die(f"{out}/index.html was not written by reelkit; build into a new folder (--project project-kit)")
-    for d in ("assets/sfx", "assets/media", "compositions", "renders"):
+    for d in ("assets/media", "compositions", "renders"):
         (out / d).mkdir(parents=True, exist_ok=True)
     name = theme_name(reel.r)
     theme(name, out)
@@ -74,7 +49,7 @@ def build(reel, project=None, video=None):
                     copy(sl[k])
 
     # plates on the main timeline
-    layers, js, events = [], [], []
+    layers, js = [], []
     split = [p for p in reel.plates if p["type"] == "split"]
     for p in reel.plates:
         if p["type"] == "split":
@@ -84,20 +59,27 @@ def build(reel, project=None, video=None):
                           f'data-start="{p["cut_at"]}" data-duration="{dur:.3f}" style="z-index: 2; opacity: 0; clip-path: {P.SPLIT["head_clip"]}"></video>')
         layers.append(P.html_for(p, reel, assets=assets))
         js += P.js_for(p)
-        events += P.sfx_for(p)
-    if reel.sc and reel.sc.get("sfx_auto", True):
-        events += scene_sfx(reel, events)
-    if T.style(reel) != "none":
-        events += T.sfx_for(reel)    # a whoosh on the title's exit, when it leaves before the end
-    for e in (reel.sc or {}).get("sfx", []):
-        events.append((reel.t(e["t"]), e["name"]))
-    events = sorted((max(0.0, round(t, 3)), n) for t, n in events if t < D - 0.05)
+    # SFX: the approved events, the budget, then one stem placed against the voice
+    st = A.settings(reel.r)
+    under = A.sfx_under(st)
+    voice = reel.p.audio / "voice.wav"
+    if not voice.exists():
+        print(f"warn: no {voice.relative_to(reel.root)} (run `reelkit voice`); placing SFX against the A-cut audio")
+        voice = reel.acut
+    voice_i = A.stereo_i(voice)
+    ev = S.events(reel) if under is not None else []
+    kept, dropped, over = S.budget(ev, int(st["sfx_budget"]))
+    tag = "" if out.resolve() == reel.p.project.resolve() else f"-{out.name}"
+    reel.p.audio.mkdir(parents=True, exist_ok=True)
+    stem = A.sfx_stem(kept, D, voice_i, under, reel.p.audio / f"sfx{tag}.wav") if kept else None
+    music = None
+    if st.get("music"):
+        music = A.music_stem(st["music"], voice, D, voice_i, st, reel.p.audio / f"music{tag}.wav")
     audio = []
-    for k, (t, n) in enumerate(events):
-        if not (out / f"assets/sfx/{n}.wav").exists():
-            shutil.copy(sfx_path(n), out / f"assets/sfx/{n}.wav")
-        d = min(sfx_len(n), D - t)
-        audio.append(f'      <audio id="sfx-{k}" class="clip" src="assets/sfx/{n}.wav" data-start="{t:.3f}" data-duration="{d:.3f}" data-track-index="{2 + k % 2}" data-volume="1"></audio>')
+    for k, (f, kind) in enumerate([(stem, "sfx"), (music and pathlib.Path(music["file"]), "music")]):
+        if f:     # a 16-bit copy so the HyperFrames preview plays the same sounds; render mixes the stems itself
+            ffmpeg("-i", f, "-c:a", "pcm_s16le", out / f"assets/{kind}-stem.wav")
+            audio.append(f'      <audio id="{kind}-stem" class="clip" src="assets/{kind}-stem.wav" data-start="0" data-duration="{D:.3f}" data-track-index="{2 + k}" data-volume="1"></audio>')
 
     cap, ngroups = captions.composition(reel, css)
     (out / "compositions/captions.html").write_text(cap)
@@ -157,11 +139,20 @@ def build(reel, project=None, video=None):
                   "paths": {"blocks": "compositions", "components": "compositions/components", "assets": "assets"},
                   "media": {"autoProxy": True}, "authoringSkill": "hyperframes"})
     pj = video.with_suffix(".json") if video.name == "picture.mp4" else None
+    rel = lambda f: str(pathlib.Path(f).relative_to(reel.root)) if f else None
+    idx_sha = hashlib.sha256((out / "index.html").read_bytes()).hexdigest()
+    row = lambda e: {k: e[k] for k in ("t", "name", "kind", "why", "auto", "gain_db_applied", "under_db", "dropped") if k in e}
     dump(out / "build.json", {"video": f"assets/{video.name}", "duration": D, "theme": name,
                               "picture_hash": load(pj).get("hash") if pj and pj.exists() else None,
-                              "sfx": [{"t": t, "name": n} for t, n in events], "caption_groups": ngroups,
-                              "plates": [p["id"] for p in reel.plates], "title_end": reel.title_end if has_title else None})
-    density = len([n for _, n in events if n.startswith("w")]) / D * 4 if D else 0
-    print(f"{out}: {ngroups} caption groups, {len(reel.plates)} plates, {len(events)} sfx "
-          f"({density:.1f} whooshes per 4 s; aim for about 1), video assets/{video.name}")
+                              "voice": rel(voice), "voice_lufs": voice_i, "sfx_level": st["sfx_level"], "sfx_under_db": under,
+                              "sfx_budget": int(st["sfx_budget"]), "sfx_stem": rel(stem), "music_stem": rel(music and music["file"]),
+                              "sfx": [row(e) for e in kept], "sfx_dropped": [row(e) for e in dropped],
+                              "sfx_over_budget": [round(e["t"], 2) for e in over] if over else None, "index_sha256": idx_sha,
+                              "caption_groups": ngroups, "plates": [p["id"] for p in reel.plates], "title_end": reel.title_end if has_title else None})
+    print(f"{out}: {ngroups} caption groups, {len(reel.plates)} plates, {len(kept)} sfx (sfx_level {st['sfx_level']}, "
+          f"{S.peak_density(kept)} at most in any 10 s, budget {st['sfx_budget']}), video assets/{video.name}")
+    for e in dropped:
+        print(f"  dropped {e['name']} at {e['t']:.2f} s ({e['why']}): {e['dropped']}")
+    if over:
+        print(f"  still over budget from {over[0]['t']:.2f} s: turn off a sound there (\"sfx\": false on the plate, item or scene)")
     return out

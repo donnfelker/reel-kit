@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0 (2026-11-25)
+
+- Audio is a DSP stage: `reelkit voice` (local, Auphonic or none; `natural` and `broadcast` presets, `sm7b` kept as an alias; Stop 1 before/after preview). SFX and music stems placed against the voice, a plain summed mix, per-platform masters at -14 LUFS and -1.0 dBTP, a two-sided SFX check. Keys come from the environment, then the workspace `.reel-kit/.env`.
+- SFX library by role with per-sound trims (`library.json`), automatic events written into `scenes.json` and approved in the storyboard, a budget of 3 per 10 s.
+- Layout and safe zones: platform profiles (Instagram, Facebook, TikTok, YouTube Shorts, Stories), `layout` in the style, a zone and overlap check in `validate` and `verify storyboard`, a zone overlay and legend on the contact sheet and frame grids (`--no-zones` hides it).
+- New `reel-captions` skill and `reelkit captions`: word-pop, one-word, line and karaoke styles from `captions.json`, burned in plus SRT by default, preview strips, `reelkit verify captions`.
+- `reel.json` stores the folder version as `folder_layout` (it was `layout`, which clashed with layout settings).
+
 ## 2.0.0 (2026-11-25)
 
 Breaking: legacy templates removed, uploading removed, new folder layout and workspaces.

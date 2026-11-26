@@ -1,7 +1,8 @@
-"""Render a reelkit project: check -> render the raw mix -> SFX audibility -> [SM7B] Instagram master -> QA.
-Every file is timestamped; nothing is overwritten."""
-import json, pathlib, subprocess
-from .core import die, hf, load, sh, stamp
+"""Render a reelkit project: check -> render the picture -> mix the stems (voice, SFX, music) -> two-sided SFX check
+-> one master per platform -> QA. Every file is timestamped; nothing is overwritten.
+A project whose index.html changed after `reelkit build` (a hand-made variant) masters the HyperFrames mix instead."""
+import hashlib, json, pathlib, subprocess
+from .core import die, find_root, hf, load, profile, sh, stamp
 from . import audio, qa
 
 
@@ -26,31 +27,55 @@ def check(project):
     return d, errs
 
 
-def render(project, name, eq=False, target=-14.5, skip_check=False, renders=None, review=None):
-    """Mix and masters go to `renders` (work/renders), the frame grid to `review`; both default to project/renders."""
+def render(project, name, skip_check=False, renders=None, review=None, picture=None):
+    """Mix and masters go to `renders` (work/renders), the frame grid to `review`; both default to project/renders.
+    picture: an earlier render to reuse (skips HyperFrames; for a new SFX level, music or voice only)."""
     project = pathlib.Path(project).resolve()
+    root = find_root(project) or project
     renders = pathlib.Path(renders or project / "renders")
     review = pathlib.Path(review or renders)
     renders.mkdir(parents=True, exist_ok=True)
     review.mkdir(parents=True, exist_ok=True)
     b = load(project / "build.json")
-    if not skip_check:
+    stems = bool(b.get("voice")) and b.get("index_sha256") == hashlib.sha256((project / "index.html").read_bytes()).hexdigest()
+    if picture and not stems:
+        die("--picture needs a project built by this kit version and unchanged since (`reelkit build` again)")
+    if not skip_check and not picture:
         d, errs = check(project)
         if errs:
             print(json.dumps(errs, indent=1)[:4000])
             die(f"hyperframes check: {len(errs)} error(s); fix them before rendering")
     ts = stamp()
-    mix = renders / f"mix_{ts}.mp4"
-    sh([*hf(), "render", "--format", "mp4", "-o", mix, "--quiet"], cwd=project)
-    rep = {"mix": str(mix)}
-    ev = [(e["t"], e["name"]) for e in b.get("sfx", [])]
-    if ev:
-        rows = audio.sfx_check(mix, project / b["video"], ev)
-        quiet = [r for r in rows if not r["audible"]]
-        rep["sfx"] = {"count": len(rows), "not_audible": quiet}
-    base = renders / f"{name}{'_sm7b' if eq else ''}_ig-master_{ts}"
-    rep["master"] = audio.master(mix, base, target, eq=eq)
-    rep["file"] = str(base) + ".mp4"
+    rep = {}
+    if picture:
+        vid = pathlib.Path(picture).resolve()
+    else:
+        vid = renders / (f"picture_{ts}.mp4" if stems else f"mix_{ts}.mp4")
+        sh([*hf(), "render", "--format", "mp4", "-o", vid, "--quiet"], cwd=project)
+    rep["picture"] = str(vid)
+    if stems:
+        voice = root / b["voice"]
+        mix = audio.mix(voice, renders / f"mix_{ts}.wav", b.get("sfx_stem") and root / b["sfx_stem"], b.get("music_stem") and root / b["music_stem"])
+        ev = b.get("sfx", [])
+        rows = audio.sfx_check(mix, voice, ev, root / b["sfx_stem"], b.get("voice_lufs")) if ev else []
+    else:
+        print("index.html changed after the build: mastering the HyperFrames mix (its own SFX levels)")
+        mix, voice, ev = vid, project / b["video"], b.get("sfx", [])
+        rows = audio.sfx_check(mix, voice, ev) if ev else []
+    rep["mix"] = str(mix)
+    if rows:
+        rep["sfx"] = {"count": len(rows), "not_audible": [r for r in rows if not r["audible"]],
+                      "off_margin": [r for r in rows if r.get("margin_ok") is False]}
+    s = audio.settings(load(root / "reel.json") if (root / "reel.json").exists() else None)
+    rep["masters"] = {}
+    for tag, plat in audio.master_tags(profile().get("platforms")).items():
+        lufs, tp = audio.master_target(s, plat)
+        base = renders / f"{name}_{tag}-master_{ts}"
+        m = audio.master(mix, base, lufs, tp, video=vid)
+        m["file"] = str(base) + ".mp4"
+        rep["masters"][tag] = m
+    first = next(iter(rep["masters"].values()))
+    rep["master"], rep["file"] = first, first["file"]
     rep["qa"] = qa.streams(rep["file"], b.get("duration"))
     rep["grid"] = str(qa.grid(rep["file"], review / f"{name}_grid_{ts}.png"))
     print(json.dumps(rep, indent=1))

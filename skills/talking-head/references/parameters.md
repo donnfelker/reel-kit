@@ -18,10 +18,10 @@
 | Typing length | 0.95 s (example) | unclear | Typed-text length [INFERRED] |
 | Caption words per group | 3 (`caption_words` in reel.json or profile) | variable | Fewer for big type, more for small |
 | Caption active scale / gap | 1.06 / 24 px | invariant | |
-| Final gain | G | variable | `-14.5 - I` measured after the 35 Hz high-pass (`reelkit master`) |
+| Final gain | G | variable | `target - I` measured after the 35 Hz high-pass, raised again if the limiter took more than 0.2 LU (`reelkit master`) |
 | Limiter | `aresample=192000,alimiter=limit=0.794:attack=5:release=60:level=disabled,aresample=48000` (true-peak safe); the 0.841 limiter at 48 kHz is only for A-cut working levels | invariant | |
-| Target loudness | -14.5 LUFS (-14 to -15), true peak ≤ -1.5 dBTP, 35 Hz high-pass (Instagram master, references/audio.md) | invariant | |
-| True peak | ≤ -1.5 dBTP on the encoded MP4 (master lands at -2.0) | invariant | |
+| Target loudness | -14 ± 0.5 LUFS, 35 Hz high-pass (`audio.master_lufs`, per platform in `audio.platforms`; references/audio.md) | default | |
+| True peak | ≤ -1.0 dBTP on the encoded MP4 (`audio.true_peak`; the limiter sits 0.5 dB under it) | default | |
 | Hook pad | 0.12 s before, 0.15 s after | invariant | |
 | Hook fades | 30/40 ms | unclear | |
 | Hooks loudness | match A-cut measured value | invariant rule | |

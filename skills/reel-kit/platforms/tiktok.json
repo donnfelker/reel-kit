@@ -1,0 +1,32 @@
+{
+ "name": "tiktok",
+ "label": "TikTok",
+ "size": [
+  1080,
+  1920
+ ],
+ "about": "Zones are px from each edge of a 1080x1920 frame as [soft, hard]: the soft line is where the UI ends on most phones, the hard limit where it ends on the largest. validate fails an element past the hard limit.",
+ "zones": {
+  "top": [
+   130,
+   160
+  ],
+  "bottom": [
+   480,
+   485
+  ],
+  "left": [
+   0,
+   0
+  ],
+  "right": [
+   120,
+   140
+  ]
+ },
+ "notes": {
+  "top": "the Following / For You tabs and search",
+  "bottom": "the caption stack, sounds and overlays",
+  "right": "the right rail of profile, like, comment, save and share"
+ }
+}

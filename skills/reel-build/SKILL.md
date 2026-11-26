@@ -21,25 +21,27 @@ description: Turn an approved reel storyboard into a HyperFrames project and ren
    $K build --simple --project work/project-plain   # only when comparing against a plain cut
    ```
    - The kit copies every asset in (video, images, cutouts, SFX) and writes `index.html`, `compositions/title.html`, `compositions/captions.html` and `build.json`.
-   - It prints the whoosh density: aim for about 1 per 4 s, since far fewer felt flat.
+   - It places the SFX approved in `scenes.json` at the voice level minus `sfx_level` into `work/audio/sfx.wav`, keeps at most 3 per 10 s (plate and title exits dropped first, then B-roll whooshes) and lists what it dropped. Show the dropped list at Stop 3.
    - It won't write into a project it didn't create. Use a new `--project` folder for those.
 3. **Render** (the contact sheet approved at Stop 2 is the look-before-render; no separate snapshot step):
    ```sh
-   $K render --name <slug>_<theme>[_variant] [--sm7b]
+   $K render --name <slug>_<theme>[_variant]
    ```
    This runs, in order:
    1. `hyperframes check` (stops on errors, prints warnings).
-   2. The raw mix render to `work/renders/mix_<TS>.mp4`.
-   3. The SFX audibility check on the raw mix.
-   4. The SM7B EQ, if asked.
-   5. The Instagram master: `work/renders/<name>[_sm7b]_ig-master_<TS>.mp4` and `.wav`.
+   2. The picture render to `work/renders/picture_<TS>.mp4`.
+   3. The mix (reel-audio): `work/audio/voice.wav` + the SFX stem + the music stem, summed into `work/renders/mix_<TS>.wav`.
+   4. The two-sided SFX check on that mix: every sound audible, and under the voice by its placed margin ± 3 dB.
+   5. A master per platform: `work/renders/<name>_ig-master_<TS>.mp4` and `.wav` (and `_yt-` when YouTube is a platform).
    6. QA: length, audio not longer than video, last frame not black.
    7. A frame grid in `review/`.
 
+   Only the SFX level, music or voice changed? `$K build`, then `$K render --name <name> --picture work/renders/picture_<TS>.mp4` skips the picture render.
+
    A 48 s reel with 18 SFX takes under a minute end to end.
 4. **Run the checks:** `$K verify build` after `$K build` (assets, plates, HyperFrames check), then `$K verify master` and `$K verify render` after the render (loudness, true peak, length, 1080x1920 at 30 fps, frame count, black and frozen frames, SFX audible). Passing is `0 failed` on each; Stop 3 is never shown with a failure. Then check the report and the grid yourself:
-   - `sfx.not_audible` is empty;
-   - `master.ok` is true (-14 to -15 LUFS, TP ≤ -1.5 dBTP);
+   - `sfx.not_audible` and `sfx.off_margin` are empty;
+   - `master.ok` is true for every master (-14 ± 0.5 LUFS, TP ≤ -1.0 dBTP);
    - `qa.last_frame_black` is false.
    - on the grid, no card wraps onto a second line where the contact sheet showed one (orphans like "on.").
 
@@ -59,9 +61,8 @@ description: Turn an approved reel storyboard into a HyperFrames project and ren
   - Centered, ink on paper, no accent.
   - `title_end` hides it after the hook. Symbols are set in the Body font.
 - **Captions:**
-  - Built from the A-cut words, never the raw clip.
-  - `pills`: the active word in accent at 1.06x, words 24 px apart, band y 1122 to 1234.
-  - `oneword`: white words at y 1330.
+  - Drawn from `work/captions/captions.json` (reel-captions). The build never regroups words; with no captions.json it makes the same groups in memory and says so.
+  - Style, position and size come from captions.json: change them with reel-captions and `$K captions`, then rebuild.
   - During split windows, captions move to y 902 in ink.
   - Short-group tweens are clamped (avoids `gsap_tween_tail`).
 - **Layers:**

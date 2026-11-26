@@ -64,7 +64,7 @@ Nothing is skipped. `/reel-kit:talking-head` does each step in order, or says in
 | 2 | A-cut: transcribe, drop retakes, keep natural pauses, level the dialogue | **Stop 1**: approve the cut; choose motion graphics (Full) or title and captions only (Simple) |
 | 3 | Storyboard: one scene per beat, classify each graphic, reuse saved templates, check title placement, make the contact sheet | **Stop 2**: approve the plan |
 | 4 | Build: motion plates, sound effects on every plate, captions, title card | |
-| 5 | Render, check every sound effect is audible, master for Instagram (-14.5 LUFS, -1.5 dBTP), QA | |
+| 5 | Render, check every sound effect is audible, master per platform (-14 LUFS, -1.0 dBTP), QA | |
 | 6 | Write the caption and YouTube copy | **Stop 3**: review; save new templates |
 | 7 | Hand you the MP4 and copy to post, then record the reel and offer new defaults | |
 
@@ -79,11 +79,12 @@ Nothing is skipped. `/reel-kit:talking-head` does each step in order, or says in
 | **Go from a raw clip to a finished reel (start here)** | `talking-head` |
 | Set up, change, import or export my look | `reel-design-system` |
 | Trim a raw clip, drop retakes, level the voice | `reel-acut` |
+| Caption style, position, SRT, caption previews | `reel-captions` |
 | See the plan as a contact sheet before anything renders | `reel-storyboard` |
 | Build and render the reel, or change a plate or caption style | `reel-build` |
 | Add B-roll, punch-ins, screenshots in a phone frame | `reel-broll` |
 | Cut myself out over the graphics (split windows) | `reel-cutout` |
-| Fix levels, match a retake, "sound like an SM7B", master for Instagram | `reel-audio` |
+| Voice cleanup or Auphonic, "sound like an SM7B", SFX or music levels, match a retake, masters | `reel-audio` |
 | Write the caption and YouTube copy, and record what was decided | `reel-publish` |
 | Use the `reelkit` CLI or its file formats, or add a plate type | `reel-kit` |
 
@@ -96,7 +97,7 @@ Nothing is skipped. `/reel-kit:talking-head` does each step in order, or says in
         ┌──────────┬─────────────────┼──────────────┬──────────────┐
         ▼          ▼                 ▼              ▼              ▼
    reel-acut  reel-storyboard    reel-build     reel-publish   reel-design-system
-     Stop 1   (+ reel-broll,     (+ reel-audio)  Stops 3, 4     first run, or
+     Stop 1   (+ reel-broll,     (+ reel-audio)  Stop 3         first run, or
               reel-cutout)                                      "change my look"
                Stop 2
         └──────────┴─────────────────┼──────────────┴──────────────┘
@@ -167,7 +168,7 @@ reel-kit/
     talking-head/       the orchestrator; themes/, assets/ (fonts, SFX), scripts/, templates/, references/
     reel-kit/           the reelkit CLI (bin/reelkit, reelkit/*.py) and file formats
     reel-design-system/ set up and save each creator's look
-    reel-acut/ reel-storyboard/ reel-build/ reel-broll/ reel-cutout/ reel-audio/ reel-publish/
+    reel-acut/ reel-captions/ reel-storyboard/ reel-build/ reel-broll/ reel-cutout/ reel-audio/ reel-publish/
   scripts/validate.py   skills, manifests, portability, privacy (run before every commit)
 ```
 
