@@ -4,6 +4,7 @@
 
 Breaking: legacy templates removed, uploading removed, new folder layout and workspaces.
 
+- `reelkit verify <stage>`: checks that gate every stop, saved to `review/checks-<stage>.json`, with `checks` levels full, essential and off. Fixed black last-frame detection.
 - Video folder layout: `raw/`, `work/`, `review/`, `final/` with `versions/`, every path in `core.paths()`. New commands `reelkit new`, `reelkit deliver`, `reelkit workspace init/list` and `reelkit migrate` (old video folders and the `$REEL_KIT_HOME` profile). The state folder is the nearest workspace `.reel-kit/`.
 - Removed uploading: `reelkit upload`, Postiz, scheduler and direct posting, and the Stop 4 publish questions. reel-publish writes and lints the copy, hands over the MP4 and copy from `final/`, and records the project.
 - Removed the old hand-built templates (`simple`, `full-example`, `acut`, `storyboard/build_sheet.py`, `captions_head.html`), `build_keep.py`, stale Remotion rules and source codes. One silence rule (pauses over 0.6 s become 0.6 s) and one `caption_words` setting. Neutral example copy, a plate category-to-type table, more private terms.

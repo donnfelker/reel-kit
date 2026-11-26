@@ -37,7 +37,7 @@ description: Turn an approved reel storyboard into a HyperFrames project and ren
    7. A frame grid in `review/`.
 
    A 48 s reel with 18 SFX takes under a minute end to end.
-4. **Check the report and the grid yourself:**
+4. **Run the checks:** `$K verify build` after `$K build` (assets, plates, HyperFrames check), then `$K verify master` and `$K verify render` after the render (loudness, true peak, length, 1080x1920 at 30 fps, frame count, black and frozen frames, SFX audible). Passing is `0 failed` on each; Stop 3 is never shown with a failure. Then check the report and the grid yourself:
    - `sfx.not_audible` is empty;
    - `master.ok` is true (-14 to -15 LUFS, TP ≤ -1.5 dBTP);
    - `qa.last_frame_black` is false.

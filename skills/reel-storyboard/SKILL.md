@@ -50,8 +50,8 @@ No build or render before the user approves this. The sheet is mocked with the b
    - a title over hair;
    - a frame with no picture for its claim.
 
-   Then `open review/contact-sheet.png review/storyboard.md`.
-6. **Checkpoint (stop):** the user approves, answers the open questions and supplies any on-screen text. Fix only what they asked, re-run `$K sheet`, and show it again.
+   Then `$K verify storyboard` (validate, title slot, sheet and storyboard.md newer than scenes.json); passing is `0 failed`. Then `open review/contact-sheet.png review/storyboard.md`.
+6. **Checkpoint (stop):** show the verify table and its skipped rows. The user approves, answers the open questions and supplies any on-screen text. Fix only what they asked, re-run `$K sheet`, and show it again.
 
 ## Notes
 

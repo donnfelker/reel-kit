@@ -16,6 +16,7 @@ description: Audio for talking-head reels: dialogue leveling on the A-cut, match
 | A-cut level | automatic in `$K acut` | -14 LUFS working level; audio trimmed under video |
 | Master | automatic in `$K render`, or `$K master <mix.mp4> <outbase> [--sm7b]` | -14 to -15 LUFS (aim -14.5), TP ≤ -1.5 dBTP on the encoded MP4, LRA 5 to 8 (spoken word near 4.5 to 5 is fine; don't expand it) |
 | SFX audible | automatic in `$K render`, or `$K sfxcheck <raw mix>` | every effect ≥ 10 dB over the residue and above -45 dB |
+| Checks | `$K verify audio` (on `work/audio/voice.wav`), `$K verify master` (newest master) | `0 failed`; voice -14 ± 1 LUFS, pauses ≤ -55 dBFS; master in range, TP ≤ -1.0 dBTP |
 
 ## Matching a retake from another clip
 

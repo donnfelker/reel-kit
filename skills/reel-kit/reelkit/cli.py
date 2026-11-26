@@ -34,6 +34,10 @@ def main(argv=None):
     a = sub.add_parser("bands", help="band RMS for tone matching"); a.add_argument("file"); a.add_argument("--ss"); a.add_argument("--to")
     a = sub.add_parser("probe", help="stream durations, size, fps"); a.add_argument("file")
     sub.add_parser("validate", help="check reel.json + scenes.json")
+    a = sub.add_parser("verify", help="a stage's checks into review/checks-<stage>.json; exits 1 on a failed check")
+    a.add_argument("stage", choices=["ingest", "acut", "audio", "storyboard", "build", "master", "render", "deliver"])
+    a.add_argument("--checks", choices=["full", "essential", "off"], help="default: reel.json checks, else the profile's, else full")
+    a.add_argument("--file", help="the file (or project folder for build) to check instead of the default")
     a = sub.add_parser("picture", help="bake work/picture.mp4 from scenes.json"); a.add_argument("--out")
     a = sub.add_parser("sheet", help="review/contact-sheet.png + review/storyboard.md"); a.add_argument("--plain", type=int, default=0)
     a = sub.add_parser("build", help="write the HyperFrames project (default work/project)"); a.add_argument("--project"); a.add_argument("--video")
@@ -113,6 +117,9 @@ def main(argv=None):
     elif o.cmd in ("loud", "bands"):
         from . import audio
         out(getattr(audio, "loudness" if o.cmd == "loud" else "bands")(o.file, o.ss, o.to))
+    elif o.cmd == "verify":
+        from .verify import verify
+        sys.exit(verify(o.stage, o.checks, file=o.file))
     elif o.cmd == "probe":
         out(probe(o.file))
     elif o.cmd == "qa":

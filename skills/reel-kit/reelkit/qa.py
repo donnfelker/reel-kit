@@ -22,7 +22,7 @@ def streams(video, expect=None):
     v, a = p["video"]["duration"], p.get("audio", {}).get("duration", 0)
     luma = last_frame_luma(video)
     rep = {"video_s": round(v, 3), "audio_s": round(a, 3), "audio_le_video": a <= v + 0.001,
-           "last_frame_luma": luma, "last_frame_black": luma is not None and luma < 16}
+           "last_frame_luma": luma, "last_frame_black": luma is not None and luma < 20}   # video black is Y 16
     if expect:
         rep["length_ok"] = abs(v - expect) < 0.15
     return rep

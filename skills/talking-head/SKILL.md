@@ -133,7 +133,7 @@ Per frame, a pixel is a speck when it is more than 14 levels above its 9 px medi
 
 **Resume.** Progress lives in `reel.json` → `"status": {"stage": "...", "waiting_on": "...", "updated": "<ISO time>"}`. Write it at every stage change and at every stop. On start:
 - `reel.json` in the folder: read `status`, say in one line where it left off, and continue. If `waiting_on` is set, the user's message is the answer.
-- A clip path given: `$K new <clip> [--slug <slug>]`. It makes the video folder (layout below), puts the clip in `raw/` and writes `reel.json` with `"status": {"stage": "acut"}`. If it stops with "which workspace?" (a clip from outside every workspace, such as Downloads), ask with AskUserQuestion, one option per workspace from the message, then run it again with `--workspace <name>`. If it copied the clip across volumes, pass on its delete command for the original; never run it.
+- A clip path given: `$K new <clip> [--slug <slug>]`, then `$K verify ingest` in the new folder. It makes the video folder (layout below), puts the clip in `raw/` and writes `reel.json` with `"status": {"stage": "acut"}`. If it stops with "which workspace?" (a clip from outside every workspace, such as Downloads), ask with AskUserQuestion, one option per workspace from the message, then run it again with `--workspace <name>`. If it copied the clip across volumes, pass on its delete command for the original; never run it.
 - An old folder (`storyboard/`, `project/` or `transcripts/` at the top, or a warning saying so): run `$K migrate` in it first. It records the old paths in `reel.json` and moves nothing.
 - Neither: ask for the clip.
 
@@ -165,7 +165,11 @@ Per frame, a pixel is a speck when it is more than 14 levels above its 9 px medi
 
 **Changes at a stop.** Use the stage skill's "Changes after review", then re-run every later stage up to the same stop on your own. An A-cut change re-runs the title check and the sheet. A scene change re-runs validate, sheet, build and render. Then show that stop again.
 
-**Self-checks before every stop.** Run them, look at the output yourself, and report each in one line. Don't stop with a check skipped.
+**Checks before every stop.** Every stage ends with `$K verify <stage>` (`ingest` after `new`, then `acut`, `audio`, `storyboard`, `build`, `master`, `render`, `deliver`). It writes `review/checks-<stage>.json` (value, target, pass per row), prints the table and exits 1 on a failure. Passing looks like `0 failed`. **A stop is never shown with a failed check:** fix it and run verify again. Put the table in the stop report and list each skipped row with its reason (a row whose stage doesn't exist yet, such as safe zones, says so).
+- Level: `checks` in `reel.json`, else the profile, else `full`; `--checks essential|off` for one run. `essential` skips the rows that decode video (black, frozen, pauses, HyperFrames check, SFX audibility, title check); `off` keeps only the final-file rows. Both still check loudness, true peak, length and resolution on `master`, `render` and `deliver`.
+- AI review (advisory): with `"ai_review": true` in `reel.json` or the profile (default false), at Stop 3 read the frame grid and contact sheet for text overlap, faces covered, readability and pacing gaps. List the findings; they never block.
+
+The verify rows don't cover these; check them yourself and report each in one line:
 - **Stop 1:** word diff clean; `tail_s` 0.05 to 0.5; last frame not black; longest kept pause about 0.6 s; face position reported; the video is not moved unless the user approved it. At every join, look at the frames between the last word and the cut (4 fps tile) for turning away, looking down or reaching.
 - **Stop 2:** `$K validate` clean; title check passed for the slot used; the contact sheet has no overflow, nothing on the chin, nothing past x 940, nothing above y 220.
 - **Stop 3:** render report `sfx.not_audible` empty, `master.ok` true, last frame not black. On the frame grid, check that no card text wraps where the sheet showed one line. If a cutout ran, check its frames on magenta (reel-cutout). Both copy files pass `$K lint`. The template question is in the message (or a line saying every plate came from a template).

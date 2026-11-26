@@ -54,6 +54,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
 | | `$K build [--project work/project]` | the HyperFrames project |
 | Render | `$K render --name <slug>_<theme>[_variant] [--sm7b]` | check, render, SFX check, [SM7B] master, stream/black-frame QA into `work/renders/`; frame grid in `review/` |
 | QA | `$K probe`, `$K qa`, `$K grid <video>`, `$K mattecheck <webm> --line 725` | |
+| Checks | `$K verify <stage> [--checks full\|essential\|off] [--file f]` | stage is ingest, acut, audio, storyboard, build, master, render or deliver; writes `review/checks-<stage>.json` (name, value, target, pass, or skipped with the reason), prints the table, exits 1 on a failure |
 | Publish | `$K lint final/<slug>-instagram.txt --limit 2200` | the profile's `writing_rules` (dashes, banned words) + length |
 | Deliver | `$K deliver [--platforms instagram,youtube]` | copies the newest master, copy files, SRT and thumbnails to `final/<slug>-*` (only what exists; the rest is listed as missing), moves an earlier delivery to `final/versions/v<n>/`, writes `final/README.md` |
 | Look | `$K themepreview <theme> [--still <clip or image>]` | PNG of a theme drawn with the build's CSS (reel-design-system) |

@@ -37,7 +37,7 @@ description: Finish a reel for posting by hand: write the Instagram/Facebook cap
 The kit does not post or schedule. The run ends with files the user posts by hand.
 
 1. Re-read both copy files; the user may have edited them.
-2. `$K deliver`. It copies the newest master, the copy files, the SRT and thumbnails into `final/<slug>-*`, moves an earlier delivery to `final/versions/v<n>/` and writes `final/README.md`. Passing: each platform has its `.mp4` and `.txt` in `final/`.
+2. `$K deliver`. It copies the newest master, the copy files, the SRT and thumbnails into `final/<slug>-*`, moves an earlier delivery to `final/versions/v<n>/` and writes `final/README.md`. Then `$K verify deliver`. Passing: `0 failed` (each platform has its `.mp4` and `.txt`, each `.mp4` meets loudness, true peak, length and resolution).
 3. Show the final MP4 (`$K reveal final/<slug>-instagram.mp4`).
 4. Copy the caption to the clipboard (`$K clip final/<slug>-instagram.txt`) and print the YouTube title and description.
 5. One line on where each file goes: Instagram and Facebook as a Reel with `<slug>-instagram.txt`, YouTube as a Short (under 3 minutes) with `<slug>-youtube.txt`. Once posted, fill in the Posted lines of `final/README.md`.
