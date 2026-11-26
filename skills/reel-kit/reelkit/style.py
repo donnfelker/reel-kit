@@ -30,6 +30,7 @@ KEYS = {     # every style key with its bundled default (None: the stage's own d
     "audio": {},                # provider, preset (natural | broadcast | $STATE/eq/<name>)
     "thumbnail": None,          # how the cover is made; reel-thumbnail reads it (reference style, frame + text, or none)
     "reference": None,          # an optional reference link the style was built from
+    "pacing": None,             # from reel-reference: {"cut_every": s, "broll_share": 0..1, "wpm": n}; the storyboard aims for it
     "checks": None,             # full | essential | off
 }
 STOPS = ("acut", "storyboard", "render")

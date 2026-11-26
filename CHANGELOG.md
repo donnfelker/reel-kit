@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.0 (2026-11-25)
+
+- New `reel-reference` skill and `reelkit reference <url|file>`: measures a reel's cuts, shot looks, motion, colors, loudness and speech pace, samples frames into a reference sheet, and maps it onto a named style (new `pacing` key). `--compare` shows it beside your footage. yt-dlp is an optional `doctor` item.
+- Style packs: `reelkit style export <name>` writes `<name>.reelstyle.zip` (style, theme, licensed fonts, DESIGN.md, templates, SFX with sources, thumbnail style, voice preset, music, a manifest with sha256s). `reelkit style import <file> [--as name]` installs it without overwriting, refuses unsafe or changed packs, and checks the themepreview hash.
+
 ## 2.2.0 (2026-11-25)
 
 - Named styles (`$STATE/styles/<name>/style.json`, `reelkit style list|show|new|confirm|default`). The brief runs once per new style; a confirmed style asks nothing before the A-cut. Every stage reads style keys as bundled < profile < style < reel.json.

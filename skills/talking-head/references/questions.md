@@ -40,7 +40,7 @@ Set `"style": "<name>"` in `reel.json`. The style stays `confirmed: false` until
 | Sound effects | "How loud should the sound effects be?" | **Standard (Recommended)**: a whoosh or pop you notice, 15 dB under your voice. / **Subtle**: 20 dB under. / **Punchy**: 10 dB under. / **None**: no sound effects. | `sfx_level` |
 | Music | "Music under your voice?" | **No music**: voice and sound effects only. / **Yes, I have a track**: give the file; it sits 22 dB under your voice and dips while you talk. | `music`: false or the file path |
 | Thumbnail | "How should the cover and thumbnail be made?" | **Match a reference style you have**: a link, a screenshot or a saved thumbnail style; I copy its text size, placement and treatment. / **Pick a frame from this video and add title text**: I show 3 frames where you look at the camera. / **No thumbnail**: you set it on the platform. A saved thumbnail style is offered first when one exists. | `thumbnail` |
-| Reference | "Is there a reel whose look you want to match? (optional)" | **No** / **Yes**: paste a link or a file path | `reference` |
+| Reference | "Is there a reel whose look you want to match? (optional)" | **No** / **Yes**: paste a link or a file path; run `/reel-kit:reel-reference` on it, which builds this style from it | `reference` |
 
 The voice preset is not in the brief: it's asked at Stop 1 with the preview, and the answer is saved to the style's `audio.preset`.
 

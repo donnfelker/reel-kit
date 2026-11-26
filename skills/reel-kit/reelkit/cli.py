@@ -82,10 +82,16 @@ def main(argv=None):
     a.add_argument("action", choices=["save", "list", "show", "categories"]); a.add_argument("target", nargs="?", help="plate id (save) or template name (show)")
     a.add_argument("--name"); a.add_argument("--category"); a.add_argument("--description")
     sub.add_parser("state", help="print the state folder, profile, themes and SFX folders in use")
-    a = sub.add_parser("style", help="named styles in $STATE/styles/<name>/style.json: list, show [name], new <name> [--from <name>], confirm <name>, default <name>")
-    a.add_argument("action", choices=["list", "show", "new", "confirm", "default"]); a.add_argument("name", nargs="?"); a.add_argument("--from", dest="src")
+    a = sub.add_parser("style", help="named styles in $STATE/styles/<name>/style.json: list, show [name], new <name> [--from <name>], confirm <name>, default <name>, export <name> [--out dir], import <file> [--as name]")
+    a.add_argument("action", choices=["list", "show", "new", "confirm", "default", "export", "import"]); a.add_argument("name", nargs="?", help="style name (import: the .reelstyle.zip)"); a.add_argument("--from", dest="src")
+    a.add_argument("--out", help="export: folder for <name>.reelstyle.zip (default .)"); a.add_argument("--author", help="export: author in the manifest")
+    a.add_argument("--confirm-owned", dest="owned", action="append", default=[], metavar="FILE", help="export: you own FILE or may share it (repeat per file)")
+    a.add_argument("--as", dest="as_name", help="import: install under this name")
     a = sub.add_parser("stops", help="which stops ask the user (profile stops); --set fast, unattended, default or a comma list of acut,storyboard,render")
     a.add_argument("--set", dest="spec")
+    a = sub.add_parser("reference", help="measure a reel to match (URL or file): work/reference/<name>/reference.json + review/reference-<name>-<n>.png; --compare <name>: beside your footage")
+    a.add_argument("src", nargs="?"); a.add_argument("--name"); a.add_argument("--out", help="folder to write to (outside a video folder; default ./reference-<name>)")
+    a.add_argument("--cookies-from-browser", dest="cookies"); a.add_argument("--lang"); a.add_argument("--compare", metavar="NAME")
     sub.add_parser("doctor", help="JSON report of tools the kit needs (ffmpeg, Node, Chrome, Whisper...) with install commands")
     a = sub.add_parser("clip", help="copy a text file to the clipboard (macOS, Windows, Linux)"); a.add_argument("file")
     a = sub.add_parser("reveal", help="show a file in the file manager"); a.add_argument("path")
@@ -270,6 +276,14 @@ def main(argv=None):
             if not (o.target and o.name):
                 die("template save <plate id> --name <name> [--category <category>]")
             out(tp.save(video_root(), o.target, o.name, o.category, o.description))
+    elif o.cmd == "reference":
+        from . import reference as RF
+        if o.compare:
+            out(RF.compare(o.compare))
+        elif not o.src:
+            die("reference <url|file> [--name n], or reference --compare <name>")
+        else:
+            out(RF.run(o.src, o.name, o.out, o.cookies, o.lang))
     elif o.cmd == "doctor":
         from .doctor import report
         r = report()
@@ -293,7 +307,9 @@ def main(argv=None):
         elif not o.name:
             die(f"style {o.action} <name>")
         else:
-            out({"new": lambda: S.new(o.name, o.src), "confirm": lambda: S.confirm(o.name), "default": lambda: S.set_default(o.name)}[o.action]())
+            from . import stylepack as SP
+            out({"new": lambda: S.new(o.name, o.src), "confirm": lambda: S.confirm(o.name), "default": lambda: S.set_default(o.name),
+                 "export": lambda: SP.export(o.name, o.out, o.author, o.owned), "import": lambda: SP.import_(o.name, o.as_name)}[o.action]())
     elif o.cmd == "stops":
         from . import style as S
         out(S.set_stops(o.spec) if o.spec else S.stops_report())

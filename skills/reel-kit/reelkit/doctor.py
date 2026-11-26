@@ -27,6 +27,7 @@ def _install(item):
                     "windows": f"{sys.executable} -m pip install faster-whisper", "linux": f"{sys.executable} -m pip install faster-whisper"},
         "python": {"macos": "brew install python", "windows": "winget install Python.Python.3.12", "linux": lin.format("python3")},
         "fonttools": {o: f"{sys.executable} -m pip install fonttools"},
+        "yt-dlp": {"macos": "brew install yt-dlp", "windows": "winget install yt-dlp.yt-dlp", "linux": f"{sys.executable} -m pip install -U yt-dlp"},
         "clipboard": {"macos": "built in (pbcopy)", "windows": "built in (clip.exe)", "linux": lin.format("wl-clipboard") + "  (or xclip)"},
     }
     return table[item][o]
@@ -88,6 +89,8 @@ def report():
     optional = {
         "fonttools": {"ok": importlib.util.find_spec("fontTools") is not None, "for": "title glyph check (skipped without it)"},
         "opencv_mediapipe": {"ok": None, "for": "cutouts and title placement; the skills make a per-video work/.venv when needed"},
+        "yt-dlp": {"ok": bool(shutil.which("yt-dlp")), "found": _ver(["yt-dlp", "--version"]) if shutil.which("yt-dlp") else None,
+                   "for": "reel-reference: download a reference reel and its captions (without it, pass a file the user saved)"},
         "AUPHONIC_API_KEY": {"ok": bool(key), "found": f"found in {key}" if key else None,
                              "for": f"optional Auphonic voice processing; set it in the environment or {core.env_file()}"},
     }
@@ -96,6 +99,8 @@ def report():
             v["install"] = _install(k)
     if not optional["fonttools"]["ok"]:
         optional["fonttools"]["install"] = _install("fonttools")
+    if not optional["yt-dlp"]["ok"]:
+        optional["yt-dlp"]["install"] = _install("yt-dlp")
     missing = [k for k, v in items.items() if not v["ok"]]
     return {"status": "ok" if not missing else "missing: " + ", ".join(missing),
             "os": {"name": _os(), "platform": platform.platform(), "machine": platform.machine()},

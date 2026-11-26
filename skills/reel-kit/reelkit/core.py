@@ -46,6 +46,7 @@ LAYOUT = {
     "review": "review",
     "contact_sheet": "review/contact-sheet.png",
     "storyboard_md": "review/storyboard.md",
+    "reference": "work/reference",           # reel-reference: one folder per reference reel
     "final": "final",
     "versions": "final/versions",
 }

@@ -1,0 +1,115 @@
+---
+name: reel-reference
+description: Build a reel style from a reference reel the user wants to match ("make my reel look like this"). Takes a link (anything yt-dlp downloads) or a file the user saved, measures cut cadence, shot looks, motion, frame colors, loudness, music bed, words per minute and pauses, samples frames into a reference sheet, then maps what it measured and what it reads on the frames (caption position, case, highlight, font class, title treatment, plates, B-roll share) onto a named style. Shows the reference beside the user's footage for approval, then confirms the style and can make it the default. Use when the user shares a reel, Short or TikTok and says "match this", "copy this look", "make it feel like this", or gives a reference link in the brief.
+---
+
+# Reel reference
+
+> Optional stage. `/reel-kit:talking-head` runs it when the brief's Reference answer is a link or file. It also runs alone, inside or outside a video folder.
+
+`K=${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/bin/reelkit`. `$STATE` is the active state folder (`$K state` prints it).
+
+| Reads | Writes |
+|---|---|
+| a URL or a video file | `work/reference/<name>/` (`reference.json`, `frames/`, the download and captions, `sheet-<n>.html`), `review/reference-<name>-<n>.png`, `review/reference-<name>-compare.png`, `$STATE/styles/<name>/style.json` |
+
+Outside a video folder everything goes in `--out` (default `./reference-<name>/`), sheets included.
+
+**The rule: take the style, never the footage, logos or fonts.** Nothing from the reference is copied into the reel. Colors become theme tokens, fonts become the closest bundled OFL font, layout becomes numbers.
+
+## 1. Measure
+
+```sh
+$K reference "<url or file>" --name <name>
+```
+
+- A link downloads with yt-dlp (1080p or less) plus the platform captions when there are any. Needs `yt-dlp` (`$K doctor`, optional items).
+- When the site blocks the download (a sign-in, bot check, private post), the command says why. Retry once with `--cookies-from-browser chrome` (or safari, firefox) on the user's own machine. Otherwise ask the user to save the video (the app's download or a screen recording) and pass the file.
+- Transcript: platform or sidecar captions first (`.vtt`/`.srt` next to a local file), else Whisper. Without either, speech measures are skipped and the command says so.
+- Passing: the JSON shows `frames` > 0 and one `sheets` entry per 18 frames. Frames are one after every cut plus 2 per second, at most 120.
+
+`reference.json` holds:
+
+| Group | Keys | How |
+|---|---|---|
+| `video` | `cuts`, `cuts_per_min`, `shot_median`, `shot_shortest`, `shot_longest`, `cut_times` | ffmpeg scene score >= 0.3 at 10 fps |
+| `video` | `same_look_cuts`, `new_look_cuts` | YUV mean of the shots either side of a cut. Same look: a jump cut or a punch-in (ffmpeg can't tell them apart; look at the frames). New look: B-roll, a plate, another camera |
+| `video` | `main_look_share`, `other_look_share` | time in the most common look (rough A-roll share) and the rest (rough B-roll plus plates share) |
+| `video` | `motion`, `motion_median` | median frame-to-frame change: calm < 2, moderate < 6, busy above |
+| `speech` | `wpm`, `pause_median`, `pauses_per_min`, `pause_longest`, `hook_first_3s` | from the transcript; caption timing is per cue, so pauses are rough with captions |
+| `audio` | `lufs`, `true_peak`, `music_bed` | ebur128; music bed is "likely" when the pauses between words stay above -45 dBFS |
+| `frames[]` | `t`, `cut`, `shot`, `main_look`, `motion`, `sat`, `palette` (5 hex), `said` | per sampled frame |
+
+Not measured: SFX (ask the user, or listen), and anything on the frames below.
+
+## 2. Read the sheet
+
+Read every `review/reference-<name>-<n>.png`. Write down, with the frame times that show it:
+
+| Look at | Record as |
+|---|---|
+| Captions | position (lower, middle, upper, over-face, or a y in px on 1080x1920), words per group, case (upper, as-spoken), highlight color of the spoken word, frame (box, stroke, none), font class (heavy sans, condensed, rounded, serif, mono) |
+| Title | none, pinned all reel, or intro only; where; size against the frame; case |
+| Plates | cards, lists, counters, screenshots, full-screen text; how often (count the new-look cuts that are graphics) |
+| B-roll | the new-look shots that are footage, not graphics; share of time |
+| Punch-ins | same-look cuts where the face gets bigger |
+| Colors | graphic colors from `palette` on frames with plates or captions; skip skin, walls and sky |
+
+## 3. Map onto a style
+
+```sh
+$K style new <name>
+```
+
+Then edit `$STATE/styles/<name>/style.json`:
+
+| Measured or read | Style key |
+|---|---|
+| caption style | `captions.style`: `word-pop` (2 to 3 words, box), `one-word` (1 word, stroke), `line` (a phrase, 1 or 2 lines), `karaoke` (phrase stays, word lights up), `none` |
+| caption group size, case, highlight | `captions.max_words`, `captions.case` (`upper` or `as-spoken`), `captions.highlight` (hex) |
+| caption position | `layout.captions.position` (`lower`, `middle`, `upper`, `over-face`, `custom` with `layout.captions.y`) |
+| title | `title_style` (`pinned`, `intro`, `none`) and `layout.title.slot` (`auto`, `top`, `bottom`, `chest`) |
+| plates | `motion`: `full` when plates appear, `talking-head` when none |
+| B-roll | `broll`: `always` when `other_look_share` >= 0.2 and the sheet shows footage, `none` when < 0.05, else `offer` |
+| pacing | `pacing`: `{"cut_every": <shot_median>, "broll_share": <other_look_share>, "wpm": <wpm>}`. The storyboard aims for it |
+| SFX | `sfx_level`: `none` (no sounds on cuts), `subtle`, `standard`, `punchy` (a hit on most cuts). Ask the user when you can't hear it |
+| music | `music`: keep `false` and tell the user the reference has a bed when `music_bed` is likely; they pick a licensed track |
+| colors and fonts | a theme (below), named in `theme` |
+| the link | `reference`: the URL or file |
+
+**Theme.** Copy `${CLAUDE_PLUGIN_ROOT}/skills/talking-head/themes/clean.json` to `$STATE/themes/<name>.json` and change only `name`, `colors` (`accent` = the caption highlight or main graphic color; `paper` and `ink` from the cards), `caption_case` and `layout`. Fonts: pick the closest bundled OFL font by class and keep the file paths as they are.
+
+| Font class seen | Bundled font |
+|---|---|
+| heavy or geometric sans (most reels) | Montserrat (Display, weight 800 to 900) |
+| neutral or condensed sans | Inter (Body) |
+| mono or code | Roboto Mono (Mono) |
+
+When none is close (a serif, a script, a rounded face), say which class it is and offer an OFL font of that class from Google Fonts that the user adds through `/reel-kit:reel-design-system`. Never use the reference's own font file.
+
+Passing: `$K style show <name>` prints the keys you set, and `$K themepreview <name>` writes a PNG without errors.
+
+## 4. Review
+
+In a video folder:
+
+```sh
+$K reference --compare <name>
+```
+
+`review/reference-<name>-compare.png` puts reference frames above the user's footage at the hook, then at each sixth of the length. Also show `$K themepreview <name>` and, with `reel.json` → `style` set to `<name>`, `$K captions --preview` (the caption style on their own frames).
+
+Outside a video folder, show the theme preview and the first reference sheet.
+
+Show the user, in one message: the sheet(s), the comparison, and a short table of what you took (key, value, the measure or frame it came from). Ask with AskUserQuestion: **Use this style** / **Change something** (say what) / **Drop it**.
+
+## 5. Confirm
+
+On approval:
+
+```sh
+$K style confirm <name>
+$K style default <name>        # only when the user wants it for every reel
+```
+
+In a reel, set `reel.json` → `style` to `<name>`. Then go back to the flow.

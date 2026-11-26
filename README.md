@@ -78,6 +78,7 @@ Nothing is skipped. `/reel-kit:talking-head` does each step in order, or says in
 | I want to... | Skill |
 |---|---|
 | **Go from a raw clip to a finished reel (start here)** | `talking-head` |
+| Match a reel's look from a link or file | `reel-reference` |
 | Set up, change, import or export my look | `reel-design-system` |
 | Trim a raw clip, drop retakes, level the voice | `reel-acut` |
 | Caption style, position, SRT, caption previews | `reel-captions` |
@@ -169,7 +170,7 @@ reel-kit/
     talking-head/       the orchestrator; themes/, assets/ (fonts, SFX), scripts/, templates/, references/
     reel-kit/           the reelkit CLI (bin/reelkit, reelkit/*.py) and file formats
     reel-design-system/ set up and save each creator's look
-    reel-acut/ reel-captions/ reel-storyboard/ reel-build/ reel-broll/ reel-cutout/ reel-audio/ reel-thumbnail/ reel-publish/
+    reel-acut/ reel-captions/ reel-storyboard/ reel-build/ reel-broll/ reel-cutout/ reel-audio/ reel-thumbnail/ reel-publish/ reel-reference/
   scripts/validate.py   skills, manifests, portability, privacy (run before every commit)
 ```
 
