@@ -66,9 +66,11 @@ def render(project, name, skip_check=False, renders=None, review=None, picture=N
     if rows:
         rep["sfx"] = {"count": len(rows), "not_audible": [r for r in rows if not r["audible"]],
                       "off_margin": [r for r in rows if r.get("margin_ok") is False]}
-    s = audio.settings(load(root / "reel.json") if (root / "reel.json").exists() else None)
+    rj = load(root / "reel.json") if (root / "reel.json").exists() else None
+    s = audio.settings(rj)
     rep["masters"] = {}
-    for tag, plat in audio.master_tags(profile().get("platforms")).items():
+    from .style import get
+    for tag, plat in audio.master_tags(get(rj, "platforms")).items():
         lufs, tp = audio.master_target(s, plat)
         base = renders / f"{name}_{tag}-master_{ts}"
         m = audio.master(mix, base, lufs, tp, video=vid)

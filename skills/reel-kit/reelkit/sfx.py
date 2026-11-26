@@ -25,9 +25,10 @@ def library():
 
 
 def cues(reel_json=None):
-    """cue -> sound name(s): bundled, then the profile's sfx_roles, then reel.json sfx_roles (a style sets the same key)."""
+    """cue -> sound name(s): bundled, then the profile's sfx_roles, then the style's, then reel.json sfx_roles."""
     c = dict(library()["cues"])
-    for src in (profile().get("sfx_roles"), (reel_json or {}).get("sfx_roles")):
+    from .style import value
+    for src in (profile().get("sfx_roles"), value(reel_json, "sfx_roles"), (reel_json or {}).get("sfx_roles")):
         c.update({k: v for k, v in (src or {}).items() if v})
     return c
 

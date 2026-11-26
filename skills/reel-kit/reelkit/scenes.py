@@ -13,6 +13,10 @@ class Reel:
         self.root = pathlib.Path(root)
         self.p = paths(self.root)
         self.r = self.p.reel
+        if self.r.get("title_style") is None:          # the style's title style, in memory only
+            from .style import value
+            if value(self.r, "title_style"):
+                self.r["title_style"] = value(self.r, "title_style")
         self.acut = self.p.acut
         if not self.acut.exists():
             die(f"reel.json acut {self.acut} not found")

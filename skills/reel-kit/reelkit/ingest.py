@@ -77,6 +77,8 @@ def new(clips, slug=None, ws_arg=None, into=None):
         rows.append({"file": f"{LAYOUT['raw']}/{c.name}", "from": str(c), "size": size, "sha256": h, "how": how})
     reel = {"slug": slug, "folder_layout": 2, "created": _now(), "raw": [r["file"] for r in rows], "ingest": rows,
             "workspace": str(ws) if ws else None, "status": {"stage": "acut", "updated": _now()}}
+    pf = (ws / ".reel-kit" if ws else HOME) / "profile.json"
+    reel["style"] = (load(pf) if pf.exists() else {}).get("default_style")     # the workspace default (None: the brief makes one)
     dump(folder / "reel.json", reel)
     out = {"folder": str(folder), "workspace": reel["workspace"], "clips": rows}
     if deletes:
@@ -118,7 +120,8 @@ def deliver(root=None, platforms=None, video=None):
     """Copy the masters, copy files, SRT and thumbnails into final/<slug>-*. A delivery already in final/ moves to
     final/versions/v<n>/ first (never overwritten); files still current there are copied back. Writes final/README.md."""
     p = paths(root)
-    platforms = platforms or core.profile().get("platforms") or ["instagram"]
+    from .style import get
+    platforms = platforms or get(p.reel, "platforms") or ["instagram"]
     keys = list(dict.fromkeys(_key(x) for x in platforms))
     p.final.mkdir(parents=True, exist_ok=True)
     prev, version = None, 1
@@ -150,9 +153,11 @@ def deliver(root=None, platforms=None, video=None):
         want.append((f"{p.slug}-{k}.txt", pick(f"{p.slug}-{k}.txt", legacy.get(k)), f"{k} {'title and description' if k == 'youtube' else 'caption'}"))
     cs = p.captions / f"{p.slug}.srt"      # the captions stage's SRT wins: it's the newest
     want.append((f"{p.slug}.srt", cs if cs.is_file() else pick(f"{p.slug}.srt", _newest(p.captions, "*.srt") if p.captions.is_dir() else None), "captions (SRT)"))
-    want.append((f"{p.slug}-cover.jpg", pick(f"{p.slug}-cover.jpg"), "Instagram cover, 1080x1920"))
+    tb = p.work / "thumbnail"      # `reelkit thumbnail make` writes final/ too; its work/ copies are the fallback
+    newest_tb = lambda k: _newest(tb, f"{k}_*.jpg") if tb.is_dir() else None
+    want.append((f"{p.slug}-cover.jpg", pick(f"{p.slug}-cover.jpg", newest_tb("cover")), "Instagram cover, 1080x1920"))
     if "youtube" in keys:
-        want.append((f"{p.slug}-thumb.jpg", pick(f"{p.slug}-thumb.jpg"), "YouTube thumbnail, 1280x720"))
+        want.append((f"{p.slug}-thumb.jpg", pick(f"{p.slug}-thumb.jpg", newest_tb("thumb")), "YouTube thumbnail, 1280x720"))
 
     rows, missing = [], []
     for name, src, what in want:

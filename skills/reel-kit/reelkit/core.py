@@ -250,9 +250,11 @@ def sfx_path(name):
 
 
 def theme_name(reel_json=None):
-    """reel.json theme, else the profile's design system theme, else the profile theme, else the bundled clean."""
+    """reel.json theme, else the style's, else the profile's design system theme, else the profile theme, else clean."""
+    from .style import value
     pr = profile()
-    return ((reel_json or {}).get("theme") or (pr.get("design_system") or {}).get("theme") or pr.get("theme") or "clean")
+    return ((reel_json or {}).get("theme") or value(reel_json, "theme") or (pr.get("design_system") or {}).get("theme")
+            or pr.get("theme") or "clean")
 
 
 def clipboard(text):

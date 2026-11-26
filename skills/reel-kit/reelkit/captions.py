@@ -39,7 +39,7 @@ def _theme_json(name):
 
 
 def settings(r=None, style=None):
-    """Caption settings, later wins: per-style defaults < theme < profile < reel.json. A source sets them as
+    """Caption settings, later wins: per-style defaults < theme < profile < style.json < reel.json. A source sets them as
     "captions": "<style>" or {"style", "case", "max_words", ...}; "caption_words" is an alias of max_words.
     Position is not here: it comes from layout.captions (layout.caption_box). style= forces a style with its own
     defaults (the preview strip)."""
@@ -47,8 +47,9 @@ def settings(r=None, style=None):
     pr = profile()
     th = _theme_json(theme_name(r))
     c = {}
+    from .style import value
     for cap, words in ((th.get("captions"), None), (pr.get("captions"), (pr.get("defaults") or {}).get("caption_words")),
-                       (r.get("captions"), r.get("caption_words"))):
+                       (value(r, "captions"), None), (r.get("captions"), r.get("caption_words"))):
         if words:
             c["max_words"] = words
         if isinstance(cap, str):

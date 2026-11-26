@@ -31,7 +31,8 @@ def platform(name):
 
 def platform_names(reel=None):
     r = reel.r if reel is not None else {}
-    return r.get("platforms") or profile().get("platforms") or ["instagram"]
+    from .style import get
+    return get(r, "platforms") or ["instagram"]
 
 
 def zones(names=None):
@@ -88,7 +89,8 @@ def style_layout(theme=None):
 def resolve(reel):
     """The reel's layout: style, then reel.json "layout", plus "zones" for its platforms. Cached on the reel."""
     if getattr(reel, "_layout", None) is None:
-        lay = _merge(style_layout(theme_name(reel.r)), reel.r.get("layout"))
+        from .style import value
+        lay = _merge(_merge(style_layout(theme_name(reel.r)), value(reel.r, "layout")), reel.r.get("layout"))
         lay["zones"] = zones(platform_names(reel))
         reel._layout = lay
     return reel._layout

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.0 (2026-11-25)
+
+- Named styles (`$STATE/styles/<name>/style.json`, `reelkit style list|show|new|confirm|default`). The brief runs once per new style; a confirmed style asks nothing before the A-cut. Every stage reads style keys as bundled < profile < style < reel.json.
+- `stops` in the workspace profile (`reelkit stops --set fast|unattended|default`). Hooks can be cut from the body. Runs end as `final`.
+- New `reel-thumbnail` skill and `reelkit thumbnail candidates|make`: 3 candidate frames, a 1080x1920 cover and a 1280x720 YouTube thumbnail with title text in the theme or a saved reference style, the `thumbnail` style option (`frame`, `reference:<name>`, `none`), and `reelkit verify thumbnail`.
+
 ## 2.1.0 (2026-11-25)
 
 - Audio is a DSP stage: `reelkit voice` (local, Auphonic or none; `natural` and `broadcast` presets, `sm7b` kept as an alias; Stop 1 before/after preview). SFX and music stems placed against the voice, a plain summed mix, per-platform masters at -14 LUFS and -1.0 dBTP, a two-sided SFX check. Keys come from the environment, then the workspace `.reel-kit/.env`.

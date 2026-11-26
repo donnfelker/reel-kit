@@ -2,7 +2,7 @@
 {name, value, target, pass} rows; a row that can't run yet has "skipped" with the reason and pass null), prints the
 table, and exits 1 when any row fails.
 
-Levels (--checks, else reel.json "checks", else the profile's, else full):
+Levels (--checks, else reel.json "checks", else the style's, else the profile's, else full):
   full       every row
   essential  rows that need no extra decode (files, counts, transcripts, stream lengths) + the final-file rows
   off        only the final-file rows (loudness, true peak, length, resolution) on render, master and deliver
@@ -12,7 +12,7 @@ import json, pathlib, re, sys, time
 from .core import FPS, H, W, die, dump, load, paths, probe, profile
 from . import qa
 
-STAGES = ("ingest", "acut", "captions", "audio", "storyboard", "build", "master", "render", "deliver")
+STAGES = ("ingest", "acut", "captions", "audio", "storyboard", "build", "master", "render", "thumbnail", "deliver")
 LEVELS = ("full", "essential", "off")
 
 # Loudness targets come from the audio settings (audio.DEFAULTS, profile "audio", reel.json "audio"): see targets().
@@ -498,7 +498,8 @@ def v_render(r, p, f=None):
 
 def v_deliver(r, p, f=None):
     from .ingest import _key
-    plats = profile().get("platforms") or ["instagram"]
+    from .style import get
+    plats = get(p.reel, "platforms") or ["instagram"]
     keys = list(dict.fromkeys(_key(x) for x in plats))
     D = expected_len(p)
     r.check("final/README.md", "present", lambda: (("present" if (p.final / "README.md").exists() else "missing"), (p.final / "README.md").exists()), "final")
@@ -514,15 +515,54 @@ def v_deliver(r, p, f=None):
         r.check(srt.name, "present", lambda: (("present" if srt.exists() else "missing"), srt.exists()), "essential")
     else:
         r.skip(f"{p.slug}.srt", "present", "no captions.json, or its delivery is burned only")
-    r.skip(f"{p.slug}-cover.jpg", "present", "the thumbnail stage (WS9) writes it")
-    if "youtube" in keys:
-        r.skip(f"{p.slug}-thumb.jpg", "present", "the thumbnail stage (WS9) writes it")
+    from .thumbnail import option
+    names = [f"{p.slug}-cover.jpg"] + ([f"{p.slug}-thumb.jpg"] if "youtube" in keys else [])
+    for n in names:
+        if option(p.reel) == "none":
+            r.skip(n, "present", "thumbnail option is none: the user sets it on the platform")
+        else:
+            r.check(n, "present", lambda n=n: (("present" if (p.final / n).exists() else "missing"), (p.final / n).exists()), "essential")
+
+
+def v_thumbnail(r, p, f=None):
+    from . import thumbnail as TB
+    if TB.option(p.reel) == "none":
+        r.skip("cover", "made", "thumbnail option is none: nothing is made")
+        return
+    tf = pathlib.Path(f) if f else p.work / "thumbnail/thumbnail.json"
+    r.check("work/thumbnail/thumbnail.json", "present", lambda: (("present" if tf.exists() else "missing: run `reelkit thumbnail make`"), tf.exists()), "final")
+    if not tf.exists():
+        return
+    tj = load(tf)
+    kinds = [k for k in ("cover", "thumb") if k in tj]
+    if TB.youtube(p) and "thumb" not in kinds:
+        r.check("YouTube thumbnail made", "made", lambda: ("missing: run make again", False), "essential")
+    for k in kinds:
+        t = tj[k]
+        fin = p.root / t["final"]
+        def size(fin=fin, t=t):
+            v = probe(need(fin, t["final"])).get("video") or {}
+            return f"{v.get('width')}x{v.get('height')}", [v.get("width"), v.get("height")] == t["size"]
+        r.check(f"{k}: {fin.name} size", "x".join(map(str, t["size"])), size, "final")
+        def h200(t=t):
+            px = t["font_px"] * TB.CAP * 200 / t["size"][0]
+            return round(px, 1), px >= TB.RULE_PX
+        r.check(f"{k}: text height at 200 px wide (px)", f">= {TB.RULE_PX}", h200, "essential")
+    def grid():
+        x, y, w, h = tj["cover"]["box"]
+        gx, gy, gw, gh = tj["grid"]
+        return f"y {y} to {y + h}, x {x} to {x + w}", gx <= x and x + w <= gx + gw and gy <= y and y + h <= gy + gh
+    gx, gy, gw, gh = tj["grid"]
+    r.check("cover: text inside the grid crop", f"y {gy} to {gy + gh}", grid, "essential")
+    for label, fg, bg in tj["pairs"]:
+        r.check(f"contrast: {label}", ">= 4.5", lambda fg=fg, bg=bg: (round(TB.contrast(fg, bg), 2), TB.contrast(fg, bg) >= 4.5), "essential")
 
 
 # ---------- entry ----------
 
 def level_of(arg, reel):
-    lv = arg or reel.get("checks") or profile().get("checks") or "full"
+    from .style import get
+    lv = arg or get(reel, "checks") or "full"
     if lv not in LEVELS:
         die(f"checks level {lv!r}: use {', '.join(LEVELS)}")
     return lv

@@ -38,6 +38,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
 |---|---|---|
 | Ingest | `$K new <clip> [--slug s] [--workspace w]` | the video folder under `videos_root`, the clip in `raw/` (same volume: moved; other volume: copied, size and SHA-256 checked, original kept and its delete command printed), `reel.json`. A clip outside every workspace stops with "which workspace?" |
 | Workspaces | `$K workspace init <folder> [--from <workspace>]`, `$K workspace list` | a `.reel-kit/` with default files (or a copy of another workspace, without its history), registered in `workspaces.json` |
+| Styles | `$K style list`, `show [name]`, `new <name> [--from <name>]`, `confirm <name>`, `default <name>`; `$K stops [--set fast\|unattended\|default\|<list>]` | `$STATE/styles/<name>/style.json` holds the brief answers and `confirmed`; the profile names `default_style` and `stops`. Every stage reads style keys as bundled default < profile < style < `reel.json` (`style.get(reel, key, default)`) |
 | | `$K migrate [<video folder>]`, `$K migrate --profile [--to <folder>]` | an old video folder: record its paths; the `$REEL_KIT_HOME` profile: copied into a first workspace (default: at its `videos_root`), never moved |
 | Transcribe | `$K transcribe raw/IMG_1.mov` | Whisper (mlx-whisper on Apple Silicon, else faster-whisper, else openai-whisper; `REELKIT_WHISPER` picks one), then `work/transcripts/<name>.words.json` (word-level, for the agent) and `<name>.transcript.md` (readable, pauses ≥ 0.6 s marked) |
 | | `$K words work/transcripts/x.json` | the two files from an existing Whisper JSON |
@@ -165,6 +166,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
   - `core.py`: state and workspace lookup, the video folder layout (`LAYOUT`, `paths()`), ffmpeg, Chrome (`CHROME` env wins), clipboard, reveal, never-overwrite.
   - `doctor.py`: `reelkit doctor`.
   - `ingest.py`: `new`, `migrate` (video folder), `deliver`. `workspace.py`: `workspace init/list`, `migrate --profile`.
+  - `style.py`: named styles, the one resolver for style keys (`get`, `value`), `style` and `stops`.
   - `transcript.py`: words, anchors.
   - `acut.py`, `audio.py`, `scenes.py`, `picture.py`, `plates.py`, `captions.py`, `title.py`, `layout.py` (safe zones, positions, the zone check), `build.py`, `sheet.py`, `render.py`, `qa.py`, `publish.py`.
 - `templates/captions.html`: the captions composition for every style (filled from captions.json).

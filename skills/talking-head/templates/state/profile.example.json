@@ -14,6 +14,8 @@
   "platforms": [
     "instagram"
   ],
+  "default_style": null,
+  "stops": ["acut", "storyboard", "render"],
   "sfx_dir": null,
   "audio": {
     "provider": "local",

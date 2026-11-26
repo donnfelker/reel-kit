@@ -35,10 +35,15 @@ def main(argv=None):
     a = sub.add_parser("probe", help="stream durations, size, fps"); a.add_argument("file")
     sub.add_parser("validate", help="check reel.json + scenes.json")
     a = sub.add_parser("verify", help="a stage's checks into review/checks-<stage>.json; exits 1 on a failed check")
-    a.add_argument("stage", choices=["ingest", "acut", "captions", "audio", "storyboard", "build", "master", "render", "deliver"])
+    a.add_argument("stage", choices=["ingest", "acut", "captions", "audio", "storyboard", "build", "master", "render", "thumbnail", "deliver"])
     a.add_argument("--checks", choices=["full", "essential", "off"], help="default: reel.json checks, else the profile's, else full")
     a.add_argument("--file", help="the file (or project folder for build) to check instead of the default")
     a = sub.add_parser("picture", help="bake work/picture.mp4 from scenes.json"); a.add_argument("--out")
+    a = sub.add_parser("thumbnail", help="candidates: 3 cover frames into review/thumbnail-candidates.png; make: final/<slug>-cover.jpg (+ -thumb.jpg for YouTube)")
+    a.add_argument("action", choices=["candidates", "make"]); a.add_argument("--frame", type=float, help="make: the frame time in seconds")
+    a.add_argument("--text", help="make: the cover text (default reel.json thumbnail_text, else title)")
+    a.add_argument("--style", help="make: a saved $STATE/thumbnails/<name>.json (default: the thumbnail option)")
+    a.add_argument("--source", help="video to take frames from (default: the A-cut, else the newest render)")
     a = sub.add_parser("captions", help="work/captions/captions.json + <slug>.srt from the A-cut words and the caption settings")
     a.add_argument("--preview", action="store_true", help="also review/captions-<style>.png: three frames per style on this footage")
     a = sub.add_parser("sheet", help="review/contact-sheet.png + review/storyboard.md"); a.add_argument("--plain", type=int, default=0)
@@ -77,6 +82,10 @@ def main(argv=None):
     a.add_argument("action", choices=["save", "list", "show", "categories"]); a.add_argument("target", nargs="?", help="plate id (save) or template name (show)")
     a.add_argument("--name"); a.add_argument("--category"); a.add_argument("--description")
     sub.add_parser("state", help="print the state folder, profile, themes and SFX folders in use")
+    a = sub.add_parser("style", help="named styles in $STATE/styles/<name>/style.json: list, show [name], new <name> [--from <name>], confirm <name>, default <name>")
+    a.add_argument("action", choices=["list", "show", "new", "confirm", "default"]); a.add_argument("name", nargs="?"); a.add_argument("--from", dest="src")
+    a = sub.add_parser("stops", help="which stops ask the user (profile stops); --set fast, unattended, default or a comma list of acut,storyboard,render")
+    a.add_argument("--set", dest="spec")
     sub.add_parser("doctor", help="JSON report of tools the kit needs (ffmpeg, Node, Chrome, Whisper...) with install commands")
     a = sub.add_parser("clip", help="copy a text file to the clipboard (macOS, Windows, Linux)"); a.add_argument("file")
     a = sub.add_parser("reveal", help="show a file in the file manager"); a.add_argument("path")
@@ -131,6 +140,9 @@ def main(argv=None):
     elif o.cmd in ("loud", "bands"):
         from . import audio
         out(getattr(audio, "loudness" if o.cmd == "loud" else "bands")(o.file, o.ss, o.to))
+    elif o.cmd == "thumbnail":
+        from . import thumbnail as TB
+        out(TB.candidates(src=o.source) if o.action == "candidates" else TB.make(frame=o.frame, text=o.text, style=o.style, src=o.source))
     elif o.cmd == "captions":
         from .captions import run
         out(run(preview=o.preview))
@@ -272,6 +284,19 @@ def main(argv=None):
         from .core import reveal
         if not reveal(o.path):
             print(pathlib.Path(o.path).resolve())
+    elif o.cmd == "style":
+        from . import style as S
+        if o.action == "list":
+            out(S.listing())
+        elif o.action == "show":
+            out(S.show(o.name))
+        elif not o.name:
+            die(f"style {o.action} <name>")
+        else:
+            out({"new": lambda: S.new(o.name, o.src), "confirm": lambda: S.confirm(o.name), "default": lambda: S.set_default(o.name)}[o.action]())
+    elif o.cmd == "stops":
+        from . import style as S
+        out(S.set_stops(o.spec) if o.spec else S.stops_report())
     elif o.cmd == "state":
         from .core import HOME, STATE, WORKSPACE, profile, sfx_dirs
         out({"state": str(STATE), "workspace": str(WORKSPACE) if WORKSPACE else None, "home": str(HOME), "profile": profile() or None, "design_system": (profile() or {}).get("design_system"),

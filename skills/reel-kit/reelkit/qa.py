@@ -11,8 +11,8 @@ def grid(video, out, n=10, cols=5, width=270, zones=True):
     z = ""
     if zones:
         from . import layout as L
-        from .core import profile
-        z = ",".join(L.grid_filters(L.zones(zones if isinstance(zones, list) else profile().get("platforms") or ["instagram"]))) + ","
+        from .style import get
+        z = ",".join(L.grid_filters(L.zones(zones if isinstance(zones, list) else get(None, "platforms") or ["instagram"]))) + ","
     ffmpeg("-i", video, "-frames:v", "1", "-vf", f"fps={n / d:.5f},{z}scale={width}:-1,tile={cols}x{rows}", out)
     return out
 

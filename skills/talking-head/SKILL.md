@@ -1,7 +1,7 @@
 ---
 name: talking-head
 version: 4.0.0
-description: Start here for any new reel. Use when the user hands over a raw vertical talking-head clip, or says "make a reel from this clip", "edit my talking-head video", "turn this into a Short" or "run the reel flow". Runs the whole flow and every other reel-kit skill in order: design system setup on first use, A-cut, storyboard and contact sheet, motion graphics with templates, SFX, captions, voice chain (local or Auphonic), SFX at a set level under the voice, platform masters (-14 LUFS, -1.0 dBTP) and post copy. The run ends with the final MP4 and copy in final/ for the user to post by hand (the kit does not upload or schedule). Stops only for the A-cut, the storyboard, and the render and copy review; resumes from reel.json; saves preferences, design system and templates in a per-user state folder so later reels are faster.
+description: Start here for any new reel. Use when the user hands over a raw vertical talking-head clip, or says "make a reel from this clip", "edit my talking-head video", "turn this into a Short" or "run the reel flow". Runs the whole flow and every other reel-kit skill in order: design system setup on first use, A-cut, storyboard and contact sheet, motion graphics with templates, SFX, captions, voice chain (local or Auphonic), SFX at a set level under the voice, platform masters (-14 LUFS, -1.0 dBTP) and post copy. The run ends with the final MP4 and copy in final/ for the user to post by hand (the kit does not upload or schedule). Asks a short brief once per new style and nothing before the A-cut once the style is confirmed; stops at the A-cut, storyboard and render (configurable down to none); resumes from reel.json; saves preferences, design system and templates in a per-user state folder so later reels are faster.
 ---
 
 # Talking head
@@ -17,11 +17,11 @@ Turn one raw 1080x1920 talking-head clip into a finished vertical Reel/Short in 
    - Name or channel name.
    - A voice or ghostwriter skill for captions, if they have one, and any writing rules (save as `writing_rules`: `no_dashes`, a `banned` word list, `notes`).
    - Where video folders live (`videos_root`; in a workspace it defaults to the workspace folder).
-   - Platforms they post to (the copy is written for these).
-   - Default preset (Full or Simple).
+   Platforms, graphics, captions and the rest of the look are style answers, asked in the brief (below), not here.
 3. **Design system (once per user):** if `profile.design_system` is missing, run the reel-design-system skill before the A-cut is built. It asks whether they have a design system (a skill, a brand guide, a site) or helps them make one from screenshots they like, previews it on their clip, and saves it. Never ask again once it's saved; the user changes it by asking ("change my look"). An older profile with only `design_skill` counts as `{"kind": "skill", "skill": <design_skill>, "theme": <theme>}`: write that to `design_system` and go on.
-4. **Precedence:** a rule in `learnings.md` beats the profile, and the profile beats this file's defaults. When a learning contradicts a step here, follow the learning and say so in one line.
-5. If `design_system.skill` or `voice_skill` is set, load that skill at the stage that needs it (styling: the `storyboard` and `build` stages; captions: the `copy` stage). If `design_system.path` is set, read that DESIGN.md at the `storyboard` stage. The theme named in `design_system.theme` is what the code reads.
+4. **Style:** `$K style list`. The reel uses `reel.json` → `style`, else the profile's `default_style`. **A confirmed style means no brief:** nothing is asked before the A-cut. No style, or an unconfirmed one on a reel that isn't its first, means the brief runs once (`references/questions.md`, Brief) and its answers are saved as a new style. Every stage reads its settings through the style: bundled defaults, then the profile (older profiles kept these keys there), then the style, then `reel.json`.
+5. **Precedence:** a rule in `learnings.md` beats the style and the profile, and those beat this file's defaults. When a learning contradicts a step here, follow the learning and say so in one line.
+6. If `design_system.skill` or `voice_skill` is set, load that skill at the stage that needs it (styling: the `storyboard` and `build` stages; captions: the `copy` stage). If `design_system.path` is set, read that DESIGN.md at the `storyboard` stage. The theme named in `design_system.theme` is what the code reads.
 
 ## Learning loop (during and after every run)
 
@@ -94,17 +94,18 @@ Ask for anything missing, in one question:
 | Body clip (vertical 1080x1920) | user |
 | Hooks recording (several hooks in one file, pauses between them), if hooks are wanted | user |
 | Which hooks to ship | user, after you rank them (use a hooks skill if one is installed) |
-| CTA keyword or line, if any | user |
-| Workflow options (below) | profile defaults, confirmed at the A-cut checkpoint |
-| Title style (none, pinned, intro) and the title text, exact case | user |
+| CTA keyword or line, if any | the style's `cta` (the same every reel) |
+| Workflow options (below) | the style (the brief, when there is no confirmed style) |
+| Title style (none, pinned, intro) | the style's `title_style` |
+| Title text, exact case, and the hook | proposed from the transcript, approved at Stop 2 |
 | YouTube title | user; else the pinned title or the hook line |
-| Platforms to write copy for | profile `platforms`, confirmed |
+| Platforms to write copy for | the style's `platforms` |
 
 Everything else you derive. See `references/parameters.md`.
 
 ## Workflow options
 
-Ask which options apply at the A-cut checkpoint, not after the render. Show any visual option on the contact sheet before building it. Defaults come from `profile.json` → `defaults`.
+Options come from the style (`$K style show`); the brief asks them when there is no confirmed style. Show any visual option on the contact sheet before building it. Older profiles keep defaults in `profile.json` → `defaults`; the style wins.
 
 | Option | Choices | Skill default | Notes |
 |---|---|---|---|
@@ -137,20 +138,22 @@ Per frame, a pixel is a speck when it is more than 14 levels above its 9 px medi
 | Stage | Skill | Ends at |
 |---|---|---|
 | `setup` (first run only): profile, then the design system (use theirs or build one) | Stage 0, reel-design-system | goes straight on once saved |
+| `brief` (only without a confirmed style): the brief questions, saved as a new style | `references/questions.md`, Brief | goes straight on once saved |
 | `acut`: transcribe, cut, level, framing check (report only) | reel-acut | **Stop 1** |
 | `audio`: voice chain to `work/audio/voice.wav` with the Stop 1 choice, `$K verify audio` | reel-audio | goes straight on |
 | `captions`: group and time the A-cut words in the chosen style, write captions.json and the SRT | reel-captions | goes straight on |
-| `storyboard`: scenes, title check, contact sheet (B-roll and cutout prep if chosen) | reel-storyboard (reel-broll, reel-cutout) | **Stop 2** |
-| `hooks` (only if hooks were chosen at Stop 1): cut, rank, user picks | `references/stages.md` Stage 10 | **Hook pick stop** |
+| `hooks` (style `hooks` is `offer`): cut from the hooks recording, else from the body, and rank | `references/stages.md` Stage 10 | goes straight on |
+| `storyboard`: scenes, proposed title text and hook, title check, contact sheet (B-roll and cutout prep if chosen) | reel-storyboard (reel-broll, reel-cutout) | **Stop 2** (title, hook and storyboard approved together) |
 | `build`: picture track, motion plates, SFX, captions, render, audio master, QA; hooks and variants if chosen | reel-build, reel-audio (Stages 10 and 11) | goes straight on |
+| `thumbnail`: 3 candidate frames, then the cover (and YouTube thumbnail) with title text; skipped when the `thumbnail` option is `none` | reel-thumbnail | goes straight on |
 | `copy`: caption, YouTube title and description, lint; ask which plates to save as templates | reel-publish section 1, reel-build step 7 | **Stop 3** |
 | `handoff`: `$K deliver` to `final/`, show the final MP4, copy the caption; the user posts it | reel-publish section 2 | goes straight on |
-| `record`: projects.jsonl, DECISIONS.md, retro | reel-publish section 3 | `"stage": "done"` |
+| `record`: projects.jsonl, DECISIONS.md, retro; `$K style confirm <name>` if this was the style's first approved reel | reel-publish section 3 | `"stage": "done", "end": "final"` |
 
 **Nothing is skipped.** Every run does each of these, in this order, or says in one line why one doesn't apply (for example "Simple preset: no plates or SFX"):
 1. Design system loaded (or set up on the first run) and its theme applied.
 2. A-cut: transcribe (word-level `words.json` and readable `transcript.md`, for the raw clip and again for the A-cut), drop retakes, keep pauses at 0.6 s, level the dialogue to -14 LUFS, check framing and report it (move the video only after the user approves).
-3. At Stop 1, ask whether they want motion graphics (Full) or a title card and captions only (Simple), plus the other options.
+3. The style is loaded, or the brief runs once (motion graphics or talking head only, and the rest) and is saved as a style.
 4. Storyboard: one scene per beat, each plate classified (listicle, quote, stat, progress, comparison, definition, process, screenshot, code, cta, hook), saved templates reused, title placement checked, contact sheet made and shown.
 5. Build: motion plates (Full), SFX on every plate in and out (Full), captions, the title in the chosen style (and its exit whoosh if it leaves early).
 6. Voice chain, render, mix of voice + SFX + music, two-sided SFX check, a master per platform (-14 LUFS, -1.0 dBTP), QA and frame grid.
@@ -158,14 +161,16 @@ Per frame, a pixel is a speck when it is more than 14 levels above its 9 px medi
 8. Copy, hand off the files, then record the project and run the retro.
 
 **The stops.** Each stop is a short report as text (paths, numbers, cuts, checks, one item per line), then **every decision asked with the AskUserQuestion tool**: one decision per question, each explaining in plain words what it changes, with a description on every option. Follow `references/questions.md` (the question bank and its rules); never ask a bare "Full or Simple?". Skip a question only when the answer is already known, and then state it on its own line. Set `waiting_on` and end the turn.
-1. **A-cut.** Open `acut-norm.mp4`. Show its length, loudness and every dropped range, and include the self-checks. Run `$K voice --preview` and give the path to `review/voice-preview.wav`. Then ask the Stop 1 questions from `references/questions.md` with AskUserQuestion: motion graphics, title style and text, voice EQ, captions, despeck (only if specks were seen), color, extra footage, hooks, CTA, and the take when there's a choice. If the user asked for the A-cut and contact sheet in one pass, still ask the Full/Simple question and the options first (or use answers they already gave in this conversation), then show both at Stop 2. A profile default is never taken as the answer without showing it.
-2. **Storyboard.** Open `review/contact-sheet.png` and `review/storyboard.md`, and list the open questions. Nothing is built before the user approves.
-3. **Render and copy.** Show the final master path(s) with length, I, LRA and TP, open the frame grid, and include the self-checks. Show `final/<slug>-instagram.txt` and `final/<slug>-youtube.txt` (the caption is already on the clipboard). Ask: any changes, and which new plates to save as templates (reel-build step 7). Once approved, hand off the files, record and run the retro without stopping again. The hook pick, if chosen, is an extra stop before this one; the cutout mock is shown with the storyboard at Stop 2.
+1. **A-cut.** Approve the cut, pick the take, hear the voice chain. Open `acut-norm.mp4`. Show its length, loudness and every dropped range, and include the self-checks. Run `$K voice --preview` and give the path to `review/voice-preview.wav`. Then ask the Stop 1 questions from `references/questions.md` (take, voice, and despeck, color or framing only when they apply). List the style's answers as one line each ("Captions: word-pop, lower (style <name>)") so the user can change one.
+2. **Storyboard.** Open `review/contact-sheet.png` and `review/storyboard.md`. Ask the title text and the hook (proposed from the transcript), then approval, and list the open questions. Nothing is built before the user approves.
+3. **Render and copy.** Show the final master path(s) with length, I, LRA and TP, open the frame grid, and include the self-checks. Show `final/<slug>-instagram.txt` and `final/<slug>-youtube.txt` (the caption is already on the clipboard). Open `review/thumbnail-candidates.png` and `final/<slug>-cover.jpg` (unless the `thumbnail` option is `none`). Ask: any changes, which frame to use for the cover (reel-thumbnail), and which new plates to save as templates (reel-build step 7). Once approved, confirm an unconfirmed style (`$K style confirm <name>`), hand off the files, record and run the retro without stopping again. The cutout mock is shown with the storyboard at Stop 2.
+
+**Stops are config.** The profile's `stops` lists the stops that ask (`$K stops`; default `["acut", "storyboard", "render"]`). `$K stops --set fast` keeps storyboard and render, `--set unattended` asks nothing and runs from the clip to `final/`, `--set default` brings all three back. At a skipped stop, pick the recommended or saved answer for each question, write it where it belongs, say in one line what was chosen, and go on. **A skipped stop still needs its verify to pass:** a failed check stops the run there, shows the report and asks, as if the stop were on. The brief is not a stop: without a confirmed style it runs even when `stops` is empty.
 
 **Changes at a stop.** Use the stage skill's "Changes after review", then re-run every later stage up to the same stop on your own. An A-cut change re-runs the title check and the sheet. A scene change re-runs validate, sheet, build and render. Then show that stop again.
 
-**Checks before every stop.** Every stage ends with `$K verify <stage>` (`ingest` after `new`, then `acut`, `captions`, `audio`, `storyboard`, `build`, `master`, `render`, `deliver`). It writes `review/checks-<stage>.json` (value, target, pass per row), prints the table and exits 1 on a failure. Passing looks like `0 failed`. **A stop is never shown with a failed check:** fix it and run verify again. Put the table in the stop report and list each skipped row with its reason (a row whose stage doesn't exist yet, such as safe zones, says so).
-- Level: `checks` in `reel.json`, else the profile, else `full`; `--checks essential|off` for one run. `essential` skips the rows that decode video (black, frozen, pauses, HyperFrames check, SFX audibility, title check); `off` keeps only the final-file rows. Both still check loudness, true peak, length and resolution on `master`, `render` and `deliver`.
+**Checks before every stop.** Every stage ends with `$K verify <stage>` (`ingest` after `new`, then `acut`, `captions`, `audio`, `storyboard`, `build`, `master`, `render`, `thumbnail`, `deliver`). It writes `review/checks-<stage>.json` (value, target, pass per row), prints the table and exits 1 on a failure. Passing looks like `0 failed`. **A stop is never shown with a failed check:** fix it and run verify again. Put the table in the stop report and list each skipped row with its reason (a row whose stage doesn't exist yet, such as safe zones, says so).
+- Level: `checks` in `reel.json`, else the style, else the profile, else `full`; `--checks essential|off` for one run. `essential` skips the rows that decode video (black, frozen, pauses, HyperFrames check, SFX audibility, title check); `off` keeps only the final-file rows. Both still check loudness, true peak, length and resolution on `master`, `render` and `deliver`.
 - AI review (advisory): with `"ai_review": true` in `reel.json` or the profile (default false), at Stop 3 read the frame grid and contact sheet for text overlap, faces covered, readability and pacing gaps. List the findings; they never block.
 
 The verify rows don't cover these; check them yourself and report each in one line:
@@ -185,6 +190,7 @@ Everything a later run reuses is in `$STATE` (`$K state` lists it). Write to it 
 | Design system (kind, skill or DESIGN.md path, theme) | `profile.json` → `design_system`, `themes/`, `design-system/` | first run, or "change my look" | Stage 0, storyboard, build |
 | Corrections and confirmed choices | `learnings.md` | the moment the user corrects something | every stage |
 | One line per finished reel (options, templates used and saved, what changed) | `projects.jsonl` | the `record` stage | Stage 0 (last 5), retro |
+| Styles: the brief answers (platforms, captions, layout, title style, SFX level, music, thumbnail, audio, CTA, hooks, B-roll), `confirmed` | `styles/<name>/style.json`; `default_style` and `stops` in `profile.json` | the brief; confirmed after the first approved reel | Stage 0, every stage |
 | Plate templates (listicle, quote, stat, progress...) | `templates/<name>.json` | Stop 3, after the user says yes | storyboard |
 | Added sound effects and their licenses | `sfx/`, `sfx/SOURCES.md` | when a new sound is added | build |
 
@@ -209,7 +215,7 @@ Before calling a render done:
 
 ## Human checkpoints
 
-The three stops in **Run** above, plus the hook pick when chosen, any delete or overwrite (exact `! ...` command for the user), and any proposed profile default change from the retro.
+The three stops in **Run** above (fewer when `stops` skips some), the brief for a new style, any delete or overwrite (exact `! ...` command for the user), and any proposed profile default change from the retro.
 
 ## Decision rules
 

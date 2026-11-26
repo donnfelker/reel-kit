@@ -61,5 +61,5 @@ Passing: the user has the MP4 path and both copy files in one message. Go straig
 
    Run `$K lint <videos_root>/DECISIONS.md` afterward.
 3. Make sure every correction from this run is in `$STATE/learnings.md` (talking-head, Learning loop); add any that were missed.
-4. Set `reel.json` → `status` to `{"stage": "done"}`.
+4. Set `reel.json` → `status` to `{"stage": "done", "end": "final"}` (the run ends as files in `final/`; `draft` and `scheduled` need uploading, which the kit doesn't do). If the reel's style is unconfirmed and the user approved the reel, run `$K style confirm <name>`.
 5. Run the talking-head retro: if the same non-default choice was picked on 2 of the last 3 projects, propose making it the default.

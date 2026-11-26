@@ -1,0 +1,49 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+/*THEME*/
+html, body { margin: 0; overflow: hidden; }
+* { box-sizing: border-box; }
+#f { position: absolute; inset: 0; background: #000; overflow: hidden; }
+#bg { position: absolute; inset: -40px; background: center/cover; filter: blur(28px) brightness(.55); }
+#win { position: absolute; background-size: cover; background-repeat: no-repeat; }
+#area { position: absolute; display: flex; }
+#t { max-width: 100%; line-height: 1.04; overflow-wrap: break-word; letter-spacing: -.01em; }
+#t.outline { -webkit-text-stroke: var(--stroke-w) var(--stroke); paint-order: stroke fill;
+  text-shadow: 0 .04em .12em rgba(0,0,0,.45); }
+#t.card { padding: .16em .32em .2em; border-radius: .14em; box-shadow: 0 .05em .2em rgba(0,0,0,.3); }
+#t .ac { color: var(--ac-fg); }
+#t.card .ac { background: var(--ac-bg); border-radius: .1em; padding: 0 .1em; }
+</style></head>
+<body>
+<div id="f"><div id="bg"></div><div id="win"></div><div id="area"><div id="t"><!--TEXT--></div></div></div>
+<script>
+// Filled by reelkit thumbnail make (thumbnail.py). The text shrinks in 4 px steps until it fits its area, never below
+// CFG.min (the smallest size that is still 12 px tall at 200 px wide). The final box and size go in body[data-box].
+const CFG = /*CFG*/{};
+const $ = (id) => document.getElementById(id);
+document.body.style.width = CFG.W + "px"; document.body.style.height = CFG.H + "px";
+$("bg").style.backgroundImage = `url(${CFG.frame})`;
+const w = $("win");
+Object.assign(w.style, { left: CFG.win.x + "px", top: CFG.win.y + "px", width: CFG.win.w + "px", height: CFG.win.h + "px",
+  backgroundImage: `url(${CFG.frame})`, backgroundPosition: `50% ${CFG.faceY}%` });
+const a = $("area");
+Object.assign(a.style, { left: CFG.area.x + "px", top: CFG.area.y + "px", width: CFG.area.w + "px", height: CFG.area.h + "px",
+  alignItems: { top: "flex-start", middle: "center", bottom: "flex-end" }[CFG.placement] || "flex-end",
+  justifyContent: CFG.align === "left" ? "flex-start" : "center" });
+const t = $("t");
+t.className = CFG.treatment;
+Object.assign(t.style, { fontFamily: CFG.family, fontWeight: CFG.weight, textAlign: CFG.align, textTransform: CFG.upper ? "uppercase" : "none",
+  color: CFG.colors.fg, background: CFG.treatment === "card" ? CFG.colors.bg : "none" });
+t.style.setProperty("--stroke", CFG.colors.bg);
+t.style.setProperty("--ac-fg", CFG.colors.ac_fg);
+t.style.setProperty("--ac-bg", CFG.colors.ac_bg);
+function size(s) { t.style.fontSize = s + "px"; t.style.setProperty("--stroke-w", Math.round(s * 0.14) + "px"); }
+document.fonts.ready.then(() => {
+  let s = CFG.size; size(s);
+  while ((t.offsetHeight > CFG.area.h || t.scrollWidth > t.clientWidth + 1) && s - 4 >= CFG.min) { s -= 4; size(s); }
+  const r = t.getBoundingClientRect();
+  document.body.setAttribute("data-box", [r.x, r.y, r.width, r.height, s].map(Math.round).join(","));
+});
+</script>
+</body></html>

@@ -4,7 +4,7 @@
   3. music stem (only when a music file is set): its level under the voice, ducked under speech
   4. mix: voice + SFX + music summed, nothing on the sum
   5. master per platform: fixed gain to the target, 4x-oversampled true-peak limiter, 24-bit WAV + 320k AAC MP4
-Settings: DEFAULTS, then profile "audio", then reel.json "audio". Targets and reasons: talking-head/references/audio.md
+Settings: DEFAULTS, then profile "audio", then the style's "audio", "sfx_level" and "music", then reel.json "audio". Targets and reasons: talking-head/references/audio.md
 """
 import array, json, math, os, pathlib, re, shutil, tempfile, time, urllib.error, urllib.request, uuid, wave
 from .core import STATE, THR, die, env_file, ffmpeg, ffmpeg_stderr, paths, probe, profile, secret
@@ -47,7 +47,10 @@ def settings(reel_json=None):
     legacy = (pr.get("defaults") or {}).get("voice_eq")      # profiles before 2.1
     if legacy:
         s["preset"] = legacy
-    for src in (pr.get("audio"), (reel_json or {}).get("audio")):
+    from .style import current
+    st = current(reel_json)
+    top = {k: st[k] for k in ("sfx_level", "music") if st.get(k) is not None}     # the style keeps these at the top level
+    for src in (pr.get("audio"), st.get("audio"), top, (reel_json or {}).get("audio")):
         if isinstance(src, dict):
             s.update(src)
     s["preset"] = PRESET_ALIASES.get(str(s["preset"]).lower(), s["preset"])

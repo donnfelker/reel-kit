@@ -65,7 +65,8 @@ Nothing is skipped. `/reel-kit:talking-head` does each step in order, or says in
 | 3 | Storyboard: one scene per beat, classify each graphic, reuse saved templates, check title placement, make the contact sheet | **Stop 2**: approve the plan |
 | 4 | Build: motion plates, sound effects on every plate, captions, title card | |
 | 5 | Render, check every sound effect is audible, master per platform (-14 LUFS, -1.0 dBTP), QA | |
-| 6 | Write the caption and YouTube copy | **Stop 3**: review; save new templates |
+| 6 | Make the cover and thumbnail | `reel-thumbnail` |
+| Write the caption and YouTube copy | **Stop 3**: review; save new templates |
 | 7 | Hand you the MP4 and copy to post, then record the reel and offer new defaults | |
 
 ---
@@ -168,7 +169,7 @@ reel-kit/
     talking-head/       the orchestrator; themes/, assets/ (fonts, SFX), scripts/, templates/, references/
     reel-kit/           the reelkit CLI (bin/reelkit, reelkit/*.py) and file formats
     reel-design-system/ set up and save each creator's look
-    reel-acut/ reel-captions/ reel-storyboard/ reel-build/ reel-broll/ reel-cutout/ reel-audio/ reel-publish/
+    reel-acut/ reel-captions/ reel-storyboard/ reel-build/ reel-broll/ reel-cutout/ reel-audio/ reel-thumbnail/ reel-publish/
   scripts/validate.py   skills, manifests, portability, privacy (run before every commit)
 ```
 
