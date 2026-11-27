@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.2 (2026-11-27)
+
+- Fix: `reelkit voice --provider auphonic` failed on the download (HTTP 400 from storage) because the API key header followed the redirect. Tested end to end against the live API.
+
 ## 2.3.1 (2026-11-25)
 
 - Docs: README rewritten (install per OS, workspaces, folder layout, stages, stops, providers, style packs, troubleshooting), plus new `docs/configuration.md`, `audio.md`, `stages.md` and `contributing.md`. Stale lines fixed in the talking-head, reel-captions and reel-kit skills. reel-publish writes a TikTok caption when TikTok is a platform.

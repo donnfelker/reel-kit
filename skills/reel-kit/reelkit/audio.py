@@ -184,11 +184,21 @@ def _auphonic(src, dst, target):
     key = auphonic_key()
     hdr = {"Authorization": f"Bearer {key}"}
 
+    class NoAuthRedirect(urllib.request.HTTPRedirectHandler):
+        # downloads redirect to storage that rejects a forwarded Authorization header
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            new = super().redirect_request(req, fp, code, msg, headers, newurl)
+            if new is not None:
+                new.remove_header("Authorization")
+            return new
+
+    opener = urllib.request.build_opener(NoAuthRedirect)
+
     def call(method, path, body=None, ctype=None):
         req = urllib.request.Request(path if path.startswith("http") else AUPHONIC + path, data=body, method=method,
                                      headers={**hdr, **({"Content-Type": ctype} if ctype else {})})
         try:
-            with urllib.request.urlopen(req, timeout=600) as r:
+            with opener.open(req, timeout=600) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
             die(f"Auphonic {method} {path.split('?')[0]}: HTTP {e.code} {e.reason} ({e.read()[:300].decode(errors='ignore')})")
