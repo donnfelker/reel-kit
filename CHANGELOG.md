@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.6 (2026-11-27)
+
+- Fix: API keys are also read from `~/.config/reel-kit/.env` when the profile still lives in the old `~/.config/talking-head-reel` folder.
+
 ## 2.3.5 (2026-11-27)
 
 - Fix: `verify acut` measured kept pauses on the normalized A-cut, so a quiet clip (raised 15 dB or more) showed no pauses and failed. It now measures `acut.mp4` before loudnorm.

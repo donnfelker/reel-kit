@@ -228,12 +228,13 @@ def secret(name, start=None):
     or (None, None). Never print or log the value; report only the place."""
     if os.environ.get(name):
         return os.environ[name].strip(), "environment"
-    f = env_file(start)
-    if f.is_file():
-        for line in f.read_text(errors="ignore").splitlines():
-            k, sep, v = line.strip().removeprefix("export ").partition("=")
-            if sep and k.strip() == name and v.strip().strip("'\""):
-                return v.strip().strip("'\""), str(f)
+    # the workspace or home .env first, then ~/.config/reel-kit/.env (people put it there while on the old home)
+    for f in dict.fromkeys([env_file(start), pathlib.Path("~/.config/reel-kit/.env").expanduser()]):
+        if f.is_file():
+            for line in f.read_text(errors="ignore").splitlines():
+                k, sep, v = line.strip().removeprefix("export ").partition("=")
+                if sep and k.strip() == name and v.strip().strip("'\""):
+                    return v.strip().strip("'\""), str(f)
     return None, None
 
 
