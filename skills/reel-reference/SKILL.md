@@ -101,7 +101,14 @@ $K reference --compare <name>
 
 Outside a video folder, show the theme preview and the first reference sheet.
 
-Show the user, in one message: the sheet(s), the comparison, and a short table of what you took (key, value, the measure or frame it came from). Ask with AskUserQuestion: **Use this style** / **Change something** (say what) / **Drop it**.
+Show the user, in one message: the sheet(s), the comparison, and a short table of what you took (key, value, the measure or frame it came from). Then ask with AskUserQuestion. Say first, in plain words, what a style is: a saved set of choices (captions, title, B-roll, pace, colors) that a reel uses instead of asking the brief questions. Then say that this one is a draft, and nothing uses it until they pick it. The options:
+
+| Label | Description (say it this plainly) |
+|---|---|
+| Save it | Keep `<name>` so a reel can use it. Nothing changes in your current reels or your default. |
+| Save and use for every reel | Keep it and make it the default, so new reels start with this look and skip the brief. |
+| Change something first | Tell me what is off (captions, title, colors, pace, sound) and I'll redo that part. |
+| Throw it away | Delete the draft style and its theme. Your other styles stay as they are. |
 
 ## 5. Confirm
 
@@ -109,7 +116,7 @@ On approval:
 
 ```sh
 $K style confirm <name>
-$K style default <name>        # only when the user wants it for every reel
+$K style default <name>        # only for "Save and use for every reel"
 ```
 
 In a reel, set `reel.json` → `style` to `<name>`. Then go back to the flow.

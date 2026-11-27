@@ -27,7 +27,7 @@ VIDEO_EXTS = {".mp4", ".mov", ".webm", ".mkv", ".m4v", ".avi"}
 
 ERRORS = [
     (r"confirm you.re not a bot|Sign in to confirm", "the site asked for a sign-in to prove this is not a bot; retry with --cookies-from-browser chrome (or safari, firefox)"),
-    (r"Private video|members-only|login required|requires authentication|only available", "the video is private or needs a login; retry with --cookies-from-browser chrome while logged in"),
+    (r"Private video|members-only|login required|requires authentication|only available|empty media response|use --cookies", "the video is private or needs a login; retry with --cookies-from-browser chrome while logged in"),
     (r"Video unavailable|has been removed|does not exist|HTTP Error 404", "the video is unavailable or was removed"),
     (r"not available in your country|geo.?restrict", "the video is blocked in this region"),
     (r"Unsupported URL", "yt-dlp does not support this URL"),

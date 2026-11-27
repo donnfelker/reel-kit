@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.3 (2026-11-27)
+
+- reel-reference: the approval question explains what a style is and offers plain options (Save it, Save and use for every reel, Change something first, Throw it away). `reelkit reference` now says a sign-in is needed when Instagram returns an empty media response, instead of blaming an old yt-dlp.
+
 ## 2.3.2 (2026-11-27)
 
 - Fix: `reelkit voice --provider auphonic` failed on the download (HTTP 400 from storage) because the API key header followed the redirect. Tested end to end against the live API.
