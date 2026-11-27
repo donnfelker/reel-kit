@@ -11,16 +11,16 @@ description: Build a reel style from a reference reel the user wants to match ("
 
 | Reads | Writes |
 |---|---|
-| a URL or a video file | `work/reference/<name>/` (`reference.json`, `frames/`, the download and captions, `sheet-<n>.html`), `review/reference-<name>-<n>.png`, `review/reference-<name>-compare.png`, `$STATE/styles/<name>/style.json` |
+| a URL or a video file | `work/reference/<ref>/` (`reference.json`, `frames/`, the download and captions, `sheet-<n>.html`), `review/reference-<ref>-<n>.png`, `review/reference-<ref>-compare.png`, `$STATE/styles/<name>/style.json` |
 
-Outside a video folder everything goes in `--out` (default `./reference-<name>/`), sheets included.
+Outside a video folder everything goes in `--out` (default `./reference-<ref>/`), sheets included.
 
 **The rule: take the style, never the footage, logos or fonts.** Nothing from the reference is copied into the reel. Colors become theme tokens, fonts become the closest bundled OFL font, layout becomes numbers.
 
 ## 1. Measure
 
 ```sh
-$K reference "<url or file>" --name <name>
+$K reference "<url or file>" --name <ref>
 ```
 
 - A link downloads with yt-dlp (1080p or less) plus the platform captions when there are any. Needs `yt-dlp` (`$K doctor`, optional items).
@@ -44,7 +44,7 @@ Not measured: SFX (ask the user, or listen), and anything on the frames below.
 
 ## 2. Read the sheet
 
-Read every `review/reference-<name>-<n>.png`. Write down, with the frame times that show it:
+Read every `review/reference-<ref>-<n>.png`. Write down, with the frame times that show it:
 
 | Look at | Record as |
 |---|---|
@@ -56,6 +56,10 @@ Read every `review/reference-<name>-<n>.png`. Write down, with the frame times t
 | Colors | graphic colors from `palette` on frames with plates or captions; skip skin, walls and sky |
 
 ## 3. Map onto a style
+
+`<ref>` in steps 1 and 2 is only a working name for the measurement files (a short slug of the creator's handle, or `ref`). The style's name is the user's choice.
+
+**Ask the name first.** Before `style new`, ask with AskUserQuestion what to save the style as. Recommend 2 or 3 short names from what you saw (the look, not the creator's name, for example `whiteboard-explainer` or `mid-captions-fast`), first one marked (Recommended); the user can type their own. Use their answer as `<name>` from here on. If a style with that name exists, say so and ask again.
 
 ```sh
 $K style new <name>
@@ -94,10 +98,10 @@ Passing: `$K style show <name>` prints the keys you set, and `$K themepreview <n
 In a video folder:
 
 ```sh
-$K reference --compare <name>
+$K reference --compare <ref>
 ```
 
-`review/reference-<name>-compare.png` puts reference frames above the user's footage at the hook, then at each sixth of the length. Also show `$K themepreview <name>` and, with `reel.json` → `style` set to `<name>`, `$K captions --preview` (the caption style on their own frames).
+`review/reference-<ref>-compare.png` puts reference frames above the user's footage at the hook, then at each sixth of the length. Also show `$K themepreview <name>` and, with `reel.json` → `style` set to `<name>`, `$K captions --preview` (the caption style on their own frames).
 
 Outside a video folder, show the theme preview and the first reference sheet.
 
