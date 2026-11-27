@@ -6,7 +6,7 @@
   5. master per platform: fixed gain to the target, 4x-oversampled true-peak limiter, 24-bit WAV + 320k AAC MP4
 Settings: DEFAULTS, then profile "audio", then the style's "audio", "sfx_level" and "music", then reel.json "audio". Targets and reasons: talking-head/references/audio.md
 """
-import array, json, math, os, pathlib, re, shutil, tempfile, time, urllib.error, urllib.request, uuid, wave
+import array, json, math, os, pathlib, re, shutil, subprocess, tempfile, time, urllib.error, urllib.request, uuid, wave
 from .core import STATE, THR, die, env_file, ffmpeg, ffmpeg_stderr, paths, probe, profile, secret
 
 DEFAULTS = {
@@ -235,6 +235,31 @@ def _auphonic(src, dst, target):
     return uid
 
 
+def _envelope(path, rate=100):
+    """RMS per 1/rate s of a file, as a list (mono, 8 kHz decode)."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
+                         capture_output=True, check=True).stdout
+    a = array.array("h"); a.frombytes(raw[: len(raw) // 2 * 2])
+    n = 8000 // rate
+    return [math.sqrt(sum(x * x for x in a[i:i + n]) / n) for i in range(0, len(a) - n + 1, n)]
+
+
+def _find_offset(src, out):
+    """Seconds into `out` where `src` starts: the best normalized match of the loudness envelopes."""
+    a, b = _envelope(src), _envelope(out)
+    ma = sum(a) / len(a); a = [x - ma for x in a]
+    best, at = -2.0, 0
+    for k in range(0, len(b) - len(a) + 1):
+        w = b[k:k + len(a)]; mw = sum(w) / len(w)
+        num = sum(x * (y - mw) for x, y in zip(a, w))
+        den = math.sqrt(sum(x * x for x in a) * sum((y - mw) ** 2 for y in w)) or 1.0
+        if num / den > best:
+            best, at = num / den, k
+    if best < 0.5:
+        die(f"Auphonic output: couldn't find the voice in it (best match {best:.2f}); check the production on the site")
+    return at / 100
+
+
 def _process(src, dst, provider, preset, target, length):
     """src: a 48 kHz mono WAV. Writes dst: stereo 24-bit at the target loudness, exactly `length` seconds."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -246,7 +271,12 @@ def _process(src, dst, provider, preset, target, length):
         elif provider == "auphonic":
             raw = pathlib.Path(tmp) / "auphonic.wav"
             _auphonic(src, raw, target)
-            ffmpeg("-i", raw, "-ac", "1", "-ar", "48000", "-c:a", "pcm_f32le", proc)
+            # the free plan adds a jingle (seen before the voice): find the voice in the output and keep only that
+            n_in, n_out = probe(src)["duration"], probe(raw)["duration"]
+            at = _find_offset(src, raw) if n_out > n_in + 0.05 else 0.0
+            if n_out > n_in + 0.05:
+                print(f"auphonic: dropped {n_out - n_in:.2f} s of jingle (voice found at {at:.2f} s)", flush=True)
+            ffmpeg("-ss", f"{at:.3f}", "-i", raw, "-t", f"{n_in:.6f}", "-ac", "1", "-ar", "48000", "-c:a", "pcm_f32le", proc)
         elif provider == "none":
             proc = src
         else:

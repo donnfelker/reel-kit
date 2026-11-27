@@ -10,7 +10,7 @@ import html, re
 SYMBOLS = "→←↑↓↔✓✗×•…★"   # set in the Body font: display fonts often lack them (many have no arrow)
 
 CSS = """
-.tcard { position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 860px; padding: 16px 40px; border-radius: 10px;
+.tcard { position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 800px; padding: 16px 40px; border-radius: 10px;
   background: var(--paper); border: 2px solid var(--line); box-shadow: 0 16px 36px var(--shadow);
   font-family: "Display"; font-weight: var(--display-weight); font-size: 54px; line-height: 1.08; color: var(--ink); text-align: center; }
 .tband { position: absolute; left: 0; top: 0; width: 1080px; background: var(--paper); border-bottom: 2px solid var(--line); }
@@ -21,6 +21,8 @@ CSS = """
 INTRO_DEFAULT_END = 4.0
 INTRO_MAX, INTRO_MIN = 120, 72
 CHAR_W = 0.62            # average glyph width of a heavy display face, in em
+# centered on x 540, a title wider than 800 crosses x 940 (the right rail; the column is x 80 to 940)
+TITLE_W = 800
 PAD_X, PAD_Y = {"pinned": (40, 16), "intro": (44, 22)}, {"pinned": 16, "intro": 22}
 LINE_H = {"pinned": 1.08, "intro": 1.02}
 
@@ -55,7 +57,7 @@ def size(reel):
         return int(reel.r["title_size"])
     if style(reel) != "intro":
         return 54
-    width = 860 - 2 * PAD_X["intro"][0]
+    width = TITLE_W - 2 * PAD_X["intro"][0]
     for sz in range(INTRO_MAX, INTRO_MIN - 1, -4):
         if _wrap(_lines(reel), sz, width) <= 3:
             return sz
@@ -69,7 +71,7 @@ def height(reel):
         return 0
     k = "intro" if st == "intro" else "pinned"
     sz = size(reel)
-    n = _wrap(_lines(reel), sz, 860 - 2 * PAD_X[k][0])
+    n = _wrap(_lines(reel), sz, TITLE_W - 2 * PAD_X[k][0])
     return int(round(n * sz * LINE_H[k] + 2 * PAD_Y[k] + 4))
 
 

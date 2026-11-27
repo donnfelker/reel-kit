@@ -8,7 +8,7 @@ Levels (--checks, else reel.json "checks", else the style's, else the profile's,
   off        only the final-file rows (loudness, true peak, length, resolution) on render, master and deliver
 Each file is decoded once: one ffmpeg pass runs blackdetect, freezedetect, silencedetect and ebur128 together.
 """
-import json, pathlib, re, sys, time
+import json, math, pathlib, re, sys, time
 from .core import FPS, H, W, die, dump, load, paths, probe, profile
 from . import qa
 
@@ -278,6 +278,20 @@ def v_audio(r, p, f=None):
         d = round(abs(probe(v)["duration"] - probe(p.acut)["audio"]["duration"]), 3)
         return d, d <= 1 / FPS + 0.001
     r.check(names[0][0], names[0][1], dur, "essential")
+
+    def sync():   # a provider that adds or shifts audio (Auphonic's jingle) keeps the length but moves the voice
+        from .audio import _envelope
+        a, b = _envelope(p.acut, 20)[:1200], _envelope(v, 20)[:1200]     # 50 ms steps, first 60 s
+        def corr(k):
+            x, y = (a[k:], b) if k >= 0 else (a, b[-k:])
+            n = min(len(x), len(y)) - 1
+            mx, my = sum(x[:n]) / n, sum(y[:n]) / n
+            num = sum((x[i] - mx) * (y[i] - my) for i in range(n))
+            den = math.sqrt(sum((x[i] - mx) ** 2 for i in range(n)) * sum((y[i] - my) ** 2 for i in range(n))) or 1
+            return num / den
+        lag = max(range(-200, 201), key=corr) / 20        # up to 10 s either way
+        return lag, abs(lag) <= 0.05
+    r.check("voice in sync with the A-cut (s)", "0 ± 0.05", sync, "essential")
     sc = lambda: scan(v, silence=True, astats=True)
     r.check(names[1][0], names[1][1], lambda: (sc()["I"], abs(sc()["I"] - VOICE_I) <= VOICE_TOL))
 

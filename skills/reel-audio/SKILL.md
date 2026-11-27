@@ -47,10 +47,11 @@ Play it (or give the path), then ask the voice question (`talking-head/reference
 ## Auphonic
 
 1. The user needs an Auphonic account (the free plan works) and its API key.
-2. The key comes from `AUPHONIC_API_KEY` in the environment, else the workspace `.reel-kit/.env` (a line `AUPHONIC_API_KEY=<key>`). `$K doctor` says only where it was found.
+2. The key comes from `AUPHONIC_API_KEY` in the environment, else the workspace `.reel-kit/.env`, else `~/.config/reel-kit/.env` (a line `AUPHONIC_API_KEY=<key>`). `$K doctor` says only where it was found.
 3. Never put the key in the profile, reel.json, chat or a log. Never echo it. If the user pastes it in chat, tell them to put it in the file instead.
 4. With no key, `$K voice --provider auphonic` stops and prints the exact `.env` path and line. Offer `local` meanwhile.
 5. Every setting is sent with the production (no preset in their account). Silence, filler and cough cutting are always off, so the length can't change; `verify audio` fails if it moves by more than 1 frame.
+6. The free plan adds a jingle (about 6.4 s, before the voice). `$K voice` finds the voice in Auphonic's file and keeps only that, and prints `dropped <n> s of jingle`. `verify audio` has a sync row: passing is `0 ± 0.05` s; a jingle left in shows as about -6.4.
 
 ## Matching a retake from another clip
 

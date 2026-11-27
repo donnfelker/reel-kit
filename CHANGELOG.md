@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.8 (2026-11-27)
+
+- Fix: the Auphonic free plan puts a 6.4 s jingle before the voice. `reelkit voice` used to keep it and cut the last 6.4 s of the voice; it now finds the voice in Auphonic's file and keeps only that.
+- `verify audio`: new row, voice in sync with the A-cut (0 ± 0.05 s, searched up to 10 s either way).
+- Fix: titles are at most 800 px wide, so a centered title stays inside the column (x 80 to 940) instead of reaching x 970.
+
 ## 2.3.7 (2026-11-27)
 
 - Captions: `word_fixes` keys with a space join words (`{"tail scale": "Tailscale"}`).

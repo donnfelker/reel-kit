@@ -187,7 +187,7 @@ def elements(reel):
     st = T.style(reel)
     if st != "none":
         k = "intro" if st == "intro" else "pinned"
-        w = _width([reel.r.get("title", "")], T.size(reel), T.PAD_X[k][0])
+        w = _width([reel.r.get("title", "")], T.size(reel), T.PAD_X[k][0], maxw=T.TITLE_W)
         out.append({"name": "title", "x": (W - w) // 2, "y": title_y(reel), "w": w, "h": T.height(reel), "s": 0.0, "e": reel.title_end})
     for p in reel.plates:
         if p["type"] in ("card", "counter"):
