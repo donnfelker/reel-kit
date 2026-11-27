@@ -43,6 +43,7 @@ When the claims need clips the user doesn't have, find them:
 - Only clips whose license allows commercial use in videos: the Mixkit **Stock Video Free License** (a clip that offers a 1080p download; a clip under the "Restricted License" is personal use only at 720p and is never used), Pexels and Pixabay (their APIs need the user's free key in `.env`).
 - Save them in `raw/broll/` with `raw/broll/SOURCES.json` (file, page URL, license), and list them at Stop 2 so the user can check them before posting.
 - Pick by the line: a picture of the exact thing said beats a mood shot.
+- Mix the shapes so it doesn't look boxy: some clips in a `window`, some cutouts (`"frame": "cutout"`). Cut out a person from a still with `npx hyperframes remove-background`; for objects use transparent PNGs with a license that allows it (Microsoft Fluent Emoji 3D is MIT). Check each cutout on magenta before using it.
 
 ## Bake and check
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.1 (2026-11-27)
+
+- `window` plates take `"frame": "cutout"`: a transparent PNG with no box, a white sticker edge, a soft shadow and a slow push. Cut a person out of a still with `npx hyperframes remove-background still.jpg -o still.png` (people only; objects come out empty).
+- Fix: images on the contact sheet (phone, split and window plates) were looked up at `work/raw/...` since the 2.0 layout and drew empty; the sheet now uses the file itself.
+
 ## 2.4.0 (2026-11-27)
 
 - New plate `window`: a clip or image in a tilted card over the A-roll (pop, slide or cut in), for B-roll that keeps the speaker on screen. The build cuts each clip to its own 30 fps, `-g 30` file; the contact sheet shows the real frame.

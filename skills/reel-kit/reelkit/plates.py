@@ -20,7 +20,8 @@ and its SFX. Zones and the x 60 to 1020 column: talking-head/references/layout.m
            "canvas": "top" lays a paper panel over the top (y 0 to "canvas_h", default 900) for the items: the split explainer look,
            speaker visible below.
   window   {"video": "raw/broll/x.mp4", "in": 2.0} or {"image": "raw/x.png"}, "x": 540, "y": 470, "w": 820, "h": 500,
-           "r": -3, "enter": "pop"|"slide"|"cut", "pos": "50% 50%"
+           "r": -3, "enter": "pop"|"slide"|"cut", "pos": "50% 50%", "frame": "cutout" (a transparent PNG with no box: white
+           sticker edge, soft shadow, slow push; make one with `npx hyperframes remove-background still.jpg -o still.png`)
            a clip or picture in a tilted card over the A-roll (which keeps playing). The build cuts the clip to
            assets/media/<plate>-win.mp4 (30 fps, -g 30). Place it over the top third or the center, on its word, for 1 to 2 s.
 """
@@ -53,6 +54,9 @@ CSS = """
 .win { position: absolute; z-index: 3; border-radius: 22px; overflow: hidden; background: var(--dark); border: 6px solid var(--paper);
   box-shadow: 0 24px 50px rgba(0,0,0,.45); }
 .win > img, .win > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.win.cut { background: none; border: 0; border-radius: 0; overflow: visible; box-shadow: none; }
+.win.cut > img { object-fit: contain; filter: drop-shadow(6px 0 0 var(--paper)) drop-shadow(-6px 0 0 var(--paper)) drop-shadow(0 6px 0 var(--paper))
+  drop-shadow(0 -6px 0 var(--paper)) drop-shadow(0 22px 30px rgba(0,0,0,.45)); }
 .bi { position: absolute; width: 0; height: 0; }
 .bi > .in { position: absolute; box-sizing: border-box; transform: translate(-50%, -50%) rotate(var(--r, 0deg)); white-space: nowrap; color: var(--ink);
   background: var(--paper); border: 2px solid var(--line); border-radius: 16px; box-shadow: 0 16px 36px var(--shadow);
@@ -281,9 +285,11 @@ def css(reel):
     return CSS + (f"\n.card {{ top: {reel.r['card_y']}px; }}" if reel.r.get("card_y") else "")
 
 
-def asset(p, key, assets):
-    """Map a source path to its project asset path (the build copies it there)."""
-    return assets.get(p[key], p[key]) if assets is not None else "../" + p[key]
+def asset(p, key, assets, reel=None):
+    """Map a source path to its project asset path (the build copies it there); on the sheet, the file itself."""
+    if assets is not None:
+        return assets.get(p[key], p[key])
+    return reel.path(p[key]).resolve().as_uri() if reel is not None else "../" + p[key]
 
 
 def html_for(p, reel, static=False, t=None, assets=None, grab=None):
@@ -298,7 +304,7 @@ def html_for(p, reel, static=False, t=None, assets=None, grab=None):
             z = f' style="transform: scale({p.get("zoom", 1.7)}); transform-origin: {p.get("origin", "50% 50%")}"'
         elif not static:
             z = f' style="transform-origin: {p.get("origin", "50% 50%")}"'
-        return f'<div id="{p["id"]}" class="phone"{hide}><div class="scr"><img id="{p["id"]}-img" src="{asset(p, "image", assets)}"{z}></div></div>'
+        return f'<div id="{p["id"]}" class="phone"{hide}><div class="scr"><img id="{p["id"]}-img" src="{asset(p, "image", assets, reel)}"{z}></div></div>'
     if p["type"] == "page":
         text = p.get("text") or reel.path(p["file"]).read_text()
         return f'<div id="{p["id"]}" class="page"{hide}><h2>{esc(p.get("heading", ""))}</h2><pre>{esc(text)}</pre></div>'
@@ -321,9 +327,9 @@ def html_for(p, reel, static=False, t=None, assets=None, grab=None):
             elif "video" in sl and static and grab:   # a screenshot can't decode video: use a grabbed frame
                 med.append(f'<img id="{sid}"{cls()} src="{grab(sl["video"], sl.get("in", 0) + (t - sl["s"]))}"{pos}>')
             elif "video" in sl:
-                med.append(f'<video id="{sid}"{cls()} src="{asset(sl, "video", assets)}" muted playsinline data-media-start="{sl.get("in", 0)}"{pos}></video>')
+                med.append(f'<video id="{sid}"{cls()} src="{asset(sl, "video", assets, reel)}" muted playsinline data-media-start="{sl.get("in", 0)}"{pos}></video>')
             else:
-                med.append(f'<img id="{sid}"{cls()} src="{asset(sl, "image", assets)}"{pos}>')
+                med.append(f'<img id="{sid}"{cls()} src="{asset(sl, "image", assets, reel)}"{pos}>')
             if sl.get("label"):
                 side = ' style="left: auto; right: 32px"' if sl.get("label_side") == "right" else ""
                 lc = f' class="clip chip" data-start="{sl["s"]}" data-duration="{sl["e"] - sl["s"]:.3f}"' if not static else ' class="chip"'
@@ -340,8 +346,9 @@ def html_for(p, reel, static=False, t=None, assets=None, grab=None):
             med = (f'<video id="{p["id"]}-v" class="clip" src="{(assets or {}).get(p["id"] + ":win", "../" + p["video"])}" muted playsinline '
                    f'data-media-start="0" data-start="{p["s"]}" data-duration="{p["e"] - p["s"]:.3f}"{pos}></video>')
         else:
-            med = f'<img src="{asset(p, "image", assets)}"{pos}>'
-        return f'<div id="{p["id"]}" class="win" style="{box}">{med}</div>'
+            med = f'<img id="{p["id"]}-img" src="{asset(p, "image", assets, reel)}"{pos}>'
+        cls = "win cut" if p.get("frame") == "cutout" else "win"
+        return f'<div id="{p["id"]}" class="{cls}" style="{box}">{med}</div>'
     raise ValueError(p["type"])
 
 
@@ -380,6 +387,8 @@ def js_for(p):
                   else f'{{ opacity: 1, y: 0, rotation: {r}, duration: 0.35, ease: "power3.out" }}')
             out += [f'tl.fromTo("#{i}", {frm}, {to}, {s});',
                     f'tl.to("#{i}", {{ opacity: 0, scale: 0.9, duration: 0.16, ease: "power2.in" }}, {e - 0.16:.3f});']
+        if p.get("frame") == "cutout" and "image" in p:   # a still keeps moving: a slow push while it's up
+            out.append(f'tl.fromTo("#{i}-img", {{ scale: 1 }}, {{ scale: 1.08, duration: {e - s:.3f}, ease: "none" }}, {s});')
     elif p["type"] == "split":
         S = SPLIT
         c = f"#{i}-cut"
