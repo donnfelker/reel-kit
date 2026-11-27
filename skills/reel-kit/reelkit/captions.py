@@ -85,6 +85,20 @@ def _height(s, nlines):
 
 def spoken(words, fixes=None, hide_fillers=False):
     """The words a caption shows: word_fixes applied ({"Cloud": "Claude"}, punctuation kept), fillers dropped when hidden."""
+    # a key with a space joins words ({"tail scale": "Tailscale"}): one word, first start to last end
+    phrases = sorted(((k.lower().split(), v) for k, v in (fixes or {}).items() if " " in k), key=lambda x: -len(x[0]))
+    if phrases:
+        merged, i = [], 0
+        while i < len(words):
+            for ks, v in phrases:
+                seg = words[i:i + len(ks)]
+                if [re.sub(r"[^\w'-]", "", w["w"]).lower() for w in seg] == ks:
+                    tail = re.sub(r"^[\w'-]+", "", seg[-1]["w"])      # keep the last word's punctuation
+                    merged.append({"w": v + tail, "start": seg[0]["start"], "end": seg[-1]["end"]}); i += len(ks)
+                    break
+            else:
+                merged.append(words[i]); i += 1
+        words = merged
     out = []
     for w in words:
         t = w["w"]
@@ -317,8 +331,9 @@ def preview_strips(reel, styles=("word-pop", "one-word", "line", "karaoke")):
     theme(theme_name(reel.r), d)
     css = (d / "theme.css").read_text() + CSS
     outs, stills = [], {}
+    mine = settings(reel.r)
     for st in styles:
-        doc = make(reel, settings(reel.r, style=st))
+        doc = make(reel, mine if st == mine["style"] else settings(reel.r, style=st))   # the chosen style as set, the rest at defaults
         gs = doc["groups"]
         if not gs:
             continue

@@ -15,7 +15,7 @@ Captions are their own stage. They run after the A-cut and before the storyboard
 
 ## Steps
 
-1. Fix misheard words first: add them to `reel.json` → `word_fixes` (`{"Cloud": "Claude"}`). Captions and the SRT apply them; the transcript stays as heard.
+1. Fix misheard words first: add them to `reel.json` → `word_fixes` (`{"Cloud": "Claude"}`; a key with a space joins words: `{"tail scale": "Tailscale"}`). Captions and the SRT apply them; the transcript stays as heard.
 2. Set the style if the user chose one (settings below). Keep the same style across a user's reels unless they ask for a change.
 3. Run `$K captions`. It prints the style, the group count, `over_max` and the files written.
 4. When the user is choosing a style, run `$K captions --preview` and show `review/captions-word-pop.png`, `captions-one-word.png`, `captions-line.png` and `captions-karaoke.png`. Each is three frames of their own A-cut with that style drawn the way the build draws it.

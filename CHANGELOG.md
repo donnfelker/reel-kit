@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.7 (2026-11-27)
+
+- Captions: `word_fixes` keys with a space join words (`{"tail scale": "Tailscale"}`).
+- Fix: `captions --preview` draws the reel's chosen style with its own settings (frame, words, lines); the other styles still show their defaults.
+
 ## 2.3.6 (2026-11-27)
 
 - Fix: API keys are also read from `~/.config/reel-kit/.env` when the profile still lives in the old `~/.config/talking-head-reel` folder.
