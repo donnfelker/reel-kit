@@ -15,6 +15,7 @@ and its SFX. Zones and the x 60 to 1020 column: talking-head/references/layout.m
             "lines": [{"a": "hub", "b": "em", "at": "@wiki", "dash": true}],
             "gather_at": "@else", "gather_to": "box", "drift_at": "@place#2", "sheet_at": ["@slack", "@place#2+0.7"]}
            kinds: chip, accent, mono, row (tag + text + meta), search (typed query box), node, hub, box (target with sub),
+           word (big white text, no box; "size" px), 
            me / ai (chat bubbles). Put a "blur" scene under a full-frame board; a chest board sits below the captions.
            sheet_at: extra contact-sheet frames, so each step of the motion is reviewed.
            "canvas": "top" lays a paper panel over the top (y 0 to "canvas_h", default 900) for the items: the split explainer look,
@@ -64,6 +65,9 @@ CSS = """
 .bi .tag { display: block; font-family: "Mono"; font-weight: 700; font-size: 24px; letter-spacing: .12em; color: var(--accent); margin-bottom: 6px; }
 .bi .meta { display: block; font-family: "Body"; font-weight: 700; font-size: 26px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
 .bi.accent > .in { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+.bi.word > .in { background: none; border: 0; box-shadow: none; padding: 0; color: var(--paper); font-family: "Display";
+  font-weight: var(--display-weight); font-size: var(--fs, 110px); line-height: .95; letter-spacing: -.01em;
+  text-shadow: 0 0 2px rgba(0,0,0,.5), 0 6px 24px rgba(0,0,0,.55); }
 .bi.mono > .in { font-family: "Mono"; font-size: 52px; }
 .bi.row > .in { width: 780px; text-align: left; white-space: normal; }
 .bi.search > .in { width: 780px; text-align: left; font-family: "Mono"; font-weight: 500; font-size: 42px; border-radius: 60px; padding: 26px 40px 26px 96px; }
@@ -106,7 +110,7 @@ CSS = """
 .bp svg .acc { stroke: var(--accent); stroke-width: 3; }
 .bp .tl { position: absolute; right: 14px; top: 4px; font-family: "Mono"; font-size: 20px; color: var(--paper); letter-spacing: .1em; }
 .board > svg { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
-.board > svg line { stroke: var(--paper); stroke-width: 6; stroke-linecap: round; opacity: .9; }
+.board > svg line { stroke: var(--paper); stroke-width: 6; stroke-linecap: round; opacity: .9; filter: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
 .board > svg line.dash { stroke-dasharray: .02 .03; }
 #fshadow { position: absolute; left: 110px; top: 1220px; width: 860px; height: 640px; border-radius: 44px; box-shadow: 0 18px 40px var(--shadow); z-index: 0; opacity: 0; }
 """
@@ -216,7 +220,8 @@ def _board_html(p, static, t):
         tag = f'<span class="tag">{esc(it["tag"])}</span>' if it.get("tag") else ""
         meta = f'<span class="meta">{esc(it["meta"])}</span>' if it.get("meta") else ""
         op = "" if static else "opacity: 0; "
-        r = f' style="--r: {it["r"]}deg"' if it.get("r") else ""
+        r = ";".join(x for x in (f'--r: {it["r"]}deg' if it.get("r") else "", f'--fs: {it["size"]}px' if it.get("size") else "") if x)
+        r = f' style="{r}"' if r else ""
         if kind == "art":   # a drawn picture (ART) with an accent label under it
             body = f'<div class="art-pic">{ART[it["art"]]}</div><span class="lab" id="{p["id"]}-i{k}-t">{txt}</span>'
         else:
@@ -235,7 +240,10 @@ def _board_js(p):
     out = [f'tl.set("#{i}", {{ opacity: 1 }}, {s});', f'tl.to("#{i}", {{ opacity: 0, duration: 0.3, ease: "power2.in" }}, {e - 0.3:.3f});']
     for k, it in enumerate(items):
         sel = f"#{i}-i{k}"
-        out.append(f'tl.fromTo("{sel}", {{ opacity: 0, scale: 0.6, transformOrigin: "0 0" }}, {{ opacity: 1, scale: 1, duration: 0.32, ease: "back.out(2)" }}, {it["at"]:.3f});')
+        if it.get("enter") == "none":   # on screen from its first frame (a title on frame 0 is the thumbnail)
+            out.append(f'tl.set("{sel}", {{ opacity: 1 }}, {it["at"]:.3f});')
+        else:
+            out.append(f'tl.fromTo("{sel}", {{ opacity: 0, scale: 0.6, transformOrigin: "0 0" }}, {{ opacity: 1, scale: 1, duration: 0.32, ease: "back.out(2)" }}, {it["at"]:.3f});')
         if it.get("type"):
             T = it.get("text", "")
             out.append(f'(() => {{ const T = {json.dumps(T)}; for (let c = 0; c <= T.length; c++) '
@@ -269,6 +277,8 @@ def _board_sfx(p):
             pass
         elif it.get("sfx"):   # per-item override, e.g. "w6" for a hub that should land bigger than a pop
             ev.append((it["at"] - 0.02, it["sfx"]))
+        elif it.get("enter") == "none":
+            pass
         elif abs(it["at"] - p["s"]) > 0.15:   # the opening whoosh covers items that land with the board
             ev.append((it["at"], f"pop{min(n, 4)}")); n += 1
         if it.get("type"):

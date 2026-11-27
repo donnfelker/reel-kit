@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.2 (2026-11-27)
+
+- Board items: `word` (big white text, no box, `size` px) for reference-style titles and CTA words; `"enter": "none"` shows an item from its first frame (a title on frame 0).
+- Board lines get a dark shadow so they read on light backgrounds.
+
 ## 2.4.1 (2026-11-27)
 
 - `window` plates take `"frame": "cutout"`: a transparent PNG with no box, a white sticker edge, a soft shadow and a slow push. Cut a person out of a still with `npx hyperframes remove-background still.jpg -o still.png` (people only; objects come out empty).
