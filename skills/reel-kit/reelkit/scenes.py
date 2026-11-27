@@ -5,7 +5,7 @@ from .core import die, load, paths, probe
 from . import transcript as tx
 
 KINDS = {"aroll", "broll", "blur", "photo"}
-PLATES = {"card", "counter", "phone", "page", "split", "board"}
+PLATES = {"card", "counter", "phone", "page", "split", "board", "window"}
 
 
 class Reel:

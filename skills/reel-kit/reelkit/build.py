@@ -47,6 +47,13 @@ def build(reel, project=None, video=None):
             for k in ("image", "video"):
                 if k in sl:
                     copy(sl[k])
+        if p["type"] == "window" and "video" in p:   # its own short clip: 30 fps, a keyframe every 30 frames, seeks cleanly
+            dst = out / "assets/media" / f'{p["id"]}-win.mp4'
+            src = reel.path(p["video"])
+            if not dst.exists() or dst.stat().st_mtime < max(src.stat().st_mtime, reel.p.scenes.stat().st_mtime):
+                ffmpeg("-ss", f'{p.get("in", 0):.3f}', "-i", src, "-t", f'{p["e"] - p["s"] + 0.2:.3f}', "-an",
+                       "-vf", "scale=960:-2,fps=30", "-c:v", "libx264", "-crf", "20", "-g", "30", "-pix_fmt", "yuv420p", dst)
+            assets[p["id"] + ":win"] = f"assets/media/{dst.name}"
 
     # plates on the main timeline
     layers, js = [], []

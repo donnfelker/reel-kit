@@ -17,6 +17,12 @@ and its SFX. Zones and the x 60 to 1020 column: talking-head/references/layout.m
            kinds: chip, accent, mono, row (tag + text + meta), search (typed query box), node, hub, box (target with sub),
            me / ai (chat bubbles). Put a "blur" scene under a full-frame board; a chest board sits below the captions.
            sheet_at: extra contact-sheet frames, so each step of the motion is reviewed.
+           "canvas": "top" lays a paper panel over the top (y 0 to "canvas_h", default 900) for the items: the split explainer look,
+           speaker visible below.
+  window   {"video": "raw/broll/x.mp4", "in": 2.0} or {"image": "raw/x.png"}, "x": 540, "y": 470, "w": 820, "h": 500,
+           "r": -3, "enter": "pop"|"slide"|"cut", "pos": "50% 50%"
+           a clip or picture in a tilted card over the A-roll (which keeps playing). The build cuts the clip to
+           assets/media/<plate>-win.mp4 (30 fps, -g 30). Place it over the top third or the center, on its word, for 1 to 2 s.
 """
 import html, json
 
@@ -43,6 +49,10 @@ CSS = """
 .chip { position: absolute; left: 32px; bottom: 32px; padding: 12px 24px; border-radius: 10px; background: var(--paper); border: 2px solid var(--line);
   box-shadow: 0 10px 24px var(--shadow); font-family: "Body"; font-weight: 700; font-size: 42px; line-height: 1.1; color: var(--ink); white-space: nowrap; }
 .board { position: absolute; inset: 0; z-index: 3; }
+.board .canvas { position: absolute; left: 0; top: 0; width: 1080px; height: 900px; background: var(--paper); box-shadow: 0 10px 30px var(--shadow); }
+.win { position: absolute; z-index: 3; border-radius: 22px; overflow: hidden; background: var(--dark); border: 6px solid var(--paper);
+  box-shadow: 0 24px 50px rgba(0,0,0,.45); }
+.win > img, .win > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .bi { position: absolute; width: 0; height: 0; }
 .bi > .in { position: absolute; box-sizing: border-box; transform: translate(-50%, -50%) rotate(var(--r, 0deg)); white-space: nowrap; color: var(--ink);
   background: var(--paper); border: 2px solid var(--line); border-radius: 16px; box-shadow: 0 16px 36px var(--shadow);
@@ -209,6 +219,8 @@ def _board_html(p, static, t):
             body = f'{tag}<span id="{p["id"]}-i{k}-t">{txt}</span>{caret}{meta}'
         out += f'<div id="{p["id"]}-i{k}" class="bi {kind}" style="{op}left: {x}px; top: {y}px"><div class="in" data-layout-allow-overlap{r}>{body}</div></div>'
     hide = "" if static else ' style="opacity: 0"'
+    if p.get("canvas") == "top":
+        out = f'<div class="canvas" style="height: {p.get("canvas_h", 900)}px"></div>' + out
     return f'<div id="{p["id"]}" class="board"{hide}>{out}</div>'
 
 
@@ -317,6 +329,19 @@ def html_for(p, reel, static=False, t=None, assets=None, grab=None):
                 lc = f' class="clip chip" data-start="{sl["s"]}" data-duration="{sl["e"] - sl["s"]:.3f}"' if not static else ' class="chip"'
                 med.append(f'<div id="{sid}-l"{lc}{side}>{esc(sl["label"])}</div>')
         return f'<div id="{p["id"]}" class="splitcard"{hide}>{"".join(med)}</div>'
+    if p["type"] == "window":
+        w, h = p.get("w", 820), p.get("h", 500)
+        box = (f'left: {p.get("x", 540) - w // 2}px; top: {p.get("y", 470) - h // 2}px; width: {w}px; height: {h}px; '
+               f'transform: rotate({p.get("r", 0)}deg)' + ("" if static else "; opacity: 0"))
+        pos = f' style="object-position: {p.get("pos", "50% 50%")}"'
+        if "video" in p and static and grab:
+            med = f'<img src="{grab(p["video"], p.get("in", 0) + (t - p["s"]))}"{pos}>'
+        elif "video" in p:
+            med = (f'<video id="{p["id"]}-v" class="clip" src="{(assets or {}).get(p["id"] + ":win", "../" + p["video"])}" muted playsinline '
+                   f'data-media-start="0" data-start="{p["s"]}" data-duration="{p["e"] - p["s"]:.3f}"{pos}></video>')
+        else:
+            med = f'<img src="{asset(p, "image", assets)}"{pos}>'
+        return f'<div id="{p["id"]}" class="win" style="{box}">{med}</div>'
     raise ValueError(p["type"])
 
 
@@ -345,6 +370,16 @@ def js_for(p):
                 f'tl.to("#{i}", {{ y: 1920, duration: 0.4, ease: "power2.in" }}, {e - 0.4:.3f});']
     elif p["type"] == "board":
         out += _board_js(p)
+    elif p["type"] == "window":
+        r, how = p.get("r", 0), p.get("enter", "pop")
+        if how == "cut":
+            out += [f'tl.set("#{i}", {{ opacity: 1 }}, {s});', f'tl.set("#{i}", {{ opacity: 0 }}, {e});']
+        else:
+            frm = (f'{{ opacity: 0, scale: 0.55, rotation: {r} }}' if how == "pop" else f'{{ opacity: 0, y: -260, rotation: {r} }}')
+            to = (f'{{ opacity: 1, scale: 1, rotation: {r}, duration: 0.3, ease: "back.out(1.8)" }}' if how == "pop"
+                  else f'{{ opacity: 1, y: 0, rotation: {r}, duration: 0.35, ease: "power3.out" }}')
+            out += [f'tl.fromTo("#{i}", {frm}, {to}, {s});',
+                    f'tl.to("#{i}", {{ opacity: 0, scale: 0.9, duration: 0.16, ease: "power2.in" }}, {e - 0.16:.3f});']
     elif p["type"] == "split":
         S = SPLIT
         c = f"#{i}-cut"
@@ -382,6 +417,9 @@ def sfx_for(p):
         return []
     if t == "board":
         return _board_sfx(p)
+    if t == "window":
+        how = p.get("enter", "pop")
+        return [] if how == "cut" else [(s - 0.03, "pop2" if how == "pop" else "w8")]
     ev = [(s - 0.08, "w8" if t != "split" else "w1"), (e + (0.15 - 0.3 if t != "split" else -0.08), "w1")]
     if t == "counter":
         ev.append((p.get("land", s + 1.8), "pop3"))

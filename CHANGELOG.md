@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.0 (2026-11-27)
+
+- New plate `window`: a clip or image in a tilted card over the A-roll (pop, slide or cut in), for B-roll that keeps the speaker on screen. The build cuts each clip to its own 30 fps, `-g 30` file; the contact sheet shows the real frame.
+- Boards take `"canvas": "top"` and `canvas_h`: a paper panel over the top of the frame for a step-by-step explainer with the speaker below.
+
 ## 2.3.11 (2026-11-27)
 
 - reel-reference: a required visual timeline. `reelkit reference` writes `timeline.json` (one row per shot, its words and frames); Claude fills in what fills the frame and every layer over it (window B-roll, screenshots, memes, diagrams, titles) with placement and enter/exit moves. `reelkit reference --flow <ref> --style <name>` checks it and saves `flow.json` (rows, the mix per kind, the opening) to the style; `flow.md` describes the flow in plain words.

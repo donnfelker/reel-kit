@@ -127,6 +127,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
   - `page`: full-screen paper with mono text from `file`, for a prompt to copy.
   - `split`: the cutout split window, described in reel-cutout.
   - `board`: motion graphics from items placed by center (chips, rows, a typed search box, wiki nodes and lines, chat bubbles, a gather box), each popping in on its own anchor; `gather_at` flies items into a box, `drift_at` scatters them, `sheet_at` adds contact-sheet frames per step. Full-frame boards go over a `blur` scene; chest boards sit below the captions. Spec in `plates.py`.
+  - `window`: a clip (`video`, `in`) or `image` in a tilted card (`x`, `y` center, `w`, `h`, `r`, `enter`: pop, slide or cut) over A-roll that keeps playing; the build cuts the clip to its own 30 fps, `-g 30` file. The reference look for B-roll that never leaves the speaker. A board with `"canvas": "top"` (and `canvas_h`) draws on a paper panel over the top: the split explainer.
 - **Templates:** any plate can be `{"template": "<name>", "s": ..., "e": ..., <copy>}`. The saved plate is laid under it; fields on the plate win. Templates never hold times. `category` on a plate is a label for the storyboard and template saving; the build ignores it.
 - **Plate categories.** Each plate gets a `category`; it picks the usual `type` (`templates.TYPES`, `$K template categories`):
 
