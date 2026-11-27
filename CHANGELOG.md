@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.3 (2026-11-27)
+
+- Fix: masters could end with audio past the last frame (AAC pads its last packet, and `-shortest` then cut the video too). The master now ends the audio 60 ms before the video with a short fade, and keeps every video frame.
+- Board `word` items take `"color"` (accent, ink, paper or a CSS color), for a CTA word that has to read on a light wall.
+
 ## 2.5.2 (2026-11-27)
 
 - Cutout windows take `"fade": "bottom"`: an edge the source frame cut straight fades out instead of ending in a hard line.

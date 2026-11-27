@@ -440,8 +440,13 @@ def master(src, outbase, target=None, ceiling=None, video=None):
     vsrc = video or (src if "video" in probe(src) else None)
     rep = {"gain_db": gain, "wav": loudness(outbase + ".wav")}
     if vsrc:
-        ffmpeg("-i", vsrc, "-i", outbase + ".wav", "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "320k",
-               "-ar", "48000", "-shortest", "-movflags", "+faststart", outbase + ".mp4")
+        # AAC pads its last packet, so -shortest alone can leave audio past the last frame (a black end on some players):
+        # end the audio 60 ms before the video, with a short fade
+        vd = (probe(vsrc).get("video") or {}).get("duration") or probe(vsrc)["duration"]
+        end = max(0.1, vd - 0.06)          # one AAC packet (21 ms) plus its priming, with room
+        ffmpeg("-i", vsrc, "-i", outbase + ".wav", "-map", "0:v", "-map", "1:a", "-c:v", "copy",
+               "-af", f"atrim=end={end:.3f},afade=t=out:st={end - 0.03:.3f}:d=0.03", "-c:a", "aac", "-b:a", "320k",
+               "-ar", "48000", "-movflags", "+faststart", outbase + ".mp4")   # no -shortest: it would cut the video to the trimmed audio
         rep["mp4"] = loudness(outbase + ".mp4")
     m = rep.get("mp4") or rep["wav"]
     rep["ok"] = abs(m["I"] - target) <= MASTER_TOL and m["TP"] <= ceiling
