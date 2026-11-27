@@ -21,8 +21,8 @@ and its SFX. Zones and the x 60 to 1020 column: talking-head/references/layout.m
            "canvas": "top" lays a paper panel over the top (y 0 to "canvas_h", default 900) for the items: the split explainer look,
            speaker visible below.
   window   {"video": "raw/broll/x.mp4", "in": 2.0} or {"image": "raw/x.png"}, "x": 540, "y": 470, "w": 820, "h": 500,
-           "r": -3, "enter": "pop"|"slide"|"cut", "pos": "50% 50%", "frame": "cutout" (a transparent PNG with no box: white
-           sticker edge, soft shadow, slow push; make one with `npx hyperframes remove-background still.jpg -o still.png`)
+           "r": -3, "enter": "pop"|"slide"|"cut", "pos": "50% 50%", "frame": "cutout" (a transparent PNG with no box: a soft
+           shadow and a slow push; make one with `npx hyperframes remove-background still.jpg -o still.png`)
            a clip or picture in a tilted card over the A-roll (which keeps playing). The build cuts the clip to
            assets/media/<plate>-win.mp4 (30 fps, -g 30). Place it over the top third or the center, on its word, for 1 to 2 s.
 """
@@ -52,12 +52,11 @@ CSS = """
   box-shadow: 0 10px 24px var(--shadow); font-family: "Body"; font-weight: 700; font-size: 42px; line-height: 1.1; color: var(--ink); white-space: nowrap; }
 .board { position: absolute; inset: 0; z-index: 3; }
 .board .canvas { position: absolute; left: 0; top: 0; width: 1080px; height: 900px; background: var(--paper); box-shadow: 0 10px 30px var(--shadow); }
-.win { position: absolute; z-index: 3; border-radius: 22px; overflow: hidden; background: var(--dark); border: 6px solid var(--paper);
+.win { position: absolute; z-index: 3; border-radius: 18px; overflow: hidden; background: var(--dark);
   box-shadow: 0 24px 50px rgba(0,0,0,.45); }
 .win > img, .win > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .win.cut { background: none; border: 0; border-radius: 0; overflow: visible; box-shadow: none; }
-.win.cut > img { object-fit: contain; filter: drop-shadow(6px 0 0 var(--paper)) drop-shadow(-6px 0 0 var(--paper)) drop-shadow(0 6px 0 var(--paper))
-  drop-shadow(0 -6px 0 var(--paper)) drop-shadow(0 22px 30px rgba(0,0,0,.45)); }
+.win.cut > img { object-fit: contain; filter: drop-shadow(0 22px 30px rgba(0,0,0,.45)); }
 .bi { position: absolute; width: 0; height: 0; }
 .bi > .in { position: absolute; box-sizing: border-box; transform: translate(-50%, -50%) rotate(var(--r, 0deg)); white-space: nowrap; color: var(--ink);
   background: var(--paper); border: 2px solid var(--line); border-radius: 16px; box-shadow: 0 16px 36px var(--shadow);

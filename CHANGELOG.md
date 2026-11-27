@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.1 (2026-11-27)
+
+- `window` plates have no border, and cutouts no white sticker edge: a rounded card or a cutout with a soft shadow only.
+
 ## 2.5.0 (2026-11-27)
 
 - New command `reelkit termshot <lines.txt> --out <png>`: a terminal window PNG from a text file (prompt, red, green, dim and accent lines), for B-roll windows when there's no real screenshot.
