@@ -11,7 +11,7 @@ import json, re
 from .core import KIT, STATE, THR, W, H, die, load, profile, theme_name
 
 PLATFORMS = KIT / "platforms"
-ALIAS = {"instagram": "instagram-reels", "reels": "instagram-reels", "facebook": "facebook-reels",
+ALIAS = {"instagram": "instagram-reels", "reels": "instagram-reels", "facebook": "facebook-reels", "facebook_page": "facebook-reels",
          "stories": "instagram-stories", "youtube": "youtube-shorts", "shorts": "youtube-shorts"}
 EDGES = ("top", "bottom", "left", "right")
 CAP_H = 112            # caption box height (one line of pills)

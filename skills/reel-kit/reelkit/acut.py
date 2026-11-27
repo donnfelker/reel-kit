@@ -256,17 +256,23 @@ def check(root, c, keep, acut_words, media):
         if k not in seen:
             seen.add(k); ex.append(w)
     A, B = [norm(w["w"]) for w in ex], [norm(w["w"]) for w in got]
-    missing, extra = [], []
+    # a word can only be swallowed at a join; a difference mid-phrase is Whisper hearing it twice differently
+    joins = [(i, x) for i, s, e, _ in keep for x in (s, e)][1:-1]
+    def at_join(w):
+        return any(abs(w["start"] - x) <= 0.3 or abs(w["end"] - x) <= 0.3 for _, x in joins)
+    missing, respelled, extra = [], [], []
     for op, a1, a2, b1, b2 in difflib.SequenceMatcher(None, A, B, autojunk=False).get_opcodes():
         if op in ("delete", "replace"):
-            missing += [f"{ex[k]['w']} (raw {ex[k]['start']:.2f})" for k in range(a1, a2)]
+            for k in range(a1, a2):
+                (missing if at_join(ex[k]) else respelled).append(f"{ex[k]['w']} (raw {ex[k]['start']:.2f})")
         if op in ("insert", "replace"):
             extra += [f"{got[k]['w']} (acut {got[k]['start']:.2f})" for k in range(b1, b2)]
     dur = probe(media)["duration"]
     tail = round(dur - got[-1]["end"], 2) if got else None
     longest = max((w["gap"] for w in got[1:]), default=0)
-    return {"word_diff": {"missing": missing, "extra": extra,
-                          "note": "missing words: a cut swallowed a quiet word, add that silence to protect; replace pairs are usually Whisper spelling"},
+    return {"word_diff": {"missing": missing, "respelled": respelled, "extra": extra,
+                          "note": "missing: a word at a join the cut may have swallowed, add that silence to protect; "
+                                  "respelled: heard differently mid-phrase, no cut there"},
             "tail_s": tail, "tail_ok": tail is not None and 0.05 <= tail <= 0.5,
             "longest_kept_pause_s": round(longest, 2)}
 

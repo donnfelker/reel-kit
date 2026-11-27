@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.5 (2026-11-27)
+
+- Fix: `verify acut` measured kept pauses on the normalized A-cut, so a quiet clip (raised 15 dB or more) showed no pauses and failed. It now measures `acut.mp4` before loudnorm.
+- Fix: the A-cut word diff only counts a missing word when it sits within 0.3 s of a join; words heard differently mid-phrase are listed as `respelled` and don't fail the check.
+- Fix: the platform name `facebook_page` (older profiles) maps to `facebook-reels`.
+
 ## 2.3.4 (2026-11-27)
 
 - reel-reference: asks what to name the style (with 2 or 3 suggestions) instead of picking a name itself. The measurement files keep a working name.

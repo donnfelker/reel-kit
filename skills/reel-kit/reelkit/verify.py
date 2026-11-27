@@ -195,8 +195,11 @@ def v_acut(r, p, f=None):
     def pause():
         if kc.get("mode") == "paragraph":
             raise Skip("paragraph mode keeps pauses as recorded")
-        D = probe(f)["duration"]
-        inner = [b - a for a, b in scan(f, 1.0, silence=True)["silence"] if b is not None and a > 0.05 and b < D - 0.05]
+        # measure before loudnorm: a quiet clip raised 15 dB or more lifts its pauses above the -40 dB silence line
+        pre = f.with_name(f.name.replace("-norm", ""))
+        g = pre if pre != f and pre.exists() else f
+        D = probe(g)["duration"]
+        inner = [b - a for a, b in scan(g, None, silence=True)["silence"] if b is not None and a > 0.05 and b < D - 0.05]
         longest = round(max(inner, default=0), 2)
         cut = kj.exists() and len(load(kj)["keep"]) > len(kc.get("segments") or [])   # a silence was shortened
         return longest, (abs(longest - keep) <= 0.05) if cut else longest <= keep + 0.05
