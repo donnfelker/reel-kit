@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.0 (2026-11-27)
+
+- New command `reelkit termshot <lines.txt> --out <png>`: a terminal window PNG from a text file (prompt, red, green, dim and accent lines), for B-roll windows when there's no real screenshot.
+- reel-broll: real screenshots beat stock; mock missing ones with `termshot`, with made-up values only; blur private details in real ones.
+
 ## 2.4.2 (2026-11-27)
 
 - Board items: `word` (big white text, no box, `size` px) for reference-style titles and CTA words; `"enter": "none"` shows an item from its first frame (a title on frame 0).

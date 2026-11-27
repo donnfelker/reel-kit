@@ -93,6 +93,9 @@ def main(argv=None):
     a.add_argument("src", nargs="?"); a.add_argument("--name"); a.add_argument("--out", help="folder to write to (outside a video folder; default ./reference-<name>)")
     a.add_argument("--cookies-from-browser", dest="cookies"); a.add_argument("--lang"); a.add_argument("--compare", metavar="NAME")
     a.add_argument("--flow", metavar="REF", help="save a filled timeline.json to a style: --flow <ref> --style <name>"); a.add_argument("--style")
+    a = sub.add_parser("termshot", help="a text file drawn as a terminal window PNG ($ prompt, ! red, + green, ~ dim, * accent lines)")
+    a.add_argument("src"); a.add_argument("--out", required=True); a.add_argument("--title", default="ubuntu@vps: ~")
+    a.add_argument("--prompt", default="ubuntu@vps:~"); a.add_argument("--width", type=int, default=1200)
     sub.add_parser("doctor", help="JSON report of tools the kit needs (ffmpeg, Node, Chrome, Whisper...) with install commands")
     a = sub.add_parser("clip", help="copy a text file to the clipboard (macOS, Windows, Linux)"); a.add_argument("file")
     a = sub.add_parser("reveal", help="show a file in the file manager"); a.add_argument("path")
@@ -287,6 +290,9 @@ def main(argv=None):
             die("reference <url|file> [--name n], or reference --compare <name>")
         else:
             out(RF.run(o.src, o.name, o.out, o.cookies, o.lang))
+    elif o.cmd == "termshot":
+        from . import termshot
+        out(termshot.render(o.src, o.out, o.title, o.prompt, o.width))
     elif o.cmd == "doctor":
         from .doctor import report
         r = report()
