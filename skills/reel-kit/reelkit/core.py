@@ -115,8 +115,8 @@ def _chrome():
 
 CHROME = _chrome()
 W, H, FPS = 1080, 1920, 30
-SAFE_TOP = 220            # iPhone cutout + Instagram header
-COL = (80, 940)           # x column every element stays inside
+SAFE_TOP = 150            # the phone's notch and status bar (platforms/instagram-reels.json top)
+COL = (60, 1020)          # x column every element stays inside
 
 
 def die(msg):

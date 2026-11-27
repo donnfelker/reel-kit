@@ -5,29 +5,30 @@
   1080,
   1920
  ],
- "about": "Zones are px from each edge of a 1080x1920 frame as [soft, hard]: the soft line is where the UI ends on most phones, the hard limit where it ends on the largest. validate fails an element past the hard limit.",
+ "about": "The one safe zone every reel is laid out in, px from each edge of a 1080x1920 frame as [soft, hard] (kept loose on purpose: enough to clear the notch, the username and caption, and the screen edges). validate fails an element past the hard limit.",
  "zones": {
   "top": [
-   220,
-   270
+   150,
+   150
   ],
   "bottom": [
-   430,
-   670
+   320,
+   320
   ],
   "left": [
-   0,
-   0
+   60,
+   60
   ],
   "right": [
-   65,
-   130
+   60,
+   60
   ]
  },
  "notes": {
-  "top": "the Reels header (camera, title) and the phone's status bar",
-  "bottom": "username, caption, audio line and CTA",
-  "right": "the right rail of like, comment, share and remix buttons"
+  "top": "the phone's notch and status bar",
+  "bottom": "the username and the first line of the caption",
+  "left": "the screen edge (room for the video to scale)",
+  "right": "the screen edge (room for the video to scale)"
  },
  "grid": {
   "w": 1080,

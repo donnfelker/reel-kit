@@ -15,6 +15,7 @@ KEYS = {     # every style key with its bundled default (None: the stage's own d
     "confirmed": False,
     "theme": "clean",
     "platforms": ["instagram"],
+    "safe_zone": "instagram",   # the one platform profile every frame is laid out in, whatever platforms the reel posts to
     "goal": None,               # what reels in this style are for (teach, sell, story)
     "audience": None,
     "cta": None,                # the same call to action every reel ("Comment GUIDE and I'll send it")

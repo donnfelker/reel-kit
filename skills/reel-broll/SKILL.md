@@ -37,12 +37,19 @@ B-roll is an option, not a default: some creators love it on one reel and reject
 6. **Photos:** use a `photo` scene with `"zoom": [1.0, 1.08]`. To "zoom out to show more of me", reverse it (`[1.10, 1.0]`).
 7. **Montage:** 3 short scenes of about 0.8 s, each with `"montage": n`, so they get rising pops instead of whooshes. Close it with a card.
 
+## Finding footage
+
+When the claims need clips the user doesn't have, find them:
+- Only clips whose license allows commercial use in videos: the Mixkit **Stock Video Free License** (a clip that offers a 1080p download; a clip under the "Restricted License" is personal use only at 720p and is never used), Pexels and Pixabay (their APIs need the user's free key in `.env`).
+- Save them in `raw/broll/` with `raw/broll/SOURCES.json` (file, page URL, license), and list them at Stop 2 so the user can check them before posting.
+- Pick by the line: a picture of the exact thing said beats a mood shot.
+
 ## Bake and check
 
 ```sh
 $K validate && $K picture && $K sheet
 ```
-- The sheet now shows real frames from `work/picture.mp4`. Look at every B-roll still: crop on the subject, nothing important past x 940, no letterboxing.
+- The sheet now shows real frames from `work/picture.mp4`. Look at every B-roll still: crop on the subject, nothing important past x 1020, no letterboxing.
 - After the user approves at Stop 2, build and render (reel-build). The B-roll whooshes are placed automatically on cuts that no plate covers.
 
 ## Gotchas

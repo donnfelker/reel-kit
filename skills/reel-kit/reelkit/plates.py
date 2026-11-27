@@ -1,10 +1,10 @@
 """Plate library. Each plate type gives HTML (live for the build, static for the contact sheet), GSAP for the build,
-and its SFX. Zones and the x 80 to 940 column: talking-head/references/layout.md.
+and its SFX. Zones and the x 60 to 1020 column: talking-head/references/layout.md.
 
   card     {"mid": "Never skip a day."} or {"big": "2,300+", "sub": "days in a row"}       top from layout.card_top (cards.zone)
   counter  {"to": 2300, "suffix": "+", "sub": "days in a row", "land": 14.6}             counts up, pops on land
   phone    {"image": "raw/x.png", "zoom_at": "@streak-0.1", "zoom": 1.7, "origin": "28% 36%", "cut": false}
-           zooms the screen content (scaling the phone pushes it above y 220). Put a "blur" scene under it.
+           zooms the screen content (scaling the phone pushes it above the top safe line). Put a "blur" scene under it.
   page     {"heading": "Copy this prompt", "file": "project/prompt.txt" | "text": "..."}  full-screen paper, mono text
   split    {"cutout": "work/cutout/seg-clean-g30.webm", "cut_at": 1.5, "slides": [...]}  A-roll shrinks into a frame at the
            bottom, the head breaks out (cutout layer), a card plays above. Slides: {"s","e", "image"|"video"|"text",

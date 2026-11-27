@@ -1,7 +1,7 @@
 """Title placement check for a 1080x1920 reel.
 
 Rules:
-  1. Top safe area: nothing above SAFE_TOP (iPhone status bar / Dynamic Island + Instagram Reels header).
+  1. Top safe area: nothing above SAFE_TOP (the phone's notch and status bar).
   2. The title must clear the head in every sampled frame (head top = face top - HAIR * face height, minus MARGIN).
   3. If the top slot fails, recommend the next slot that passes: top (one line, smaller), then the bottom slot.
      Never move the video to make room without the user's approval.
@@ -11,8 +11,8 @@ Usage: python title_safe_check.py <video> --title-h <px> [--one-line-h <px>] [--
 Prints JSON: head-top stats, whether each slot passes, and the recommendation.
 """
 import argparse, json, cv2, numpy as np
-SAFE_TOP = 270          # y px: Instagram's top hard line; `reelkit titlecheck` passes the chosen platforms' line
-SAFE_BOTTOM = 1250      # y px: Instagram's bottom hard line (1920 - 670); same
+SAFE_TOP = 150          # y px: the safe zone's top line; `reelkit titlecheck` passes the reel's line
+SAFE_BOTTOM = 1600      # y px: the safe zone's bottom line (1920 - 320); same
 HAIR, MARGIN, CHIN = 0.32, 16, 1.12   # hair above the Haar face box, calibrated on the 2026-11-08 reel (0.29 measured)
 ap = argparse.ArgumentParser()
 ap.add_argument("video"); ap.add_argument("--title-h", type=int, required=True, help="title card height in px at its current size")

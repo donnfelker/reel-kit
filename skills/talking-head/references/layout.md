@@ -1,20 +1,19 @@
 # Layout
 
-**Safe zones.** Each platform has a profile in `${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/platforms/<name>.json`: px from each edge of 1080x1920 as `[soft, hard]`.
+**Safe zone.** Every reel is laid out in one loose zone, whatever platforms it posts to: Instagram's, px from each edge of 1080x1920.
 
-| Profile (alias) | Top | Bottom | Right rail |
-|---|---|---|---|
-| `instagram-reels` (`instagram`), `facebook-reels` (`facebook`) | 220 to 270 | 430 to 670 | 65 to 130 |
-| `instagram-stories` (`stories`) | 250 | 250 | none |
-| `tiktok` | 130 to 160 | 480 to 485 | 120 to 140 |
-| `youtube-shorts` (`youtube`) | 110 | 420 | 140 |
+| Edge | px | Covers |
+|---|---|---|
+| Top | 150 (y 0 to 150) | the phone's notch and status bar |
+| Bottom | 320 (y 1600 to 1920) | the username and the first line of the caption |
+| Left, right | 60 each (x 0 to 60, 1020 to 1080) | the screen edges, so the video can scale |
 
-Instagram also has the grid crop: the 1080x1350 middle (y 285 to 1635) is all the profile grid shows.
+The zone is kept loose on purpose: the full platform UI (Reels header, right rail of buttons, a caption opened to three lines) would leave almost no room, and viewers expect some overlap there.
 
-- The platforms come from `reel.json` `"platforms"`, else the profile's, else `instagram`. Several platforms use the union: the largest zone on each edge.
-- Past a hard line (the larger number) `validate` fails. The soft line is drawn on the sheet only. A title outside the grid crop is a warning.
-- `validate` also fails two elements on screen at the same time whose boxes overlap, and warns on anything outside the layout column. Every message names the element and the numbers.
-- The contact sheet and frame grids shade the hard zones red, draw the soft line dashed white and the grid crop yellow, with a legend (also in `storyboard.md`). `$K sheet --no-zones` and `$K grid --no-zones` leave it off.
+- `"safe_zone"` in the style or `reel.json` picks another profile from `${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/platforms/` (`tiktok`, `youtube`, `stories`). Default `instagram`. `"platforms"` sets only the masters and the copy, not the zone.
+- Past the zone `validate` fails. Two elements on screen at the same time whose boxes overlap also fail; anything outside the layout column is a warning. Every message names the element and the numbers.
+- The profile grid crop (the 4:5 middle, y 285 to 1635) applies to the cover only: `reel-thumbnail` checks it, the storyboard does not.
+- The contact sheet and frame grids shade the zone red, with a legend (also in `storyboard.md`). `$K sheet --no-zones` and `$K grid --no-zones` leave it off.
 
 **Layout.** `"layout"` in the theme (the style), defaults in the bundled `clean` theme; `reel.json` `"layout"` overrides one reel:
 
@@ -22,18 +21,18 @@ Instagram also has the grid crop: the 1080x1350 middle (y 285 to 1635) is all th
 {"captions": {"position": "lower", "y": null, "max_width": 860},
  "title": {"slot": "auto", "y": null},
  "cards": {"zone": "lower"},
- "column": [80, 940]}
+ "column": [60, 1020]}
 ```
 
 | Key | Values | Position (Instagram numbers) |
 |---|---|---|
-| `captions.position` | `lower` | 16 px above the bottom hard line: y 1122 to 1234 |
+| `captions.position` | `lower` | 16 px above the bottom line: y 1472 to 1584 |
 | | `middle`, `upper`, `over-face` | centered (y 904), y 480, y 760 (over the face, only when the user picks it) |
 | | `custom` | `captions.y` (needed) |
 | `title.slot` | `auto` | `title_y` from `$K titlecheck` (face-tracked), else `top` |
-| | `top`, `bottom`, `chest` | the top hard line or grid crop top (y 285); just above the captions; `title_y`, else y 1000 |
-| `cards.zone` | `lower`, `upper`, `center` | just above the captions; 24 px under the top hard line; centered |
-| `column` | `[x0, x1]` | every element stays inside (x 80 to 940) |
+| | `top`, `bottom`, `chest` | the top line (y 150); just above the captions; `title_y`, else y 1000 |
+| `cards.zone` | `lower`, `upper`, `center` | just above the captions; 24 px under the top line (y 174); centered |
+| `column` | `[x0, x1]` | every element stays inside (x 60 to 1020) |
 
 `title.y` and `captions.y` set a position directly. `reel.json` `caption_y`, `title_y` and `card_y` still work and win over the slot. Element sizes come from `reelkit/layout.py`.
 

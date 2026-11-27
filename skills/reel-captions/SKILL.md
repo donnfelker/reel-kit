@@ -50,7 +50,7 @@ Set as `"captions": "<style>"` or `"captions": {...}` in the theme, the profile,
 | `delivery` | `burned`, `srt`, `both` | `both` |
 | `fillers` | `shown`, `hidden` (drops um, uh, erm, hmm and similar) | `shown` |
 
-Position is not a caption setting. It comes from `layout.captions` (`position`: lower, middle, upper, over-face or custom; `y`; `max_width`) in the theme or `reel.json`, through the layout module, so the captions and the safe-zone check use the same box. A `lower` group keeps its bottom edge 16 px above the platform's bottom hard line; a two-line group grows upward. Each group in `captions.json` carries its own `x`, `y`, `w`, `h`.
+Position is not a caption setting. It comes from `layout.captions` (`position`: lower, middle, upper, over-face or custom; `y`; `max_width`) in the theme or `reel.json`, through the layout module, so the captions and the safe-zone check use the same box. A `lower` group keeps its bottom edge 16 px above the safe zone's bottom line; a two-line group grows upward. Each group in `captions.json` carries its own `x`, `y`, `w`, `h`.
 
 ## Checks
 

@@ -24,7 +24,7 @@ $K reference "<url or file>" --name <ref>
 ```
 
 - A link downloads with yt-dlp (1080p or less) plus the platform captions when there are any. Needs `yt-dlp` (`$K doctor`, optional items).
-- When the site blocks the download (a sign-in, bot check, private post), the command says why. Retry once with `--cookies-from-browser chrome` (or safari, firefox) on the user's own machine. Otherwise ask the user to save the video (the app's download or a screen recording) and pass the file.
+- When the site blocks the download (a sign-in, bot check, private post), the command says why. Retry once with `--cookies-from-browser chrome` (or safari, firefox) on the user's own machine. If that fails too (common on Instagram, TikTok, Threads, Facebook, X and LinkedIn), work down the ladder in `${CLAUDE_PLUGIN_ROOT}/skills/reel-reference/references/fetch-fallbacks.md`: Open Graph video, a no-key mirror for X, the user's logged-in browser, paid APIs only with a key set and the user's yes, Wayback, and last, the user saves the file. Passing: a local video file you then measure with `$K reference <file> --name <ref>`.
 - Transcript: platform or sidecar captions first (`.vtt`/`.srt` next to a local file), else Whisper. Without either, speech measures are skipped and the command says so.
 - Passing: the JSON shows `frames` > 0 and one `sheets` entry per 18 frames. Frames are one after every cut plus 2 per second, at most 120.
 
@@ -54,6 +54,38 @@ Read every `review/reference-<ref>-<n>.png`. Write down, with the frame times th
 | B-roll | the new-look shots that are footage, not graphics; share of time |
 | Punch-ins | same-look cuts where the face gets bigger |
 | Colors | graphic colors from `palette` on frames with plates or captions; skip skin, walls and sky |
+
+### The visual timeline (required)
+
+The numbers above say how often it cuts; the timeline says **how the video is built**: what fills the frame and what sits over it, shot by shot, in order. A style without it can't be matched (a storyboard falls back to full-screen B-roll the reference may never use).
+
+`$K reference` writes `timeline.json` next to `reference.json`: one row per shot with its times, its words (`said`) and the frame times on the sheet (`frames`). Look at every frame of each row and fill it in:
+
+| Field | Values | Read it as |
+|---|---|---|
+| `base.kind` | `aroll`, `punch_in`, `broll_full`, `photo_kb` (a still with a slow push), `split` (graphic on one half, speaker on the other), `cutout` (the speaker's head breaks out of a frame), `plate_full`, `title_full`, `screen_full` | what fills the frame when nothing is on top |
+| `base.content` | plain words | "speaker, closer (jump cut)", "white canvas top, speaker bottom" |
+| `layers[]` | `kind`: `broll_window` (footage in a card), `image_window`, `screenshot_window`, `meme_window`, `motion_plate`, `diagram`, `title`, `text`, `sticker`, `lower_third`, `cta` | anything over the base, each with its own `s` and `e` (windows pop in mid-shot, so a layer can be shorter than its row) |
+| `layers[].placement` | `full`, `top`, `top_left`, `top_right`, `center`, `lower`, `left`, `right` | where it sits on the 1080x1920 frame |
+| `layers[].in`, `out` | `cut`, `pop`, `slide`, `whoosh`, `fade`, `zoom`, `type`, `draw`, `none` | how it arrives and leaves |
+| `layers[].content` | plain words | what it shows and why it is there ("meme on the punchline word", "credit for the tool's author") |
+| `captions` | `lower`, `middle`, `upper`, `over-face`, `none` | |
+| `notes` | plain words | the job of the beat (cold open, breath, explainer, result, CTA) |
+
+Split a row when the base changes without a cut. Then save it to the style (after `style new`, step 3):
+
+```sh
+$K reference --flow <ref> --style <name>      # outside a video folder add --out <the reference folder>
+```
+
+It refuses a row with an empty or unknown kind, then writes `$STATE/styles/<name>/flow.json` (the rows plus the mix: share of time per base kind and per layer kind at its placement, and the opening sequence) and `style.json` → `flow`. Then write `$STATE/styles/<name>/flow.md` in plain words:
+
+- **The rule of the look**, in 2 to 4 sentences (for example: "the speaker never leaves the screen; every picture is a window over the top third, on its word, for about 1 s").
+- **The flow**, numbered, one line per beat with its times: what is on screen, where, how it enters, and the job of the beat.
+- **The mix** as a table (from `flow.json`), including the kinds that are **0%** (no full-screen B-roll is a rule, not a gap).
+- **To apply it to a new reel**: 3 to 5 rules the storyboard follows.
+
+Passing: `--flow` prints the mix with no refusal, and `flow.md` has all four parts.
 
 ## 3. Map onto a style
 
@@ -105,7 +137,7 @@ $K reference --compare <ref>
 
 Outside a video folder, show the theme preview and the first reference sheet.
 
-Show the user, in one message: the sheet(s), the comparison, and a short table of what you took (key, value, the measure or frame it came from). Then ask with AskUserQuestion. Say first, in plain words, what a style is: a saved set of choices (captions, title, B-roll, pace, colors) that a reel uses instead of asking the brief questions. Then say that this one is a draft, and nothing uses it until they pick it. The options:
+Show the user, in one message: the sheet(s), the comparison, `flow.md` (the rule of the look and the flow), and a short table of what you took (key, value, the measure or frame it came from). Then ask with AskUserQuestion. Say first, in plain words, what a style is: a saved set of choices (captions, title, B-roll, pace, colors) that a reel uses instead of asking the brief questions. Then say that this one is a draft, and nothing uses it until they pick it. The options:
 
 | Label | Description (say it this plainly) |
 |---|---|

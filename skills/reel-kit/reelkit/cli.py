@@ -92,6 +92,7 @@ def main(argv=None):
     a = sub.add_parser("reference", help="measure a reel to match (URL or file): work/reference/<name>/reference.json + review/reference-<name>-<n>.png; --compare <name>: beside your footage")
     a.add_argument("src", nargs="?"); a.add_argument("--name"); a.add_argument("--out", help="folder to write to (outside a video folder; default ./reference-<name>)")
     a.add_argument("--cookies-from-browser", dest="cookies"); a.add_argument("--lang"); a.add_argument("--compare", metavar="NAME")
+    a.add_argument("--flow", metavar="REF", help="save a filled timeline.json to a style: --flow <ref> --style <name>"); a.add_argument("--style")
     sub.add_parser("doctor", help="JSON report of tools the kit needs (ffmpeg, Node, Chrome, Whisper...) with install commands")
     a = sub.add_parser("clip", help="copy a text file to the clipboard (macOS, Windows, Linux)"); a.add_argument("file")
     a = sub.add_parser("reveal", help="show a file in the file manager"); a.add_argument("path")
@@ -278,7 +279,9 @@ def main(argv=None):
             out(tp.save(video_root(), o.target, o.name, o.category, o.description))
     elif o.cmd == "reference":
         from . import reference as RF
-        if o.compare:
+        if o.flow:
+            out(RF.flow(o.flow, o.style or die("--flow <ref> needs --style <name>"), o.out))
+        elif o.compare:
             out(RF.compare(o.compare))
         elif not o.src:
             die("reference <url|file> [--name n], or reference --compare <name>")

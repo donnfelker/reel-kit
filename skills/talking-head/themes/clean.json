@@ -12,7 +12,7 @@
     "captions": {"position": "lower", "y": null, "max_width": 860},
     "title": {"slot": "auto", "y": null},
     "cards": {"zone": "lower"},
-    "column": [80, 940]
+    "column": [60, 1020]
   },
   "colors": {"paper": "#FFFFFF", "ink": "#111111", "accent": "#E63B2E", "line": "#E2E2E2", "muted": "#5C5C5C", "dark": "#111111", "shadow": "rgba(0,0,0,.35)"}
 }

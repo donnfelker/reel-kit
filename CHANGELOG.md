@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.3.11 (2026-11-27)
+
+- reel-reference: a required visual timeline. `reelkit reference` writes `timeline.json` (one row per shot, its words and frames); Claude fills in what fills the frame and every layer over it (window B-roll, screenshots, memes, diagrams, titles) with placement and enter/exit moves. `reelkit reference --flow <ref> --style <name>` checks it and saves `flow.json` (rows, the mix per kind, the opening) to the style; `flow.md` describes the flow in plain words.
+- reel-storyboard: a style with a flow is followed beat for beat, matching its kinds, placements and shares; a kind at 0% is not used.
+- reel-storyboard: the style's `pacing` (from reel-reference) sets the cut rate and B-roll share; the stop reports achieved against target. Missing B-roll is sourced, not replaced with plates.
+- reel-broll: a Finding footage section (Mixkit Free License clips only, Pexels and Pixabay with a key, `raw/broll/SOURCES.json`).
+
+## 2.3.10 (2026-11-27)
+
+- Safe zone: one loose zone instead of the union of every platform's UI. Instagram by default: top 150 (notch), bottom 320 (username and first caption line), 60 px each side. Captions now sit at y 1472 to 1584, the title can start at y 150 and the column is x 60 to 1020. `"safe_zone"` picks another platform profile; `"platforms"` no longer changes the zone.
+- The contact sheet no longer draws soft lines, the right rail or the grid crop. The grid crop is checked on the cover only (reel-thumbnail).
+
+## 2.3.9 (2026-11-27)
+
+- reel-reference: new `references/fetch-fallbacks.md`, a ladder for when yt-dlp can't get a reference reel even with browser cookies (Open Graph video, a no-key X mirror, the user's logged-in browser, ScrapeCreators or Apify with a key and the user's yes, Wayback, then the user saves the file). Adapted from the MIT-licensed `social-fetch` skill in makerskills.
+
 ## 2.3.8 (2026-11-27)
 
 - Fix: the Auphonic free plan puts a 6.4 s jingle before the voice. `reelkit voice` used to keep it and cut the last 6.4 s of the voice; it now finds the voice in Auphonic's file and keeps only that.

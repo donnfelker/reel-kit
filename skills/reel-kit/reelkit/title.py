@@ -21,7 +21,7 @@ CSS = """
 INTRO_DEFAULT_END = 4.0
 INTRO_MAX, INTRO_MIN = 120, 72
 CHAR_W = 0.62            # average glyph width of a heavy display face, in em
-# centered on x 540, a title wider than 800 crosses x 940 (the right rail; the column is x 80 to 940)
+# centered on x 540, at most 800 wide: x 140 to 940, well inside the column (x 60 to 1020)
 TITLE_W = 800
 PAD_X, PAD_Y = {"pinned": (40, 16), "intro": (44, 22)}, {"pinned": 16, "intro": 22}
 LINE_H = {"pinned": 1.08, "intro": 1.02}

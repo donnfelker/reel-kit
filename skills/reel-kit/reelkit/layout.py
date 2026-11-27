@@ -1,11 +1,12 @@
 """Layout and safe zones. Every position the build, the sheet and validate use comes from here.
 
-Platforms: skills/reel-kit/platforms/<name>.json, zones as [soft, hard] px from each edge of 1080x1920.
-The chosen platforms (reel.json "platforms", else the profile's, else instagram) are merged by union: the largest
-zone on each edge. An element past a hard line fails validate; the soft line is drawn on the sheet only.
+Safe zone: one platform profile, skills/reel-kit/platforms/<name>.json, zones as [soft, hard] px from each edge of
+1080x1920. It is "safe_zone" (reel.json, else the style), else instagram, whatever platforms the reel posts to: one loose
+zone (notch, username and caption, screen edges) instead of the union of every platform's UI. An element past a hard
+line fails validate.
 Layout: "layout" in the theme (style), over the bundled clean theme's defaults, under reel.json "layout":
   {"captions": {"position": "lower|middle|upper|over-face|custom", "y": null, "max_width": 860},
-   "title": {"slot": "auto|top|bottom|chest", "y": null}, "cards": {"zone": "lower|upper|center"}, "column": [80, 940]}
+   "title": {"slot": "auto|top|bottom|chest", "y": null}, "cards": {"zone": "lower|upper|center"}, "column": [60, 1020]}
 """
 import json, re
 from .core import KIT, STATE, THR, W, H, die, load, profile, theme_name
@@ -35,6 +36,13 @@ def platform_names(reel=None):
     return get(r, "platforms") or ["instagram"]
 
 
+def safe_zone_name(reel=None):
+    """The one profile the reel is laid out in: "safe_zone" in reel.json or the style, else instagram."""
+    r = reel.r if reel is not None else {}
+    from .style import get
+    return get(r, "safe_zone") or "instagram"
+
+
 def zones(names=None):
     """Union of the platforms' zones: {"top": {"soft", "hard", "notes"}, ..., "grid": {x, y, w, h, note} or None, "platforms"}."""
     ps = [platform(n) for n in dict.fromkeys(ALIAS.get(n, n) for n in (names or ["instagram"]))]
@@ -57,8 +65,8 @@ def inside(z):
 
 
 def title_top(z):
-    """The highest a title may start: the top hard line, and inside the grid crop (frame 0 is the profile thumbnail)."""
-    return max(z["top"]["hard"], (z.get("grid") or {}).get("y", 0))
+    """The highest a title may start: the top hard line."""
+    return z["top"]["hard"]
 
 
 # ---------- layout from the style ----------
@@ -91,7 +99,8 @@ def resolve(reel):
     if getattr(reel, "_layout", None) is None:
         from .style import value
         lay = _merge(_merge(style_layout(theme_name(reel.r)), value(reel.r, "layout")), reel.r.get("layout"))
-        lay["zones"] = zones(platform_names(reel))
+        lay["zones"] = zones([safe_zone_name(reel)])
+        lay["zones"]["grid"] = None        # the profile grid crop is for the cover (reel-thumbnail), not every frame
         reel._layout = lay
     return reel._layout
 
@@ -104,7 +113,7 @@ def caption_box(reel, h=CAP_H):
     lay = resolve(reel)
     c, z = lay["captions"], lay["zones"]
     w = int(c.get("max_width") or 860)
-    cl, cr = lay.get("column") or [80, 940]
+    cl, cr = lay.get("column") or [60, 1020]
     pos = c.get("position") or "lower"
     y = ((reel.r.get("layout") or {}).get("captions") or {}).get("y") or reel.r.get("caption_y") or c.get("y")
     if y is None:
@@ -232,10 +241,10 @@ def caption_elements(reel):
 
 def check(els, lay):
     """Violations: [{"level": "error"|"warn", "element", "msg"}]. Errors: past a hard line, or two elements on screen
-    together whose boxes overlap. Warnings: outside the column; a title outside the grid crop."""
+    together whose boxes overlap. Warning: outside the column."""
     z = lay["zones"]
     x0, y0, x1, y1 = inside(z)
-    cl, cr = lay.get("column") or [80, 940]
+    cl, cr = lay.get("column") or [60, 1020]
     out = []
     def add(level, el, msg):
         out.append({"level": level, "element": el["name"], "msg": f"{el['name']}: {msg}"})
@@ -247,14 +256,11 @@ def check(els, lay):
         if bot > y1:
             add("error", el, f"{span} runs below the bottom hard line y {y1} ({z['bottom']['by']} UI)")
         if rgt > x1:
-            add("error", el, f"x {lft} to {rgt} runs into the right rail past x {x1} ({z['right']['by']})")
+            add("error", el, f"x {lft} to {rgt} runs past the right hard line x {x1}")
         if lft < x0:
             add("error", el, f"x {lft} to {rgt} runs past the left hard line x {x0}")
         if lft < cl or rgt > cr:
             add("warn", el, f"x {lft} to {rgt} is outside the column x {cl} to {cr}")
-        g = z.get("grid")
-        if g and el["name"] == "title" and (top < g["y"] or bot > g["y"] + g["h"]):
-            add("warn", el, f"{span} is outside the grid crop y {g['y']} to {g['y'] + g['h']}: {g['note']}")
     for i, a in enumerate(els):
         for b in els[i + 1:]:
             if a["s"] < b["e"] - 0.05 and b["s"] < a["e"] - 0.05:     # a hand-off (one leaves as the other comes) is fine
@@ -276,13 +282,13 @@ def validate(reel):
 
 def legend(z):
     """What covers each zone, one line each (for the contact sheet and storyboard.md)."""
-    out = [f"Platforms: {', '.join(z['platforms'])} (union: the largest zone on each edge)."]
-    names = {"top": "Top", "bottom": "Bottom", "left": "Left", "right": "Right rail"}
+    out = [f"Safe zone: {', '.join(z['platforms'])} (one loose zone for every platform; set safe_zone to change it)."]
+    names = {"top": "Top", "bottom": "Bottom", "left": "Left", "right": "Right"}
     for e in EDGES:
         if z[e]["hard"]:
             pct = round(100 * z[e]["hard"] / (H if e in ("top", "bottom") else W))
             soft = f", soft line {z[e]['soft']} px" if z[e]["soft"] != z[e]["hard"] else ""
-            out.append(f"{names[e]} {z[e]['hard']} px ({pct}%{soft}): {'; '.join(z[e]['notes'])}. Text placed here is hidden.")
+            out.append(f"{names[e]} {z[e]['hard']} px ({pct}%{soft}): {'; '.join(z[e]['notes'])}. Keep text out.")
     if z.get("grid"):
         g = z["grid"]
         out.append(f"Grid crop y {g['y']} to {g['y'] + g['h']} (4:5): {g['note']}.")
@@ -311,11 +317,10 @@ def overlay_html(z):
         d.append(f'<div style="{lab};left:12px;top:{g["y"] + 8}px;color:#ffd600">grid crop 4:5</div>')
     if t: d.append(f'<div style="{lab};left:12px;top:{t - 34}px">top UI, y {t}</div>')
     if b: d.append(f'<div style="{lab};left:12px;top:{H - b + 8}px">bottom UI, from y {H - b}</div>')
-    if r: d.append(f'<div style="{lab};left:{W - r + 6}px;top:{H // 2}px;writing-mode:vertical-rl">right rail</div>')
     return "".join(d)
 
 
-def grid_filters(z):
+def grid_filters(z, grid=True):
     """The same overlay as ffmpeg drawbox filters, in fractions of the frame (works on any size). No labels."""
     t, b, l, r = (z[e]["hard"] for e in EDGES)
     f = []
@@ -329,7 +334,7 @@ def grid_filters(z):
         s = z[e]["soft"]
         if s and s != z[e]["hard"]:
             f.append(f"drawbox=x=0:y={fy(s if e == 'top' else H - s)}:w=iw:h=3:color=white@0.8:t=fill")
-    g = z.get("grid")
+    g = z.get("grid") if grid else None
     if g:
         f.append(f"drawbox=x=0:y={fy(g['y'])}:w=iw:h={fy(g['h'])}:color=yellow@0.9:t=4")
     return f

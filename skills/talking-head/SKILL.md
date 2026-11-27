@@ -111,7 +111,7 @@ Options come from the style (`$K style show`); the brief asks them when there is
 |---|---|---|---|
 | Style preset (style `motion`) | **Full** (`full`: motion plates, tags, SFX) or **Simple** (`talking-head`: A-roll, a pinned title card and captions only) | Full | Simple has no scenes.json: no plates and no plate SFX (`$K build` builds A-roll, title and captions). |
 | Theme | the saved design system's theme, `clean` (bundled), or any theme in `$STATE/themes/` | profile `design_system.theme` | `clean`: Montserrat 900 display and captions, Inter body, Roboto Mono code, white cards, near-black ink, one red-orange accent. All three fonts are SIL OFL and bundled in `assets/fonts/`. |
-| Title | **none**, **pinned** (a small card, 54 px, for the whole reel or until a time), or **intro** (a large title, fitted to the column at about 96 to 120 px, on screen for the first 3 to 5 s, then it leaves with an exit and a whoosh; captions wait for it) | the style's `title_style` (`pinned`) | The user's exact text, line breaks and case; ink on paper; no accent unless asked. **Placement comes from `$K titlecheck`, never a fixed `top`**: it sizes the card from `reel.json` and tests the slots (pinned: top, top on one line, bottom; intro: top, then the chest below the chin, shrinking the title until it fits). Nothing above y 220. **Fully visible on frame 0** with no entrance, so it's in the thumbnail. A pinned title with a `title_end` also gets the exit and whoosh. |
+| Title | **none**, **pinned** (a small card, 54 px, for the whole reel or until a time), or **intro** (a large title, fitted to the column at about 96 to 120 px, on screen for the first 3 to 5 s, then it leaves with an exit and a whoosh; captions wait for it) | the style's `title_style` (`pinned`) | The user's exact text, line breaks and case; ink on paper; no accent unless asked. **Placement comes from `$K titlecheck`, never a fixed `top`**: it sizes the card from `reel.json` and tests the slots (pinned: top, top on one line, bottom; intro: top, then the chest below the chin, shrinking the title until it fits). Nothing above y 150. **Fully visible on frame 0** with no entrance, so it's in the thumbnail. A pinned title with a `title_end` also gets the exit and whoosh. |
 | Captions | `word-pop` (groups of up to 3, the spoken word pops in the accent), `one-word`, `line` (1 or 2 lines), `karaoke` or `none`; burned in plus an SRT by default | `word-pop` | Keep the same caption style across a user's videos unless they ask for a change. Set in `reel.json` `captions` (a style name or the settings in reel-captions). `$K captions --preview` shows each style on their clip. |
 | Color grade | none, or a grade baked into the A-cut with ffmpeg | none | Grades are easy to get wrong on skin (a warm grade read as "too reddish"). If asked, show an ungraded/graded pair first and keep red changes small. Bake into a new file (`acut-graded.mp4`) so the contact sheet shows the real result. |
 | Voice ("sound like an SM7B") | `natural` or `broadcast` preset; provider `local`, `auphonic` (needs the user's key) or `none` | profile `audio` (natural, local) | Play `review/voice-preview.wav` (`$K voice --preview`: as recorded, natural, broadcast) before asking. Runs on the voice only, after Stop 1 (reel-audio). |
@@ -175,7 +175,7 @@ Per frame, a pixel is a speck when it is more than 14 levels above its 9 px medi
 
 The verify rows don't cover these; check them yourself and report each in one line:
 - **Stop 1:** word diff clean; `tail_s` 0.05 to 0.5; last frame not black; longest kept pause about 0.6 s; face position reported; the video is not moved unless the user approved it. At every join, look at the frames between the last word and the cut (4 fps tile) for turning away, looking down or reaching.
-- **Stop 2:** `$K validate` clean; title check passed for the slot used; the contact sheet has no overflow, nothing on the chin, nothing past x 940, nothing above y 220.
+- **Stop 2:** `$K validate` clean; title check passed for the slot used; the contact sheet has no overflow, nothing on the chin, nothing past x 1020, nothing above y 150.
 - **Stop 3:** render report `sfx.not_audible` empty, `master.ok` true, last frame not black. On the frame grid, check that no card text wraps where the sheet showed one line. If a cutout ran, check its frames on magenta (reel-cutout). Both copy files pass `$K lint`. The template question is in the message (or a line saying every plate came from a template).
 
 Stage-by-stage commands, checks and gotchas: `references/stages.md`.
@@ -204,7 +204,7 @@ Before calling a render done:
 - [ ] `npx hyperframes check --json`: no errors
 - [ ] No pause longer than about 0.6 s (longer ones shortened to 0.6 s, never removed), no clicks at cuts; tail ends after the last word
 - [ ] Subject not moved, zoomed or shifted unless the user approved it; nothing on the chin
-- [ ] All graphics inside x 80 to 940 and the platforms' safe zones (`$K verify storyboard`)
+- [ ] All graphics inside x 60 to 1020 and the safe zone (`$K verify storyboard`)
 - [ ] Title or hook card fully visible at frame 0 (first tile of the frame grid); title placement check passes for the slot used, re-run if the cut changed
 - [ ] No black frame at a cold-open join
 - [ ] SFX onsets just before their motion (Full)

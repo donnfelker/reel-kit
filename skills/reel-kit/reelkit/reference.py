@@ -418,12 +418,77 @@ def run(src, name=None, out=None, cookies=None, lang=None):
     out_png = (p.review if p and not out else d) / f"reference-{name}.png"
     ref["sheets"] = sheet(ref, frames, d, out_png, name)
     dump(old, ref)
+    tl = d / "timeline.json"
+    if not tl.exists():          # filled in by hand from the frames; never overwritten
+        dump(tl, skeleton(ref, words))
     return {"reference": str(old), "sheets": ref["sheets"], "frames": len(frames), "transcript": how,
             "summary": {"cuts_per_min": vm["cuts_per_min"], "shot_median": vm["shot_median"], "same_look_cuts": vm["same_look_cuts"],
                         "new_look_cuts": vm["new_look_cuts"], "other_look_share": vm["other_look_share"], "motion": vm["motion"],
                         "wpm": ref["speech"].get("wpm"), "pause_median": ref["speech"].get("pause_median"),
                         "lufs": ref["audio"].get("lufs"), "music_bed": ref["audio"].get("music_bed")},
             "chrome": bool(CHROME) or "no Chrome: open the sheet-<n>.html files instead"}
+
+
+# ---------- the visual timeline (what is on screen, shot by shot) ----------
+
+BASES = ("aroll", "punch_in", "broll_full", "photo_kb", "split", "cutout", "plate_full", "title_full", "screen_full")
+LAYERS = ("broll_window", "image_window", "screenshot_window", "meme_window", "motion_plate", "diagram", "title", "text",
+          "sticker", "lower_third", "cta")
+PLACES = ("full", "top", "top_left", "top_right", "center", "lower", "left", "right")
+MOVES = ("cut", "pop", "slide", "whoosh", "fade", "zoom", "type", "draw", "none")
+
+
+def skeleton(ref, words):
+    """One row per shot, with the words and the sampled frames, for Claude to fill in from the frames."""
+    rows = []
+    for k, s in enumerate(ref["shots"]):
+        rows.append({"s": s["start"], "e": s["end"], "said": " ".join(w["w"] for w in (words or []) if s["start"] <= w["start"] < s["end"]),
+                     "frames": [f["t"] for f in ref["frames"] if f["shot"] == k],
+                     "base": {"kind": None, "content": None},
+                     "layers": [],      # {"kind", "placement", "s", "e", "content", "in", "out"}
+                     "captions": None,  # position as seen: lower, middle, upper, over-face, none
+                     "notes": ""})
+    return {"vocabulary": {"base": BASES, "layers": LAYERS, "placement": PLACES, "in_out": MOVES},
+            "how": "Fill every row from its frames. base: what fills the frame. layers: anything over it, with its own s/e "
+                   "(a window can pop in mid-shot; split a row when the base changes without a cut).",
+            "rows": rows}
+
+
+def flow(ref_name, style_name, out=None):
+    """Check a filled timeline.json and save it to the style: flow.json (rows + the mix) and the mix into style.json."""
+    from . import style as S
+    p = core.paths() if core.find_root() else None
+    d = pathlib.Path(out).expanduser() if out else (p.reference / ref_name if p else pathlib.Path.cwd() / f"reference-{ref_name}")
+    tl = load(d / "timeline.json") if (d / "timeline.json").exists() else die(f"no {d / 'timeline.json'}; run `reelkit reference` first")
+    bad = []
+    for i, r in enumerate(tl["rows"]):
+        if r["base"].get("kind") not in BASES:
+            bad.append(f"row {i} ({r['s']} s): base kind {r['base'].get('kind')!r}")
+        for L in r["layers"]:
+            if L.get("kind") not in LAYERS or L.get("placement") not in PLACES:
+                bad.append(f"row {i} ({r['s']} s): layer {L.get('kind')!r} at {L.get('placement')!r}")
+    if bad:
+        die("timeline not filled in:\n  " + "\n  ".join(bad[:20]) + f"\nkinds: base {BASES}; layers {LAYERS}; placement {PLACES}")
+    dur = tl["rows"][-1]["e"] or 1
+    mix = {"base": {}, "layers": {}, "layer_count": {}}
+    for r in tl["rows"]:
+        k = r["base"]["kind"]; mix["base"][k] = mix["base"].get(k, 0) + r["e"] - r["s"]
+        for L in r["layers"]:
+            ln = (L.get("e") or r["e"]) - (L.get("s") or r["s"])
+            key = f'{L["kind"]}@{L["placement"]}'
+            mix["layers"][key] = mix["layers"].get(key, 0) + ln
+            mix["layer_count"][key] = mix["layer_count"].get(key, 0) + 1
+    mix["base"] = {k: round(v / dur, 2) for k, v in sorted(mix["base"].items(), key=lambda x: -x[1])}
+    mix["layers"] = {k: round(v / dur, 2) for k, v in sorted(mix["layers"].items(), key=lambda x: -x[1])}
+    mix["opening"] = [{"s": r["s"], "e": r["e"], "base": r["base"]["kind"], "layers": [L["kind"] for L in r["layers"]]} for r in tl["rows"][:4]]
+    f = S._file(style_name)
+    if not f.exists():
+        die(f"no style {style_name!r}; `reelkit style new {style_name}` first")
+    dump(f.parent / "flow.json", {"reference": ref_name, "duration": dur, "mix": mix, "rows": tl["rows"]})
+    st = load(f); st["flow"] = {"file": "flow.json", "mix": mix}; dump(f, st)
+    md = f.parent / "flow.md"
+    return {"flow": str(f.parent / "flow.json"), "mix": mix,
+            "next": f"write {md}: the flow in plain words (reel-reference step 3)" if not md.exists() else f"{md} present"}
 
 
 def compare(name, points=6):

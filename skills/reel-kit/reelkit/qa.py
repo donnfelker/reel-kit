@@ -4,15 +4,15 @@ from .core import ffmpeg, ffmpeg_stderr, probe
 
 
 def grid(video, out, n=10, cols=5, width=270, zones=True):
-    """Contact grid of n evenly spaced frames (look at it before saying a render is done). zones: shade the profile
-    platforms' safe zones (layout.py; a list of platform names picks others, False leaves them off)."""
+    """Contact grid of n evenly spaced frames (look at it before saying a render is done). zones: shade the safe zone
+    (layout.py; a list of platform names picks others, False leaves it off)."""
     d = probe(video)["duration"]
     rows = -(-n // cols)
     z = ""
     if zones:
         from . import layout as L
         from .style import get
-        z = ",".join(L.grid_filters(L.zones(zones if isinstance(zones, list) else get(None, "platforms") or ["instagram"]))) + ","
+        z = ",".join(L.grid_filters(L.zones(zones if isinstance(zones, list) else [get(None, "safe_zone") or "instagram"]), grid=False)) + ","
     ffmpeg("-i", video, "-frames:v", "1", "-vf", f"fps={n / d:.5f},{z}scale={width}:-1,tile={cols}x{rows}", out)
     return out
 

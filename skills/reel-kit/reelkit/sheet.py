@@ -1,6 +1,6 @@
 """Storyboard + contact sheet from reel.json + scenes.json, mocked with the same plate, title and caption HTML as the build.
-Writes review/contact-sheet.png and review/storyboard.md. Each frame shows the platforms' safe zones (layout.py):
-shaded red = past the hard line, white dashed = the soft line, yellow = the grid crop; blue dashed = the layout column.
+Writes review/contact-sheet.png and review/storyboard.md. Each frame shows the safe zone (layout.py):
+shaded red = past the hard line; blue dashed = the layout column.
 `reelkit sheet --no-zones` leaves the zones off (the legend stays in storyboard.md)."""
 import html, pathlib, re
 from .core import FPS, W, H, chrome_shot, ffmpeg, theme, theme_name, profile
@@ -9,7 +9,7 @@ from .picture import COVER, _aroll_zoom, band_vf
 
 def _guides(reel, zones=True):
     lay = L.resolve(reel)
-    cl, cr = lay.get("column") or [80, 940]
+    cl, cr = lay.get("column") or [60, 1020]
     col = (f'<div style="position:absolute;top:0;bottom:0;left:{cl}px;width:{cr - cl}px;border-left:2px dashed rgba(0,160,255,.5);'
            f'border-right:2px dashed rgba(0,160,255,.5);z-index:20"></div>')
     return col + (L.overlay_html(lay["zones"]) if zones else "")
@@ -138,7 +138,7 @@ def build(reel, plain_frames=0, zones=True):
 body{{margin:0;background:#f4f4f4;font-family:"Body";color:#111;padding:32px}} h1{{font:800 30px "Body";margin:0 0 4px}} h2{{font:800 24px "Body";margin:24px 0 8px}}
 p{{margin:0 0 14px;font-size:16px}} .g{{display:grid;grid-template-columns:repeat({cols},1fr);gap:14px}} img{{width:100%;display:block;border-radius:6px}}
 .lg{{margin:0 0 16px;padding-left:20px;font-size:15px;line-height:1.45}} figure{{margin:0}} figcaption{{font:400 12.5px/1.3 "Body";margin-top:5px}}</style>
-<h1>{title}: contact sheet</h1><p>{len(cells)} frames, {reel.duration:.1f} s. {"Shaded red: hidden by the platform UI. White dashed: the soft line. Yellow: the grid crop. " if zones else ""}Blue dashed: the layout column.</p>
+<h1>{title}: contact sheet</h1><p>{len(cells)} frames, {reel.duration:.1f} s. {"Shaded red: outside the safe zone (notch, username and caption, screen edges). " if zones else ""}Blue dashed: the layout column.</p>
 <ul class=lg>{"".join(f"<li>{html.escape(x)}</li>" for x in legend)}</ul>
 <div class=g>{"".join(fig(s, l) for s, l, *_ in cells)}</div>{sfx_strip}{sec2}""")
     cw = (2200 - 64 - (cols - 1) * 14) / cols

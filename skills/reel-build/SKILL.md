@@ -67,7 +67,7 @@ description: Turn an approved reel storyboard into a HyperFrames project and ren
   - Short-group tweens are clamped (avoids `gsap_tween_tail`).
 - **Layers:**
   - Cards sit at y 1290, under the captions. Captions stay visible while a card is up.
-  - Everything stays inside the x 80 to 940 column.
+  - Everything stays inside the x 60 to 1020 column.
 - **Video wrappers:** no wrapper gets `data-start` around a `<video>` (avoids `video_nested_in_timed_element`). SFX lengths come from the files (avoids `clip_media_fit`).
 
 ## Changes after review

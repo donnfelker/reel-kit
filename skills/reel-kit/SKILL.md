@@ -52,7 +52,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
 | | `$K sfxcheck <mix_TS.wav>` | every SFX in build.json: audible over the residue, and under the voice by its margin |
 | Storyboard | `$K validate` | reel.json + scenes.json errors (gaps, missing files, clips too short) |
 | | `$K titlecheck work/acut-norm.mp4` | title placement: sizes the card from reel.json, prints the `title_y` (and `title_size` for an intro that needs to shrink) |
-| | `$K sheet [--plain 5] [--no-zones]` | `review/contact-sheet.png` + `review/storyboard.md`, mocked with the build's own HTML, with the safe zones and their legend |
+| | `$K sheet [--plain 5] [--no-zones]` | `review/contact-sheet.png` + `review/storyboard.md`, mocked with the build's own HTML, with the safe zone and its legend |
 | Build | `$K picture` | bake `work/picture.mp4` when scenes need it; a second run with nothing changed prints `up to date` |
 | | `$K build [--project work/project]` | the HyperFrames project |
 | Render | `$K render --name <slug>_<theme>[_variant] [--picture <earlier picture_TS.mp4>]` | check, picture render, mix of the stems, two-sided SFX check, a master per platform, stream/black-frame QA into `work/renders/`; frame grid in `review/` |
@@ -71,7 +71,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
 
 ```json
 {"slug": "one-daily-habit", "theme": "clean",
- "title": "1 daily habit →<br>2,300 days in a row", "title_y": 285, "title_end": 8.2,
+ "title": "1 daily habit →<br>2,300 days in a row", "title_y": 150, "title_end": 8.2,
  "acut": "work/acut-norm.mp4", "transcript": "work/transcripts/acut.words.json", "duration": 48.5,
  "captions": "word-pop", "keys": ["streak", "2,300"], "word_fixes": {"Cloud": "Claude"},
  "scenes": "work/scenes.json", "questions": ["Full screen or card for the B-roll?"]}
@@ -123,7 +123,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
 - **Plates**, in `reelkit/plates.py`:
   - `card` (`big`/`mid`/`sub`): text card at y 1290, under the captions.
   - `counter`: counts up and pops on `land`.
-  - `phone`: zooms the screen content, not the phone, so the frame stays below y 220. `cut: true` shows it with no animation and no SFX.
+  - `phone`: zooms the screen content, not the phone, so the frame stays below y 150. `cut: true` shows it with no animation and no SFX.
   - `page`: full-screen paper with mono text from `file`, for a prompt to copy.
   - `split`: the cutout split window, described in reel-cutout.
   - `board`: motion graphics from items placed by center (chips, rows, a typed search box, wiki nodes and lines, chat bubbles, a gather box), each popping in on its own anchor; `gather_at` flies items into a box, `drift_at` scatters them, `sheet_at` adds contact-sheet frames per step. Full-frame boards go over a `blur` scene; chest boards sit below the captions. Spec in `plates.py`.

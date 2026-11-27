@@ -18,9 +18,9 @@
 16. If a cold open joins the body, wipe over the clip's last 0.18 s and shift by the clip length.
 17. If you swap a hook in a styled project, use `rehook_hf.py`.
 18. If there is a hook, show the card at frame 0.
-19. If a graphic goes past x 80 to 940, narrow it; running low is OK, running wide is not.
+19. If a graphic goes past x 60 to 1020, narrow it; running low is OK, running wide is not.
 20. If building the cutout, mock first and get approval.
 21. If hook and body footage differ in head height, offset the cutout hook clip.
 22. If the reel has title text (pinned card or title plate), it is fully visible at frame 0: no entrance animation on it, start at 0.
-23. If title text would sit above y 220, move it down: that area is under the iPhone cutout and the Instagram header. If moving it down puts it on the head in any frame, tell the user with the numbers and ask: leave it over the head, one line, the bottom slot, or move the video. Never move the video without a yes.
+23. If title text would sit above y 150, move it down: that area is under the phone's notch and status bar. If moving it down puts it on the head in any frame, tell the user with the numbers and ask: leave it over the head, one line, the bottom slot, or move the video. Never move the video without a yes.
 

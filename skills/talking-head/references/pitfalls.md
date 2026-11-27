@@ -14,8 +14,8 @@
 | Head breaks out at different heights | Offset hook clip by head-height difference |
 | Stale plates-only `.mov` | Re-render after any card move |
 | `remove-background` is slow | Run once per source, start it early |
-| Pinned title cuts into the hair | Don't push it above y 220 to clear the head (it lands under the iPhone cutout); run the title placement check and use its slot, usually bottom when the creator leans in |
-| Title hidden by the iPhone cutout | It was above the y 220 safe line; the placement check enforces it |
+| Pinned title cuts into the hair | Don't push it above y 150 to clear the head (it lands under the notch); run the title placement check and use its slot, usually bottom when the creator leans in |
+| Title hidden by the iPhone cutout | It was above the y 150 safe line; the placement check enforces it |
 | White outline title eats the letters | Don't use a heavy text stroke; use a solid paper card |
 | Last frame shows the creator reaching for the camera | Tail check (Stage 2, step 5; `tail_s` in the `reelkit acut` report) |
 | Two-pass loudnorm finds no JSON | `-loglevel error` hides the JSON; measure with `-nostats` and the default log level |
