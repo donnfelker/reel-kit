@@ -44,7 +44,7 @@ When the claims need clips the user doesn't have, find them:
 - Save them in `raw/broll/` with `raw/broll/SOURCES.json` (file, page URL, license), and list them at Stop 2 so the user can check them before posting.
 - Pick by the line: a picture of the exact thing said beats a mood shot.
 - **Real beats stock.** A window that shows the actual thing (the user's screenshots: the tool running, their dashboard, their logs) matches a reference far better than stock footage. Ask for them first. When the user can't capture one, mock a terminal with `$K termshot lines.txt --out raw/screens/x.png` (`$ ` prompt, `! ` red, `+ ` green, `~ ` dim, `* ` accent), using made-up values only (IPs from 192.0.2.x, 198.51.100.x, 203.0.113.x). Blur IPs, names and keys in real screenshots before using them.
-- Mix the shapes so it doesn't look boxy: some clips in a `window`, some cutouts (`"frame": "cutout"`). Cut out a person from a still with `npx hyperframes remove-background`; for objects use transparent PNGs with a license that allows it (Microsoft Fluent Emoji 3D is MIT). Check each cutout on magenta before using it.
+- Mix the shapes so it doesn't look boxy: some clips in a `window`, some cutouts (`"frame": "cutout"`). Cut out a person from a still with `npx hyperframes remove-background`; for objects use transparent PNGs with a license that allows it (Microsoft Fluent Emoji 3D is MIT). Check each cutout on magenta before using it: a cutout whose source frame cut off arms or objects (hard straight edges on more than the bottom) is not used; a person cut straight across the waist gets `"fade": "bottom"`.
 
 ## Bake and check
 

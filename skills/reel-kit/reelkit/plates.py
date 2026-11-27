@@ -22,7 +22,7 @@ and its SFX. Zones and the x 60 to 1020 column: talking-head/references/layout.m
            speaker visible below.
   window   {"video": "raw/broll/x.mp4", "in": 2.0} or {"image": "raw/x.png"}, "x": 540, "y": 470, "w": 820, "h": 500,
            "r": -3, "enter": "pop"|"slide"|"cut", "pos": "50% 50%", "frame": "cutout" (a transparent PNG with no box: a soft
-           shadow and a slow push; make one with `npx hyperframes remove-background still.jpg -o still.png`)
+           shadow and a slow push; "fade": "bottom" softens an edge the source frame cut straight; make one with `npx hyperframes remove-background still.jpg -o still.png`)
            a clip or picture in a tilted card over the A-roll (which keeps playing). The build cuts the clip to
            assets/media/<plate>-win.mp4 (30 fps, -g 30). Place it over the top third or the center, on its word, for 1 to 2 s.
 """
@@ -357,6 +357,8 @@ def html_for(p, reel, static=False, t=None, assets=None, grab=None):
         else:
             med = f'<img id="{p["id"]}-img" src="{asset(p, "image", assets, reel)}"{pos}>'
         cls = "win cut" if p.get("frame") == "cutout" else "win"
+        if p.get("fade") == "bottom":   # a cutout cut off by its source frame: fade the straight edge out
+            med = med.replace("<img ", '<img style="-webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent); mask-image: linear-gradient(to bottom, #000 62%, transparent)" ', 1)
         return f'<div id="{p["id"]}" class="{cls}" style="{box}">{med}</div>'
     raise ValueError(p["type"])
 

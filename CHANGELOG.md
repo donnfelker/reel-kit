@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.2 (2026-11-27)
+
+- Cutout windows take `"fade": "bottom"`: an edge the source frame cut straight fades out instead of ending in a hard line.
+
 ## 2.5.1 (2026-11-27)
 
 - `window` plates have no border, and cutouts no white sticker edge: a rounded card or a cutout with a soft shadow only.
