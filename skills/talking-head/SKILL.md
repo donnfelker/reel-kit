@@ -146,7 +146,7 @@ Per frame, a pixel is a speck when it is more than 14 levels above its 9 px medi
 | `storyboard`: scenes, proposed title text and hook, title check, contact sheet (B-roll and cutout prep if chosen) | reel-storyboard (reel-broll, reel-cutout) | **Stop 2** (title, hook and storyboard approved together) |
 | `build`: picture track, motion plates, SFX, captions, render, audio master, QA; hooks and variants if chosen | reel-build, reel-audio (Stages 10 and 11) | goes straight on |
 | `thumbnail`: 3 candidate frames, then the cover (and YouTube thumbnail) with title text; skipped when the `thumbnail` option is `none` | reel-thumbnail | goes straight on |
-| `copy`: caption, YouTube title and description, lint; ask which plates to save as templates | reel-publish section 1, reel-build step 7 | **Stop 3** |
+| `copy`: caption, YouTube title and description, lint; show each graphic alone (`$K graphics`), then ask which to save as templates | reel-publish section 1, reel-build step 7 | **Stop 3** |
 | `handoff`: `$K deliver` to `final/`, show the final MP4, copy the caption; the user posts it | reel-publish section 2 | goes straight on |
 | `record`: projects.jsonl, DECISIONS.md, retro; `$K style confirm <name>` if this was the style's first approved reel | reel-publish section 3 | `"stage": "done", "end": "final"` |
 

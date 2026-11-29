@@ -46,6 +46,7 @@ def main(argv=None):
     a.add_argument("--source", help="video to take frames from (default: the A-cut, else the newest render)")
     a = sub.add_parser("captions", help="work/captions/captions.json + <slug>.srt from the A-cut words and the caption settings")
     a.add_argument("--preview", action="store_true", help="also review/captions-<style>.png: three frames per style on this footage")
+    a = sub.add_parser("graphics", help="review/graphics.png: each plate alone, entrance to exit, to see before saving templates"); a.add_argument("--only", help="plate ids, comma separated")
     a = sub.add_parser("sheet", help="review/contact-sheet.png + review/storyboard.md"); a.add_argument("--plain", type=int, default=0)
     a.add_argument("--no-zones", action="store_true", help="leave the safe-zone overlay off the frames")
     a = sub.add_parser("build", help="write the HyperFrames project (default work/project)"); a.add_argument("--project"); a.add_argument("--video")
@@ -345,6 +346,9 @@ def main(argv=None):
         elif o.cmd == "sheet":
             from .sheet import build
             build(reel, o.plain, zones=not o.no_zones)
+        elif o.cmd == "graphics":
+            from .sheet import graphics
+            out(graphics(reel, o.only.split(",") if o.only else None))
         elif o.cmd == "build":
             from .build import build
             if o.simple:

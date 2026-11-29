@@ -3,7 +3,7 @@ Writes review/contact-sheet.png and review/storyboard.md. Each frame shows the s
 shaded red = past the hard line; blue dashed = the layout column.
 `reelkit sheet --no-zones` leaves the zones off (the legend stays in storyboard.md)."""
 import html, pathlib, re
-from .core import FPS, W, H, chrome_shot, ffmpeg, theme, theme_name, profile
+from .core import FPS, W, H, chrome_shot, die, ffmpeg, theme, theme_name, profile
 from . import captions, layout as L, plates as P, title as T
 from .picture import COVER, _aroll_zoom, band_vf
 
@@ -158,3 +158,60 @@ p{{margin:0 0 14px;font-size:16px}} .g{{display:grid;grid-template-columns:repea
     reel.p.storyboard_md.write_text("\n".join(md) + "\n")
     print(f"{sheet}\n{reel.p.storyboard_md}")
     return sheet
+
+
+def graphics(reel, only=None):
+    """review/graphics.png: every plate on its own (no captions, title or other plates) over its own frame, as a strip
+    from its entrance through each step to its exit, so the user sees each graphic before saving it as a template."""
+    sb, out = reel.p.storyboard, reel.p.review / "graphics"
+    out.mkdir(parents=True, exist_ok=True)
+    (sb / "stills").mkdir(parents=True, exist_ok=True)
+    theme(theme_name(reel.r), sb)
+    css = (sb / "theme.css").read_text() + P.css(reel)
+    page = lambda body: (f'<!doctype html><meta charset=utf-8><style>{css}html,body{{margin:0;width:{W}px;height:{H}px;overflow:hidden;background:var(--dark)}}'
+                         f'.f{{position:relative;width:{W}px;height:{H}px;overflow:hidden}}</style><div class=f>{body}</div>{FIT}')
+    scenes = reel.scenes or [{"s": 0, "e": reel.duration, "kind": "aroll"}]
+    rows = []
+    for p in reel.plates:
+        if only and p["id"] not in only:
+            continue
+        s, e = p["s"], p["e"]
+        ts = [s + 0.45, (s + e) / 2, e - 0.3]
+        ts += [it["at"] + 0.4 for it in p.get("items", []) if isinstance(it.get("at"), (int, float))]
+        ts += [p["land"] + 0.25] if "land" in p else []
+        ts = sorted(min(e - 1 / FPS, max(s + 0.05, t)) for t in ts)
+        picked = []
+        for t in ts:
+            if not picked or t - picked[-1] >= 0.3:
+                picked.append(round(t, 3))
+        picked = picked[:6]
+        cells = []
+        for k, t in enumerate(picked):
+            sc = next((x for x in scenes if x["s"] <= t < x["e"]), scenes[-1])
+            still = f"stills/g_{p['id']}_{k}.jpg"
+            _grab(reel, sc if reel.scenes else None, t, sb / still)
+            def grab(rel, at):
+                name = f"stills/v_{pathlib.Path(rel).stem}_{at:.2f}.jpg"
+                ffmpeg("-ss", f"{max(0, at):.3f}", "-i", reel.path(rel), "-frames:v", "1", "-q:v", "3", sb / name)
+                return name
+            body = f'<div style="position:absolute;inset:0;background:url({still}) center/cover"></div>' + P.html_for(p, reel, static=True, t=t, grab=grab)
+            (sb / f"_g_{p['id']}_{k}.html").write_text(page(body))
+            cells.append((chrome_shot(sb / f"_g_{p['id']}_{k}.html", sb / f"stills/g_{p['id']}_{k}.png").name, t))
+        copy = " / ".join(str(x) for x in ([p.get(k) for k in ("big", "mid", "sub", "to")] + [it.get("text") for it in p.get("items", [])]) if x)
+        src = p.get("video") or p.get("image") or ""
+        label = (f'<b>{html.escape(p["id"])}</b> · {p["type"]}{" (" + p["category"] + ")" if p.get("category") else ""}'
+                 f'{" · template " + p["template"] if p.get("template") else ""} · {s:.1f} to {e:.1f} s'
+                 f'{"<br>" + html.escape(copy) if copy else ""}{"<br>" + html.escape(src) if src else ""}')
+        strip = "".join(f'<figure><img src="../../work/storyboard/stills/{c}"><figcaption>{t:.1f} s</figcaption></figure>' for c, t in cells)
+        rows.append(f'<section><p>{label}</p><div class=g>{strip}</div></section>')
+    if not rows:
+        die("no plates" + (f" named {', '.join(only)}" if only else ""))
+    doc = reel.p.review / "graphics" / "graphics.html"
+    doc.write_text(f"""<!doctype html><meta charset=utf-8><style>{(sb / "theme.css").read_text()}
+body{{margin:0;background:#f4f4f4;font-family:-apple-system,Helvetica,Arial,sans-serif;color:#111;padding:28px}} h1{{font-size:28px;font-weight:800;margin:0 0 14px}}
+section{{margin:0 0 22px}} p{{margin:0 0 8px;font-size:17px;line-height:1.35}} .g{{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}}
+figure{{margin:0}} img{{width:100%;display:block;border-radius:6px}} figcaption{{font-size:13px;margin-top:4px}}</style>
+<h1>Graphics, one at a time ({len(rows)})</h1>{"".join(rows)}""")
+    cw = (1600 - 56 - 50) / 6
+    png = chrome_shot(doc, reel.p.review / "graphics.png", w=1600, h=int(90 + len(rows) * (cw * 16 / 9 + 110)))
+    return {"graphics": str(png), "plates": len(rows)}

@@ -63,6 +63,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
 | Look | `$K themepreview <theme> [--still <clip or image>]` | PNG of a theme drawn with the build's CSS (reel-design-system) |
 | Screens | `$K termshot <lines.txt> --out <png> [--title] [--prompt] [--width]` | a text file drawn as a terminal window PNG for a `window` plate when there's no real screenshot (`$ ` prompt, `! ` red, `+ ` green, `~ ` dim, `* ` accent) |
 | SFX | `$K sfxlist`, `$K sfxadd <file> <name> [--ss --to] [--role ding] [--trim -3] --source "<url> (<license>)"` | every usable SFX name; add a downloaded sound, trimmed and normalized to -15.7 dBFS (talking-head `references/sfx.md`) |
+| Review | `$K graphics [--only id,id]` | `review/graphics.png`: each plate alone over its own frame, entrance to exit; shown before any template save question |
 | Templates | `$K template categories`, `$K template list [--category c]`, `$K template show <name>`, `$K template save <plate id> --name <n> [--category <c>]` | reusable plates in the state folder's `templates/`; category defaults to the plate's `category`; a plate with `"template": "<name>"` expands to the saved look with its own times and copy |
 | State | `$K state` | state folder, workspace, profile, design system, themes, SFX folders |
 | Setup | `$K doctor` | JSON report of OS, ffmpeg (and the filters the kit uses), Node, Chrome, Whisper backend, clipboard, optional packages and keys; an install command for each missing item; last line `ok` when nothing required is missing |

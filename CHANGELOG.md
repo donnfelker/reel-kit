@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.0 (2026-11-29)
+
+- New command `reelkit graphics [--only ids]`: `review/graphics.png` shows every plate on its own over its own frame (no captions or other plates), motion plates as a strip from entrance through each step to exit.
+- reel-build and talking-head: never ask to save a graphic or motion plate as a template before the user has seen it alone in `review/graphics.png`.
+
 ## 2.5.3 (2026-11-27)
 
 - Fix: masters could end with audio past the last frame (AAC pads its last packet, and `-shortest` then cut the video too). The master now ends the audio 60 ms before the video with a short fade, and keeps every video frame.
