@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.1 (2026-11-30)
+
+- Fix: `verify acut` failed the longest-kept-pause row on clips with soft word endings. Silence detection counts the quiet end and start of the words either side, so a pause the cut kept at 0.6 s measures up to 0.7 s. The row now passes from keep -0.05 to keep +0.1.
+
 ## 2.6.0 (2026-11-29)
 
 - New command `reelkit graphics [--only ids]`: `review/graphics.png` shows every plate on its own over its own frame (no captions or other plates), motion plates as a strip from entrance through each step to exit.

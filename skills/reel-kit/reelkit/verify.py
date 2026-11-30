@@ -202,8 +202,10 @@ def v_acut(r, p, f=None):
         inner = [b - a for a, b in scan(g, None, silence=True)["silence"] if b is not None and a > 0.05 and b < D - 0.05]
         longest = round(max(inner, default=0), 2)
         cut = kj.exists() and len(load(kj)["keep"]) > len(kc.get("segments") or [])   # a silence was shortened
-        return longest, (abs(longest - keep) <= 0.05) if cut else longest <= keep + 0.05
-    r.check("longest kept pause (s)", f"{keep} ± 0.05", pause)
+        # silencedetect also counts the quiet tail and onset of the words either side (under -40 dB), so a kept
+        # pause measures up to about 0.1 s longer than the range the cut kept
+        return longest, (keep - 0.05 <= longest <= keep + 0.1) if cut else longest <= keep + 0.1
+    r.check("longest kept pause (s)", f"{keep} -0.05 / +0.1", pause)
     picture_rows(r, f, 1.0, silence=True)      # same pass as the pause row
 
 
