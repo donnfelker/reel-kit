@@ -203,15 +203,35 @@ def graphics(reel, only=None):
                  f'{" · template " + p["template"] if p.get("template") else ""} · {s:.1f} to {e:.1f} s'
                  f'{"<br>" + html.escape(copy) if copy else ""}{"<br>" + html.escape(src) if src else ""}')
         strip = "".join(f'<figure><img src="../../work/storyboard/stills/{c}"><figcaption>{t:.1f} s</figcaption></figure>' for c, t in cells)
-        rows.append(f'<section><p>{label}</p><div class=g>{strip}</div></section>')
+        pick = "" if p.get("template") else (
+            f'<div class=pick><label><input type=checkbox data-id="{html.escape(p["id"])}"> Save as a template</label>'
+            f' <input class=nm data-id="{html.escape(p["id"])}" placeholder="name (optional)"></div>')
+        rows.append(f'<section><p>{label}</p>{pick}<div class=g>{strip}</div></section>')
     if not rows:
         die("no plates" + (f" named {', '.join(only)}" if only else ""))
     doc = reel.p.review / "graphics" / "graphics.html"
     doc.write_text(f"""<!doctype html><meta charset=utf-8><style>{(sb / "theme.css").read_text()}
 body{{margin:0;background:#f4f4f4;font-family:-apple-system,Helvetica,Arial,sans-serif;color:#111;padding:28px}} h1{{font-size:28px;font-weight:800;margin:0 0 14px}}
 section{{margin:0 0 22px}} p{{margin:0 0 8px;font-size:17px;line-height:1.35}} .g{{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}}
-figure{{margin:0}} img{{width:100%;display:block;border-radius:6px}} figcaption{{font-size:13px;margin-top:4px}}</style>
-<h1>Graphics, one at a time ({len(rows)})</h1>{"".join(rows)}""")
+figure{{margin:0}} img{{width:100%;display:block;border-radius:6px}} figcaption{{font-size:13px;margin-top:4px}}
+.pick{{margin:0 0 10px;font-size:17px}} .pick input[type=checkbox]{{width:20px;height:20px;vertical-align:-4px}} .nm{{font-size:15px;padding:4px 8px;margin-left:10px}}
+.bar{{position:sticky;top:0;z-index:5;background:#fff;border:1px solid #ddd;border-radius:10px;padding:12px 16px;margin:0 0 20px;display:flex;gap:12px;align-items:center;font-size:16px}}
+.bar button{{font-size:16px;font-weight:700;padding:8px 16px;border-radius:8px;border:0;background:#111;color:#fff;cursor:pointer}}
+.bar textarea{{flex:1;height:40px;font:14px Menlo,monospace}}</style>
+<h1>Graphics, one at a time ({len(rows)})</h1>
+<div class=bar><span>Tick the ones to save, then</span><button id=go>Copy my picks</button><textarea id=out readonly placeholder="paste this back in the chat"></textarea></div>
+{"".join(rows)}
+<script>
+document.getElementById("go").onclick = () => {{
+  const picks = [...document.querySelectorAll(".pick input[type=checkbox]:checked")].map(c => {{
+    const n = document.querySelector('.nm[data-id="' + c.dataset.id + '"]').value.trim();
+    return n ? c.dataset.id + " as " + n : c.dataset.id; }});
+  const out = document.getElementById("out");
+  out.value = picks.length ? "save templates: " + picks.join(", ") : "save templates: none";
+  out.select();
+  try {{ navigator.clipboard.writeText(out.value); }} catch (e) {{ document.execCommand("copy"); }}
+}};
+</script>""")
     cw = (1600 - 56 - 50) / 6
     png = chrome_shot(doc, reel.p.review / "graphics.png", w=1600, h=int(90 + len(rows) * (cw * 16 / 9 + 110)))
     return {"graphics": str(png), "plates": len(rows)}

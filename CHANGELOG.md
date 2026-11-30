@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.5 (2026-11-30)
+
+- `reelkit graphics`: `review/graphics/graphics.html` now has a "Save as a template" checkbox and a name box on each new graphic, and a "Copy my picks" button that copies a `save templates: ...` line to paste back. reel-build step 7 asks the user to pick there instead of in a chat question.
+
 ## 2.6.4 (2026-11-30)
 
 - Fix: board `box` items were a fixed 520 px, so longer text (`/travel-planner`) ran past the dashed border. The box now grows to fit, from 520 to 860 px.
