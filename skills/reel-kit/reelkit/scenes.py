@@ -126,6 +126,27 @@ class Reel:
             for f in ("image", "cutout"):
                 if f in p and not self.path(p[f]).exists():
                     errs.append(f"plate {p['id']}: {f} missing {p[f]}")
+        # a blur with nothing on it reads as a broken frame: each blur stretch needs something visible
+        shown = []
+        for p in self.plates:
+            first = p["s"]
+            if p["type"] == "board" and p.get("items"):
+                first = max(p["s"], min(self.t(i["at"]) if i.get("at") is not None else p["s"] for i in p["items"]))
+            shown.append((first, p["e"]))
+        for s in S:
+            if s["kind"] != "blur":
+                continue
+            t, gaps = s["s"], []
+            for a, b in sorted(shown):
+                if b <= t or a >= s["e"]:
+                    continue
+                if a - t > 0.5:
+                    gaps.append((t, a))
+                t = max(t, b)
+            if s["e"] - t > 0.5:
+                gaps.append((t, s["e"]))
+            for a, b in gaps:
+                errs.append(f"blur scene {s['s']}: nothing on screen from {a:.2f} to {b:.2f} s (start the blur at the first item, or bring an item in sooner)")
         cards = [p for p in self.plates if p["type"] in ("card", "counter")]
         for a in cards:
             for b in cards:

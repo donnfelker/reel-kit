@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.2 (2026-11-30)
+
+- `reelkit validate` fails a blur scene that has nothing on screen for more than 0.5 s (a blurred frame with no plate reads as broken). Start the blur on the first item, or bring an item in sooner.
+
 ## 2.6.1 (2026-11-30)
 
 - Fix: `verify acut` failed the longest-kept-pause row on clips with soft word endings. Silence detection counts the quiet end and start of the words either side, so a pause the cut kept at 0.6 s measures up to 0.7 s. The row now passes from keep -0.05 to keep +0.1.
