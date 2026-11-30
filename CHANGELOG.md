@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.7 (2026-11-30)
+
+- Fix: acut silence mode split a pause at the start of a segment like one mid-segment, leaving a 0.3 s stub of silence and then a jump to the first word (a visible jump on frame 1). A pause at a segment's start or end is now trimmed off instead.
+
 ## 2.6.6 (2026-11-30)
 
 - Fix: acut: always trim the leveled audio under the video. loudnorm could pad it past the video even when the source audio was shorter, and the build stopped with "audio still longer than video".

@@ -176,6 +176,12 @@ def keep_list(c, work):
             if sb <= a or sa >= b:
                 continue
             half = sc["keep"] / 2 if "keep" in sc else sc["pad"]   # old configs set pad (silence left each side)
+            if sa <= a + 0.05:   # silence at the segment start: trim the front, no stub and jump
+                t = max(t, sb - half)
+                continue
+            if sb >= b - 0.05:   # silence at the segment end: trim the tail
+                b = min(b, sa + half)
+                break
             cut_a, cut_b = sa + half, sb - half
             if cut_b - cut_a <= 0.1:   # not worth a join
                 continue
