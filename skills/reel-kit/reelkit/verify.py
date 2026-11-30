@@ -485,7 +485,9 @@ def v_master(r, p, f=None):
         if not rs:
             raise Skip("build made before SFX levels (`reelkit build` again)")
         bad = [f"{x['sfx']} at {x['t']}: {x['under_db']} vs {x['target_under_db']}" for x in rs if not x["margin_ok"]]
-        return (f"{len(rs) - len(bad)} of {len(rs)}" + (f"; off: {', '.join(bad[:3])}" if bad else "")), not bad
+        ov = sum(1 for x in rows() if "overlaps" in x)
+        return (f"{len(rs) - len(bad)} of {len(rs)}" + (f", {ov} overlapping not judged" if ov else "")
+                + (f"; off: {', '.join(bad[:3])}" if bad else "")), not bad
     r.check("every SFX under the voice by its margin (dB)", "placed margin ± 3", margin)
 
 

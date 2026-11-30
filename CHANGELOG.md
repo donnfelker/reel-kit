@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.3 (2026-11-30)
+
+- Fix: `verify master` failed the SFX margin row when a typing sound started 0.3 s after a whoosh: the loudness window measured both. Sounds that overlap another sound's window are now listed as "overlapping, not judged" instead of failing.
+
 ## 2.6.2 (2026-11-30)
 
 - `reelkit validate` fails a blur scene that has nothing on screen for more than 0.5 s (a blurred frame with no plate reads as broken). Start the blur on the first item, or bring an item in sooner.

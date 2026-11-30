@@ -495,7 +495,12 @@ def sfx_check(mix_file, voice_file, events, sfx_file=None, voice_i=None, win=0.2
             ln = probe(sfx_path(e["name"]))["duration"]
             m = max((v for tt, v in mom if t + 0.1 <= tt <= t + min(ln, 0.4) + 0.4), default=-120.0)
             row["under_db"] = round(voice_i - m, 1)
-            if e.get("under_db") is not None:
+            # another sound inside this one's window (a whoosh 0.3 s before a typing start) is measured with it:
+            # the margin can't be told apart, so it is reported, not judged
+            near = [o["name"] for o in events if o is not e and t - 1.0 < o["t"] < t + min(ln, 0.4) + 0.4]
+            if near:
+                row["overlaps"] = near
+            elif e.get("under_db") is not None:
                 row["target_under_db"] = e["under_db"]
                 row["margin_ok"] = abs(row["under_db"] - e["under_db"]) <= 3
         rows.append(row)
