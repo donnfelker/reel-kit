@@ -77,7 +77,7 @@ CSS = """
 .bi.node > .in { font-family: "Display"; font-weight: var(--display-weight); font-size: 46px; border-radius: 60px; padding: 18px 34px; }
 .bi.hub > .in { font-family: "Display"; font-weight: var(--display-weight); font-size: 72px; border-radius: 80px; padding: 26px 52px;
   background: var(--accent); border-color: var(--accent); color: var(--paper); }
-.bi.box > .in { width: 520px; text-align: center; font-family: "Mono"; font-size: 54px; border-style: dashed; border-width: 4px; border-color: var(--accent); }
+.bi.box > .in { min-width: 520px; max-width: 860px; text-align: center; font-family: "Mono"; font-size: 54px; border-style: dashed; border-width: 4px; border-color: var(--accent); }
 .bi.me > .in, .bi.ai > .in { width: max-content; max-width: 680px; white-space: normal; text-align: left; border-radius: 36px; font-size: 44px; line-height: 1.2; }
 .bi.me > .in { background: var(--accent); border-color: var(--accent); color: var(--paper); border-bottom-right-radius: 8px; }
 .bi.ai > .in { border-bottom-left-radius: 8px; }

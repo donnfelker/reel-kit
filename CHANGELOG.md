@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.4 (2026-11-30)
+
+- Fix: board `box` items were a fixed 520 px, so longer text (`/travel-planner`) ran past the dashed border. The box now grows to fit, from 520 to 860 px.
+
 ## 2.6.3 (2026-11-30)
 
 - Fix: `verify master` failed the SFX margin row when a typing sound started 0.3 s after a whoosh: the loudness window measured both. Sounds that overlap another sound's window are now listed as "overlapping, not judged" instead of failing.
