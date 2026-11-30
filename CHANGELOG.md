@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.6 (2026-11-30)
+
+- Fix: acut: always trim the leveled audio under the video. loudnorm could pad it past the video even when the source audio was shorter, and the build stopped with "audio still longer than video".
+
 ## 2.6.5 (2026-11-30)
 
 - `reelkit graphics`: `review/graphics/graphics.html` now has a "Save as a template" checkbox and a name box on each new graphic, and a "Copy my picks" button that copies a `save templates: ...` line to paste back. reel-build step 7 asks the user to pick there instead of in a chat question.

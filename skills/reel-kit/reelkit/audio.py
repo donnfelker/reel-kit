@@ -137,14 +137,13 @@ def dialogue_norm(src, dst, fixed=False, target=-14.0):
     """Working level for the A-cut. fixed=True (retakes from other clips, per-segment gains): one gain + limiter,
     so matched segments keep their relative levels. Otherwise loudnorm. Always trims audio under the video length
     (audio longer than video leaves a black last frame)."""
-    p = probe(src)
-    vd, ad = p["video"]["duration"], p["audio"]["duration"]
+    vd = probe(src)["video"]["duration"]
     if fixed:
         af = f"volume={round(target - loudness(src)['I'], 2)}dB,{LIMIT_48K}"
     else:
         af = f"loudnorm=I={target}:TP=-1.5:LRA=11"
-    if ad > vd - 0.005:
-        af += f",atrim=end={vd - 0.01:.3f},afade=t=out:st={vd - 0.06:.3f}:d=0.05"
+    # always trim: loudnorm can pad the audio past the video even when the source was shorter
+    af += f",atrim=end={vd - 0.01:.3f},afade=t=out:st={vd - 0.06:.3f}:d=0.05"
     ffmpeg("-i", src, "-c:v", "copy", "-af", af, "-ar", "48000", "-c:a", "aac", "-b:a", "192k", dst)
     q = probe(dst)
     if q["audio"]["duration"] > q["video"]["duration"] + 0.001:
