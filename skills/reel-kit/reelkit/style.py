@@ -32,6 +32,10 @@ KEYS = {     # every style key with its bundled default (None: the stage's own d
     "thumbnail": None,          # how the cover is made; reel-thumbnail reads it (reference style, frame + text, or none)
     "reference": None,          # an optional reference link the style was built from
     "pacing": None,             # from reel-reference: {"cut_every": s, "broll_share": 0..1, "wpm": n}; the storyboard aims for it
+    "cut_cues": ["let me restart", "let me start over", "let me try that again", "let me redo that", "scratch that"],
+                                # spoken phrases that mark a bad take; `reelkit paragraphs` drops the paragraph that ends with one
+    "opener": None,             # a saved template name the first plate must use, or "any" (some picture change is required)
+    "opener_within": 3.0,       # seconds: the opener must be on screen by this time
     "checks": None,             # full | essential | off
 }
 STOPS = ("acut", "storyboard", "render")

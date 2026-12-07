@@ -43,7 +43,7 @@ Optional: `yt-dlp` (download a reference reel), `fonttools` (title glyph check),
 
 1. **Record** a vertical (1080x1920) talking-head clip. Retakes in the same file are fine; the kit keeps the last full take.
 2. **Run** `/reel-kit:talking-head ~/Videos/my-clip.mov`.
-3. **First run only, it sets you up:** your name, where videos live, then **your design system**. Use a design system skill you have, a brand guide, tokens or a website; or share 3 to 6 screenshots you like and it proposes looks, previews each on your footage, and builds the one you pick; or start with the bundled `clean` look. It is saved, so no later reel asks again. Say "change my look" to redo it.
+3. **First run only, it sets you up:** your name, where videos live, then **your design system**. Use a design system skill you have, a brand guide, tokens or a website; or share 3 to 6 screenshots you like and it opens a page where you click through palettes, font pairings and card styles on your own footage and pick one; or start with the bundled `clean` look. It is saved, so no later reel asks again. Say "change my look" to redo it.
 4. **The brief, once per style:** platforms, motion graphics or talking head only, captions, title style, SFX level, music, cover, CTA. The answers are saved as a named style. Once a style has an approved reel it is confirmed, and nothing is asked before the A-cut again.
 5. **The three stops.** Everything between them runs on its own.
 
@@ -54,7 +54,8 @@ Optional: `yt-dlp` (download a reference reel), `fonttools` (title glyph check),
    | 3. Render and copy | the mastered MP4s, a frame grid, the cover candidates, the caption and YouTube text | changes; the cover frame; which new graphics to save as templates |
 
 6. **It learns.** Corrections are saved as rules for next time. If you pick the same non-default option on 2 of 3 reels, it offers to make it your default.
-7. **It builds a template library.** Every motion graphic is classified (listicle, quote, stat, progress, comparison, definition, process, screenshot, code, call to action, hook). At Stop 3 it asks which new ones to save; the next reel reuses them.
+7. **It builds a template library.** Every motion graphic is classified (listicle, quote, stat, progress, comparison, definition, process, screenshot, code, call to action, hook). On an early reel it offers to build the library in one go: 20 to 30 drafts in your look on one gallery page, and you tick the ones to keep (`reel-templates`). At Stop 3 it asks which new ones to save; the next reel reuses them.
+8. **It times itself.** Stop 3 shows how long the run took and which stage was slowest (`reelkit timings`).
 
 ### Fewer stops
 
@@ -132,6 +133,7 @@ Every stage reads named files and writes named files, so any stage runs alone on
 |---|---|---|---|
 | ingest | talking-head | `reelkit new <clip>` | the video folder, `raw/`, `reel.json` |
 | reference (optional) | `reel-reference` | `reelkit reference <url or file>` | `work/reference/<name>/`, a reference sheet in `review/` |
+| templates (optional) | `reel-templates` | `reelkit template coverage`, `template gallery`, `template add` | `review/template-gallery.png`, templates in the workspace |
 | A-cut | `reel-acut` | `transcribe`, `paragraphs`, `acut` | `work/acut-norm.mp4`, `work/transcripts/acut.words.json` |
 | audio | `reel-audio` | `voice` | `work/audio/voice.wav` |
 | captions | `reel-captions` | `captions` | `work/captions/captions.json`, `<slug>.srt` |
@@ -148,6 +150,7 @@ Every stage reads named files and writes named files, so any stage runs alone on
 | **Go from a raw clip to a finished reel (start here)** | `talking-head` |
 | Match a reel's look from a link or file | `reel-reference` |
 | Set up, change, import or export my look | `reel-design-system` |
+| Build a library of motion graphics templates to reuse | `reel-templates` |
 | Trim a raw clip, drop retakes, level the voice | `reel-acut` |
 | Caption style, position, SRT, caption previews | `reel-captions` |
 | See the plan as a contact sheet before anything renders | `reel-storyboard` |
@@ -194,6 +197,13 @@ reelkit sfxadd ding.mp3 ding --role ding --to 0.6 --source "<url> (Pixabay Conte
 
 Sources and licenses: [skills/talking-head/references/sfx.md](skills/talking-head/references/sfx.md).
 
+### Cut cues and the opener
+
+Two style keys shape the edit before you see it:
+
+- `cut_cues`: phrases you say out loud to mark a bad take ("scratch that", "let me start over"). The A-cut drops the take that ends with one and lists it with the other cuts at Stop 1.
+- `opener`: the name of a saved template every reel opens with, on screen inside the first 3 s (`opener_within`). `reelkit verify storyboard` fails a storyboard that misses it. Leave it unset and the check only gives advice.
+
 ### Reference styles
 
 Show the kit a reel whose look you want (a link or a saved file) and `reel-reference` measures it: cut cadence, shot looks, motion, colors, loudness and speech pace. It samples frames into a reference sheet; Claude reads the captions, titles and graphics from the sheet and maps it all onto a named style (including `pacing`). It takes the style, never the footage, logos or fonts. `reelkit reference --compare <name>` puts it beside your own footage. Downloading a link needs `yt-dlp`.
@@ -239,7 +249,7 @@ reel-kit/
   skills/
     talking-head/       the orchestrator; themes/, assets/ (fonts, SFX), scripts/, templates/, references/
     reel-kit/           the reelkit CLI (bin/reelkit, reelkit/*.py), platforms/, templates/
-    reel-design-system/ reel-reference/ reel-acut/ reel-audio/ reel-captions/ reel-storyboard/
+    reel-design-system/ reel-templates/ reel-reference/ reel-acut/ reel-audio/ reel-captions/ reel-storyboard/
     reel-build/ reel-broll/ reel-cutout/ reel-thumbnail/ reel-publish/
   docs/                 configuration, audio, stages, extending the kit
   scripts/validate.py   skills, manifests, portability, privacy (run before every commit)

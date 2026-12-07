@@ -54,10 +54,23 @@ def _retranscribe(media, regs):
     return out
 
 
-def paragraphs(words, gap=1.0, media=None, retranscribe=False):
+def _cue(ws, cues):
+    """(phrase, index of its first word) for the last cue phrase in the normalized words ws, or None."""
+    best = None
+    for c in cues or []:
+        cw = [norm(x) for x in c.split() if norm(x)]
+        for i in range(len(ws) - len(cw) + 1):
+            if cw and ws[i:i + len(cw)] == cw and (best is None or i >= best[1]):
+                best = (c, i)
+    return best
+
+
+def paragraphs(words, gap=1.0, media=None, retranscribe=False, cues=None):
     """Paragraphs = speech regions between silences >= gap. With media, regions come from the audio and words are
     assigned by midpoint; without it, from Whisper word gaps. Flags retakes (a later paragraph repeats this one's
-    opening), stalls (no closing punctuation), repeats inside one paragraph, and regions Whisper left empty."""
+    opening), stalls (no closing punctuation), repeats inside one paragraph, regions Whisper left empty, and cue
+    phrases ("scratch that"): a paragraph that ends with one (within its last 8 words, or 12 words or fewer in all)
+    is a bad take; a cue earlier in a long paragraph is only flagged, because the words before it may be good."""
     if media:
         regs = speech_regions(media, gap)
         ps = _retranscribe(media, regs) if retranscribe else \
@@ -91,12 +104,15 @@ def paragraphs(words, gap=1.0, media=None, retranscribe=False):
         x["retaken_by"] = later[-1]["p"] if later else None
         # a short blip Whisper "hears" as a stock phrase is noise (reaching for the camera, a bump)
         x["noise"] = (x["end"] - x["start"]) < 1.2 and len(x["words"]) <= 3
+        c = _cue(x["words"], cues)
+        x["cue"] = c[0] if c else None
+        x["cue_drop"] = bool(c) and (len(x["words"]) <= 12 or c[1] >= len(x["words"]) - 8)
     return out
 
 
-def draft(words_path, gap=1.0, inp=0, media=None, retranscribe=False):
+def draft(words_path, gap=1.0, inp=0, media=None, retranscribe=False, cues=None):
     """Print paragraphs and return keep segments that keep the last take of each repeated paragraph."""
-    ps = paragraphs(tx.load_words(words_path), gap, media, retranscribe)
+    ps = paragraphs(tx.load_words(words_path), gap, media, retranscribe, cues)
     if retranscribe:   # keep the accurate per-region words: the A-cut word diff compares against them
         wp = pathlib.Path(words_path)
         rw = [w for p in ps for w in p.pop("_words", [])]
@@ -110,6 +126,10 @@ def draft(words_path, gap=1.0, inp=0, media=None, retranscribe=False):
             flags.append(f"DROP: retaken by P{p['retaken_by']}")
         elif p["noise"]:
             flags.append("DROP: short noise (Whisper often invents 'Thank you.' here)")
+        elif p["cue_drop"]:
+            flags.append(f"DROP: cue phrase '{p['cue']}' ends this take")
+        if p["cue"] and not p["cue_drop"]:
+            flags.append(f"cue phrase '{p['cue']}' mid-paragraph: split the segment by hand before it")
         if not p["complete"]:
             flags.append("ends mid-sentence: stall?")
         if p["repeats"]:
@@ -117,7 +137,7 @@ def draft(words_path, gap=1.0, inp=0, media=None, retranscribe=False):
         if p["empty"]:
             flags.append("Whisper missed words here: re-transcribe this range")
         print(f"P{p['p']:<2} {p['start']:7.2f} to {p['end']:7.2f}  {p['text'][:80]}" + ("".join(f"\n      ! {f}" for f in flags)))
-        if p["retaken_by"] is None and not p["noise"]:
+        if p["retaken_by"] is None and not p["noise"] and not p["cue_drop"]:
             keep.append(p)
     segs = []
     for k, p in enumerate(keep):

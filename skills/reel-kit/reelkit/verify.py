@@ -395,6 +395,28 @@ def v_storyboard(r, p, f=None):
         return (f"{len(v)}: {v[0]['msg']}" if v else 0), not v
     r.check("elements inside the platforms' safe zones", "0 outside", outside, "essential")
     r.check("no zone overlap", "0 overlaps", overlap, "essential")
+
+    # The opener: something on screen changes early. With the style's "opener" set it is a rule (a template name: the
+    # first plate uses it; "any": any change); without it the row only reports, so a plain talking-head open never blocks.
+    from .style import get
+    want, within = get(p.reel, "opener"), float(get(p.reel, "opener_within", 3.0))
+    def opener():
+        from . import title as T
+        rl = reel()
+        if not rl.sc:
+            raise Skip("no scenes.json (talking head only): nothing to open with")
+        first = min(rl.plates, key=lambda x: x["s"], default=None)
+        hits = [f"plate {x['id']} at {x['s']:.1f} s" for x in rl.plates if x["s"] <= within]
+        hits += [f"{x['kind']}{' punch-in' if x['kind'] == 'aroll' else ''} at {x['s']:.1f} s" for x in rl.scenes
+                 if x["s"] <= within and (x["kind"] != "aroll" or x.get("zoom", 1) != 1)]
+        hits += ["intro title"] if T.style(rl) == "intro" else []
+        if want and want != "any":
+            ok = bool(first) and first.get("template") == want and first["s"] <= within
+            return (f"first plate {first['id']}: template {first.get('template')}, at {first['s']:.1f} s" if first else "no plates"), ok
+        if not hits and not want:
+            raise Skip(f"advisory: nothing changes on screen before {within:g} s; open with a hook plate, a punch-in or B-roll, or set the style's opener")
+        return (hits[0] if hits else f"nothing before {within:g} s"), bool(hits)
+    r.check("opener: the picture changes early", f"template {want} by {within:g} s" if want and want != "any" else f"a plate, B-roll, punch-in or intro title by {within:g} s", opener, "essential")
     r.skip("every claim has a picture or a note", "all", "judged on the contact sheet at the stop (not a code check)")
 
 

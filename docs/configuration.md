@@ -68,6 +68,9 @@ Any style key below also works in the profile, for profiles made before styles e
 | `thumbnail` | `null` (same as `frame`) | `frame`, `reference:<name>`, `none` ([Thumbnail](#thumbnail)) |
 | `reference` | `null` | the reference link the style was built from |
 | `pacing` | `null` | `{"cut_every": s, "broll_share": 0..1, "wpm": n}` from reel-reference; the storyboard aims for it |
+| `cut_cues` | `["let me restart", "let me start over", "let me try that again", "let me redo that", "scratch that"]` | spoken phrases that end a bad take; `reelkit paragraphs` drops a paragraph that ends with one and flags one that has it earlier. `[]` turns it off |
+| `opener` | `null` | a saved template name the first plate must use, or `"any"` (some picture change is required); `null` makes the opener check advice only |
+| `opener_within` | `3.0` | seconds: the opener is on screen by this time |
 | `checks` | `null` (full) | `full`, `essential`, `off` |
 
 Commands: `reelkit style list | show [name] | new <name> [--from <name>] | confirm <name> | default <name>`.
@@ -81,6 +84,7 @@ The bundled `skills/talking-head/themes/clean.json` is the schema for every them
 | `fonts` | `Display` Montserrat 100 to 900, `Body` Inter 100 to 900, `Mono` Roboto Mono 100 to 700 | font families and files; compositions use only these three names |
 | `display_weight` | `900` | weight of titles and display text |
 | `caption_case` | `"uppercase"` | caption case when the caption style leaves `case` unset |
+| `card` | not set (`lifted`) | how text cards sit on the picture: `lifted` (thin border, soft shadow), `flat`, `outline` (ink border) or `accent-line` (accent bar along the bottom) |
 | `colors` | `paper #FFFFFF`, `ink #111111`, `accent #E63B2E`, `line #E2E2E2`, `muted #5C5C5C`, `dark #111111`, `shadow rgba(0,0,0,.35)` | the only colors compositions use (`var(--paper)` and so on) |
 | `layout` | below | default positions |
 | `captions` | not set | caption settings for this theme (optional) |

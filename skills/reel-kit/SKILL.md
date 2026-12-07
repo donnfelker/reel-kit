@@ -42,7 +42,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
 | | `$K migrate [<video folder>]`, `$K migrate --profile [--to <folder>]` | an old video folder: record its paths; the `$REEL_KIT_HOME` profile: copied into a first workspace (default: at its `videos_root`), never moved |
 | Transcribe | `$K transcribe raw/IMG_1.mov` | Whisper (mlx-whisper on Apple Silicon, else faster-whisper, else openai-whisper; `REELKIT_WHISPER` picks one), then `work/transcripts/<name>.words.json` (word-level, for the agent) and `<name>.transcript.md` (readable, pauses ≥ 0.6 s marked) |
 | | `$K words work/transcripts/x.json` | the two files from an existing Whisper JSON |
-| A-cut | `$K paragraphs work/transcripts/IMG_1.words.json --input raw/IMG_1.mov --gap 1.5 --retranscribe --draft work/keep_config.json` | paragraphs from real silences, retakes, stalls and noise flagged, a keep_config draft keeping the last take |
+| A-cut | `$K paragraphs work/transcripts/IMG_1.words.json --input raw/IMG_1.mov --gap 1.5 --retranscribe --draft work/keep_config.json [--cues "a,b"]` | paragraphs from real silences, retakes, stalls, noise and spoken cue phrases (the style's `cut_cues`, such as "scratch that") flagged, a keep_config draft keeping the last take |
 | | `$K acut [work/keep_config.json] [--name acut-v2]` | concat with 12 ms fades, normalize, stream-length fix, transcript, word diff, tail check |
 | | `$K colormatch <ref clip> <other clip> [--out] [--at 1.0]` | shift the other clip's mean Y/U/V (signalstats) to the reference; writes `<clip>-matched.mp4` and `review/colormatch-<clip>.png` (reference, before, after) |
 | Audio | `$K loud <file> [--ss --to]`, `$K bands <file>` | I / LRA / true peak; band RMS for tone matching |
@@ -61,10 +61,12 @@ Ground rules (from talking-head, enforced by the kit where it can):
 | Publish | `$K lint final/<slug>-instagram.txt --limit 2200` | the profile's `writing_rules` (dashes, banned words) + length |
 | Deliver | `$K deliver [--platforms instagram,youtube]` | copies the newest master, copy files, SRT and thumbnails to `final/<slug>-*` (only what exists; the rest is listed as missing), moves an earlier delivery to `final/versions/v<n>/`, writes `final/README.md` |
 | Look | `$K themepreview <theme> [--still <clip or image>]` | PNG of a theme drawn with the build's CSS (reel-design-system) |
+| | `$K themeexplore <options.json> [--still <clip or image>]`, then `--pick "palette=<n> fonts=<n> card=<n> case=<n>" --name <theme>` | a page that switches palettes, font pairings, card styles and caption case live on the user's frame; `--pick` writes the chosen theme and its fonts, never over an existing one (reel-design-system step 3) |
 | Screens | `$K termshot <lines.txt> --out <png> [--title] [--prompt] [--width]` | a text file drawn as a terminal window PNG for a `window` plate when there's no real screenshot (`$ ` prompt, `! ` red, `+ ` green, `~ ` dim, `* ` accent) |
 | SFX | `$K sfxlist`, `$K sfxadd <file> <name> [--ss --to] [--role ding] [--trim -3] --source "<url> (<license>)"` | every usable SFX name; add a downloaded sound, trimmed and normalized to -15.7 dBFS (talking-head `references/sfx.md`) |
 | Review | `$K graphics [--only id,id]` | `review/graphics.png`: each plate alone over its own frame, entrance to exit; shown before any template save question |
-| Templates | `$K template categories`, `$K template list [--category c]`, `$K template show <name>`, `$K template save <plate id> --name <n> [--category <c>]` | reusable plates in the state folder's `templates/`; category defaults to the plate's `category`; a plate with `"template": "<name>"` expands to the saved look with its own times and copy |
+| Templates | `$K template categories`, `$K template list [--category c]`, `$K template show <name>`, `$K template save <plate id> --name <n> [--category <c>]`, `$K template coverage`, `$K template gallery [--drafts <folder>] [--category c]`, `$K template add <draft.json>` | reusable plates in the state folder's `templates/`; category defaults to the plate's `category`; a plate with `"template": "<name>"` expands to the saved look with its own times and copy. `coverage` counts saved templates per category; `gallery` draws every saved template and every draft over this reel's frame (`review/template-gallery.png`, `review/templates/gallery.html` with a Keep box per draft); `add` saves a draft file (reel-templates) |
+| Time | `$K timings` | seconds per stage for this reel, the slowest stage, and the total against the reel's length. Every stage command appends a line to `work/timings.jsonl` as it runs |
 | State | `$K state` | state folder, workspace, profile, design system, themes, SFX folders |
 | Setup | `$K doctor` | JSON report of OS, ffmpeg (and the filters the kit uses), Node, Chrome, Whisper backend, clipboard, optional packages and keys; an install command for each missing item; last line `ok` when nothing required is missing |
 | | `$K clip <file>`, `$K reveal <path>` | copy a text file to the clipboard; show a file in the file manager (macOS, Windows, Linux) |
@@ -170,7 +172,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
   - `doctor.py`: `reelkit doctor`.
   - `ingest.py`: `new`, `migrate` (video folder), `deliver`. `workspace.py`: `workspace init/list`, `migrate --profile`.
   - `style.py`: named styles, the one resolver for style keys (`get`, `value`), `style` and `stops`.
-  - `transcript.py`: words, anchors.
+  - `transcript.py`: words, anchors. `timings.py`: `work/timings.jsonl` and `timings`. `explore.py`: `themeexplore`. `templates.py`: templates, drafts, coverage.
   - `acut.py`, `audio.py`, `scenes.py`, `picture.py`, `plates.py`, `captions.py`, `title.py`, `layout.py` (safe zones, positions, the zone check), `build.py`, `sheet.py`, `render.py`, `qa.py`, `publish.py`.
 - `templates/captions.html`: the captions composition for every style (filled from captions.json).
 - `scripts/clean_person.py`: MediaPipe person-mask cleanup for cutouts.

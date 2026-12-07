@@ -46,6 +46,7 @@ LAYOUT = {
     "review": "review",
     "contact_sheet": "review/contact-sheet.png",
     "storyboard_md": "review/storyboard.md",
+    "timings": "work/timings.jsonl",         # one line per timed command (timings.py)
     "reference": "work/reference",           # reel-reference: one folder per reference reel
     "final": "final",
     "versions": "final/versions",
@@ -115,6 +116,15 @@ def _chrome():
 
 CHROME = _chrome()
 W, H, FPS = 1080, 1920, 30
+# Theme "card": how text cards sit on the picture. Each is a set of CSS variables the .card rule reads (plates.CSS);
+# "lifted" sets none, so a theme without the key looks as it always did.
+CARD_STYLES = {
+    "lifted": {},
+    "flat": {"--card-border": "0 solid transparent", "--card-shadow": "none"},
+    "outline": {"--card-border": "3px solid var(--ink)", "--card-shadow": "none"},
+    "accent-line": {"--card-border": "0 solid transparent", "--card-shadow": "inset 0 -10px 0 var(--accent), 0 18px 40px var(--shadow)"},
+}
+
 SAFE_TOP = 150            # the phone's notch and status bar (platforms/instagram-reels.json top)
 COL = (60, 1020)          # x column every element stays inside
 

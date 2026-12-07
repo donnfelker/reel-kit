@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.7.0 (2026-12-07)
+
+- New skill `reel-templates`: build the motion graphics library up front. Drafts 2 or 3 templates per category in the user's theme (in parallel with subagents), `reelkit template gallery --drafts <folder>` draws every saved template and draft over the reel's own frame (`review/template-gallery.png`, `review/templates/gallery.html` with a Keep box per draft), and `reelkit template add <draft.json>` saves the picks. `reelkit template coverage` counts templates per category. talking-head offers it once on an early reel.
+- `reelkit themeexplore <options.json>`: a page that switches palettes, font pairings, card styles and caption case live on the user's own frame, with a contrast warning per palette; `--pick "<line>" --name <theme>` writes the chosen theme and copies its fonts. reel-design-system step 3 now builds a look this way instead of from 2 or 3 fixed directions.
+- Theme key `card`: `lifted` (default, unchanged), `flat`, `outline` or `accent-line`. Themes without the key render as before.
+- `reelkit timings`: every stage command appends its seconds to `work/timings.jsonl`; the report gives seconds per stage, the slowest stage and the total against the reel's length. Stop 3 shows it.
+- Style key `cut_cues`: spoken phrases that end a bad take ("scratch that", "let me start over"). `reelkit paragraphs` drops a paragraph that ends with one and flags one that has it earlier; `--cues` overrides for one run.
+- Style keys `opener` and `opener_within`, and a new `verify storyboard` row: the picture changes inside the first 3 s. With `opener` set to a template name the first plate must use it (a miss fails); without it the row is advice and never blocks.
+
 ## 2.6.7 (2026-11-30)
 
 - Fix: acut silence mode split a pause at the start of a segment like one mid-segment, leaving a 0.3 s stub of silence and then a jump to the first word (a visible jump on frame 1). A pause at a segment's start or end is now trimmed off instead.

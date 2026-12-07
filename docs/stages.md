@@ -68,6 +68,7 @@ Facebook posts the Instagram files. A folder made before 2.0 (`storyboard/`, `pr
 | | contact sheet, storyboard.md | present, newer than scenes.json | essential |
 | | elements inside the platforms' safe zones | 0 outside | essential |
 | | zone overlap | 0 | essential |
+| | opener: the picture changes early | a plate, B-roll, punch-in or intro title by `opener_within` (3 s); with the style's `opener` set, the first plate uses that template. Without `opener` a miss is reported as skipped (advice), never a failure | essential |
 | build | build.json | present, newer than scenes.json | essential |
 | | plates built vs scenes.json | all | essential |
 | | missing local assets | 0 | essential |

@@ -29,8 +29,10 @@ Before starting, read `$STATE/learnings.md`. A learning beats this file. The kit
      - `ends mid-sentence: stall?`
      - `restarts inside`: a restart with no long pause before it. Split that segment by hand.
      - `DROP: short noise`: a blip Whisper hears as "Thank you."
+     - `DROP: cue phrase '<phrase>' ends this take`: the speaker called the take bad out loud ("scratch that", "let me start over"). The phrases come from the style's `cut_cues` (`$K style show`); `--cues "a,b"` sets them for one run and `--cues ""` turns them off. A paragraph is dropped only when the phrase is in its last 8 words, or the paragraph is 12 words or fewer.
+     - `cue phrase '<phrase>' mid-paragraph`: the phrase came early in a long paragraph, so nothing is dropped. Split the segment by hand before the phrase.
    - On a test clip the draft matched a hand-picked cut within 0.05 s on every paragraph.
-3. **Edit the draft.** Check every DROP against `transcript.md`. Choose the mode:
+3. **Edit the draft.** Check every DROP against `transcript.md`. When the user asks for a spoken cue of their own ("cut when I say redo"), add it to the style's `cut_cues` and record it in learnings. Choose the mode:
    - `silence` (default): pauses under 0.6 s stay untouched; a longer pause is shortened to 0.6 s (`silence.keep`), never removed.
    - `paragraph`: segments kept whole, every pause inside left as recorded. Use it when a longer pause is clearly on purpose.
 

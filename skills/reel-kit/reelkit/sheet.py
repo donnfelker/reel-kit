@@ -235,3 +235,83 @@ document.getElementById("go").onclick = () => {{
     cw = (1600 - 56 - 50) / 6
     png = chrome_shot(doc, reel.p.review / "graphics.png", w=1600, h=int(90 + len(rows) * (cw * 16 / 9 + 110)))
     return {"graphics": str(png), "plates": len(rows)}
+
+
+def gallery(reel, drafts=None, category=None):
+    """review/template-gallery.png + review/templates/gallery.html: every saved template (and every draft in the
+    `drafts` folder) drawn once with its example copy over this reel's own frame, in the reel's theme. Drafts get a
+    "Keep" box; "Copy my picks" gives a `keep templates: ...` line to paste back (then `reelkit template add`)."""
+    from . import templates as TP
+    sb, out = reel.p.storyboard, reel.p.review / "templates"
+    out.mkdir(parents=True, exist_ok=True)
+    (sb / "stills").mkdir(parents=True, exist_ok=True)
+    theme(theme_name(reel.r), sb)
+    css = (sb / "theme.css").read_text() + P.css(reel)
+    page = lambda body: (f'<!doctype html><meta charset=utf-8><style>{css}html,body{{margin:0;width:{W}px;height:{H}px;overflow:hidden;background:var(--dark)}}'
+                         f'.f{{position:relative;width:{W}px;height:{H}px;overflow:hidden}}</style><div class=f>{body}</div>{FIT}')
+    t0 = min(1.0, reel.duration / 2)
+    ffmpeg("-ss", f"{t0:.3f}", "-i", reel.acut, "-frames:v", "1", "-q:v", "3", sb / "stills/gal_plain.jpg")
+    ffmpeg("-ss", f"{t0:.3f}", "-i", reel.acut, "-frames:v", "1", "-vf", "gblur=sigma=30,colorchannelmixer=rr=.45:gg=.45:bb=.45", "-q:v", "3", sb / "stills/gal_blur.jpg")
+    recs = [dict(TP.get(t["name"]), _draft=False) for t in TP.listing()]
+    saved = {r["name"] for r in recs}
+    for d in (TP.drafts(drafts) if drafts else []):
+        if d["name"] not in saved:          # a draft that was kept shows once, as saved
+            recs.append(dict(d, _draft=True))
+    if category:
+        recs = [r for r in recs if r["category"] == category]
+    if not recs:
+        die("no templates to show" + (f" in category {category}" if category else "") + "; write drafts first (reel-templates) and pass --drafts <folder>")
+    order = list(TP.CATEGORIES)
+    recs.sort(key=lambda r: (order.index(r["category"]), r["name"]))
+    s, e = 0.5, min(reel.duration, 4.0)
+    figs, skipped = [], []
+    for k, rec in enumerate(recs):
+        p = TP.preview_plate(rec, s, e)
+        media = [p.get(f) for f in ("image", "file", "video", "cutout") if p.get(f)] + [sl.get(f) for sl in p.get("slides", []) for f in ("image", "video") if sl.get(f)]
+        missing = [m for m in media if not reel.path(m).exists()]
+        need = "image" if p["type"] == "phone" else "text" if p["type"] == "page" and not p.get("file") else None
+        if missing or (need and not p.get(need)):
+            skipped.append({"name": rec["name"], "why": f"needs {', '.join(missing) or 'a ' + need} to draw; it shows on a reel that uses it"})
+            continue
+        t = e - 0.3
+        def grab(rel, at):
+            name = f"stills/v_{pathlib.Path(rel).stem}_{at:.2f}.jpg"
+            ffmpeg("-ss", f"{max(0, at):.3f}", "-i", reel.path(rel), "-frames:v", "1", "-q:v", "3", sb / name)
+            return name
+        still = "stills/gal_blur.jpg" if p["type"] == "board" and p.get("canvas") != "top" else "stills/gal_plain.jpg"
+        body = f'<div style="position:absolute;inset:0;background:url({still}) center/cover"></div>' + P.html_for(p, reel, static=True, t=t, grab=grab)
+        (sb / f"_gal_{k}.html").write_text(page(body))
+        png = chrome_shot(sb / f"_gal_{k}.html", sb / f"stills/gal_{k}.png").name
+        nm = html.escape(rec["name"])
+        pick = f'<label class=pick><input type=checkbox data-id="{nm}"> Keep</label>' if rec["_draft"] else '<span class=sv>saved</span>'
+        figs.append((rec["category"], f'<figure><img src="../../work/storyboard/stills/{png}"><figcaption><b>{nm}</b> · {rec["type"]}<br>{pick}</figcaption></figure>'))
+    secs = "".join(f'<h2>{c} ({sum(1 for x, _ in figs if x == c)})</h2><div class=g>{"".join(f for x, f in figs if x == c)}</div>'
+                   for c in order if any(x == c for x, _ in figs))
+    doc = out / "gallery.html"
+    doc.write_text(f"""<!doctype html><meta charset=utf-8><style>
+body{{margin:0;background:#f4f4f4;font-family:-apple-system,Helvetica,Arial,sans-serif;color:#111;padding:28px}} h1{{font-size:28px;font-weight:800;margin:0 0 14px}}
+h2{{font-size:20px;font-weight:800;margin:22px 0 8px;text-transform:capitalize}} .g{{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}}
+figure{{margin:0}} img{{width:100%;display:block;border-radius:6px}} figcaption{{font-size:14px;line-height:1.5;margin-top:4px}}
+.pick input{{width:18px;height:18px;vertical-align:-3px}} .sv{{color:#777}}
+.bar{{position:sticky;top:0;z-index:5;background:#fff;border:1px solid #ddd;border-radius:10px;padding:12px 16px;margin:0 0 20px;display:flex;gap:12px;align-items:center;font-size:16px}}
+.bar button{{font-size:16px;font-weight:700;padding:8px 16px;border-radius:8px;border:0;background:#111;color:#fff;cursor:pointer}}
+.bar textarea{{flex:1;height:40px;font:14px Menlo,monospace}}</style>
+<h1>Template gallery ({len(figs)})</h1>
+<div class=bar><span>Tick the drafts to keep, then</span><button id=all>Tick all</button><button id=go>Copy my picks</button><textarea id=out readonly placeholder="paste this back in the chat"></textarea></div>
+{secs}
+<script>
+document.getElementById("all").onclick = () => document.querySelectorAll(".pick input").forEach(c => c.checked = true);
+document.getElementById("go").onclick = () => {{
+  const picks = [...document.querySelectorAll(".pick input:checked")].map(c => c.dataset.id);
+  const out = document.getElementById("out");
+  out.value = "keep templates: " + (picks.length ? picks.join(", ") : "none");
+  out.select();
+  try {{ navigator.clipboard.writeText(out.value); }} catch (e) {{ document.execCommand("copy"); }}
+}};
+</script>""")
+    cw = (1600 - 56 - 60) / 6
+    rows_n = sum(-(-sum(1 for x, _ in figs if x == c) // 6) for c in order)
+    cats = sum(1 for c in order if any(x == c for x, _ in figs))
+    png = chrome_shot(doc, reel.p.review / "template-gallery.png", w=1600, h=int(130 + cats * 60 + rows_n * (cw * 16 / 9 + 70)))
+    return {"gallery": str(png), "page": str(doc), "shown": len(figs), "drafts": sum(1 for r in recs if r["_draft"]),
+            "skipped": skipped, "coverage": TP.coverage()}

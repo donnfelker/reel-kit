@@ -46,11 +46,16 @@ Ask with AskUserQuestion, one question:
 1. Ask for 3 to 6 screenshots of reels, shorts, thumbnails or brands whose look they like (file paths, or drag them into the chat). One of their own videos helps too: it shows skin tone, wardrobe and background, which the colors must work against.
 2. Read every image. For each, note in a table: background or card color, text color, accent color and how much of it there is, type style (geometric sans, grotesk, condensed, serif, handwritten), weight, case, caption style (pill, plain word, outlined, boxed), card shape and corner radius, shadow, and energy (calm or loud).
 3. Find what repeats across them and what clashes. Ask at most one follow-up question about a real conflict (for example: "two use a yellow accent, two use red. Which?").
-4. Propose 2 or 3 directions. Each gets a name, 7 colors (step 4 roles) and 3 fonts. Use fonts with an open license (SIL OFL or Apache) so the theme can be shared with a team; Google Fonts is the default source. For each direction:
-   - write a draft theme to `$STATE/themes/<name>.json` with its fonts (step 4);
-   - `$K themepreview <name> --still <their clip or a screenshot>`;
-   - open the PNGs and look at them yourself first: contrast on the pill, accent readable on paper, nothing cramped.
-5. Show the previews side by side and ask which one, or what to change. Iterate until they say yes. Delete nothing; rejected drafts stay in `$STATE/themes/` (renamed `<name>-draft-N.json` if the name is reused).
+4. **Give them many to pick from, on one page.** Picking is faster than describing. Write `$STATE/design-system/options.json` with 6 to 10 palettes (each a name and the 7 colors of step 4), 6 to 12 font pairings (a display, a body and a mono file each; SIL OFL or Apache so the theme can be shared, Google Fonts is the default source; download the files into `$STATE/design-system/fonts/`), and the card styles to try:
+   ```json
+   {"palettes": [{"name": "warm", "colors": {"paper": "#FFF8F0", "ink": "#1A1A1A", "accent": "#E4572E", "line": "#E8DDD0", "muted": "#5F574F", "dark": "#161310", "shadow": "rgba(0,0,0,.35)"}}],
+    "fonts": [{"name": "geometric", "display": "$STATE/design-system/fonts/<Display>.ttf", "body": "$STATE/design-system/fonts/<Body>.ttf", "display_weight": 800}],
+    "cards": ["lifted", "flat", "outline", "accent-line"], "caption_case": ["uppercase", "none"]}
+   ```
+   - Spread the options out: the palettes and pairings the screenshots point to, plus a few they don't (a serif, a mono display, a dark surface). Options that look alike waste the page.
+   - `$K themeexplore $STATE/design-system/options.json --still <their clip or a screenshot>` writes `previews/explore/explore.html`: their frame with a title, captions and cards, and a button per palette, pairing, card style and caption case that changes it live. Passing: the JSON lists `combinations` and an empty `low_contrast` (fix or drop a palette listed there; the rules are in step 4).
+   - Look at `explore.png` yourself first, then open the page for the user (`$K reveal`). They click through, press **Copy my pick** and paste the line back (`look: palette=warm fonts=geometric card=lifted case=uppercase`).
+5. Write the theme from the pick: `$K themeexplore $STATE/design-system/options.json --pick "<the line>" --name <name>`. It copies the fonts and their licenses beside the theme and prints the contrast of ink, accent and muted on paper. Then `$K themepreview <name> --still <their clip>` and show it. "Close, but..." means new options around the pick and the page again. Delete nothing; a rejected theme stays in `$STATE/themes/`. With only 2 or 3 clear directions (or no browser to open the page in), write the themes by hand (step 4) and show a `themepreview` of each side by side instead.
 6. Write `$STATE/design-system/DESIGN.md` (step 5), copy the reference screenshots into `$STATE/design-system/references/`, and save `{"kind": "created", "path": "$STATE/design-system/DESIGN.md", "theme": "<name>"}`.
 
 ## 4. The theme file
@@ -62,7 +67,7 @@ Schema: `${CLAUDE_PLUGIN_ROOT}/skills/talking-head/themes/clean.json`. Write `$S
  "fonts": [{"family": "Display", "file": "$STATE/themes/<name>-fonts/<Display>.ttf", "weight": "100 900"},
            {"family": "Body", "file": "$STATE/themes/<name>-fonts/<Body>.ttf", "weight": "100 900"},
            {"family": "Mono", "file": "$STATE/themes/<name>-fonts/<Mono>.ttf", "weight": "100 700"}],
- "display_weight": 900, "caption_case": "uppercase",
+ "display_weight": 900, "caption_case": "uppercase", "card": "lifted",
  "colors": {"paper": "", "ink": "", "accent": "", "line": "", "muted": "", "dark": "", "shadow": "rgba(0,0,0,.35)"}}
 ```
 
@@ -75,6 +80,8 @@ Schema: `${CLAUDE_PLUGIN_ROOT}/skills/talking-head/themes/clean.json`. Write `$S
 | `muted` | sub lines, eyebrows | at least 4.5:1 on paper |
 | `dark` | dark panels, terminal blocks, cutout pills | near-black from the brand |
 | `shadow` | card shadows | ink at 35 to 45% alpha |
+
+`card` is how text cards sit on the picture: `lifted` (a thin border and a soft shadow; the default when the key is absent), `flat` (no border, no shadow), `outline` (an ink border, no shadow) or `accent-line` (an accent bar along the bottom).
 
 Fonts:
 - `Display` is for titles, captions and big numbers; it needs a heavy weight (800 or 900). `Body` is for sub lines and symbols. `Mono` is for code and prompts.

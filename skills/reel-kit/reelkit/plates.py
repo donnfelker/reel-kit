@@ -30,7 +30,7 @@ import html, json
 
 CSS = """
 .card { position: absolute; top: 1290px; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 860px; padding: 22px 48px; border-radius: 14px;
-  background: var(--paper); border: 2px solid var(--line); box-shadow: 0 18px 40px var(--shadow); text-align: center; color: var(--ink); z-index: 2; }
+  background: var(--paper); border: var(--card-border, 2px solid var(--line)); box-shadow: var(--card-shadow, 0 18px 40px var(--shadow)); text-align: center; color: var(--ink); z-index: 2; }
 .card .big { font-family: "Display"; font-weight: var(--display-weight); font-size: 150px; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
 .card .mid { font-family: "Display"; font-weight: var(--display-weight); font-size: 76px; line-height: 1.05; }
 .card .mid, .card .sub { text-wrap: balance; }

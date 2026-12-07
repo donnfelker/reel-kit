@@ -3,7 +3,7 @@ import argparse, json, pathlib, subprocess, sys
 from .core import THR, die, dump, probe, sh, video_root
 
 
-def main(argv=None):
+def _parse(argv=None):
     ap = argparse.ArgumentParser(prog="reelkit", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("new", help="make the video folder (YYYYMMDD-slug) under videos_root, put the clip(s) in raw/, write reel.json")
@@ -26,6 +26,7 @@ def main(argv=None):
     a.add_argument("--draft", help="write a keep_config.json draft here"); a.add_argument("--input", help="raw clip for the draft")
     a.add_argument("--mode", default="silence", choices=["silence", "paragraph"])
     a.add_argument("--retranscribe", action="store_true", help="whisper each region on its own (needs --input)")
+    a.add_argument("--cues", help='spoken phrases that end a bad take, comma separated (default: the style\'s cut_cues; "" for none)')
     a = sub.add_parser("acut", help="build the A-cut from work/keep_config.json")
     a.add_argument("config", nargs="?", default="work/keep_config.json"); a.add_argument("--name"); a.add_argument("--no-transcribe", action="store_true")
     a = sub.add_parser("colormatch", help="match a clip's mean exposure/color to a reference clip; before/after PNG in review/")
@@ -79,9 +80,16 @@ def main(argv=None):
     sub.add_parser("sfxlist", help="every SFX name the build can use, and where it comes from")
     a = sub.add_parser("themepreview", help="PNG of a theme: title, captions, cards, swatches"); a.add_argument("theme")
     a.add_argument("--still", help="an image or video of the creator to draw on"); a.add_argument("--at", type=float, default=1.0); a.add_argument("--out")
-    a = sub.add_parser("template", help="save, list or show plate templates in $REEL_KIT_HOME/templates")
-    a.add_argument("action", choices=["save", "list", "show", "categories"]); a.add_argument("target", nargs="?", help="plate id (save) or template name (show)")
+    a = sub.add_parser("template", help="plate templates in the state folder: save <plate id>, add <draft.json>, list, show <name>, categories, coverage, gallery [--drafts <folder>]")
+    a.add_argument("action", choices=["save", "add", "list", "show", "categories", "coverage", "gallery"])
+    a.add_argument("target", nargs="?", help="plate id (save), draft file (add) or template name (show)")
     a.add_argument("--name"); a.add_argument("--category"); a.add_argument("--description")
+    a.add_argument("--drafts", help="gallery: a folder of draft templates to show beside the saved ones")
+    a = sub.add_parser("themeexplore", help="a page to try palettes, font pairings and card styles on your own frame; --pick writes the chosen theme")
+    a.add_argument("options", help="options JSON: palettes, fonts, cards, caption_case"); a.add_argument("--still"); a.add_argument("--at", type=float, default=1.0)
+    a.add_argument("--out", help="folder for the page (default: the state folder's previews/explore)")
+    a.add_argument("--pick", help='the line the page copies: "palette=<n> fonts=<n> card=<n> case=<n>"'); a.add_argument("--name", help="with --pick: the theme name"); a.add_argument("--about")
+    sub.add_parser("timings", help="seconds per stage for this reel (work/timings.jsonl), the slowest stage, the total against the reel's length")
     sub.add_parser("state", help="print the state folder, profile, themes and SFX folders in use")
     a = sub.add_parser("style", help="named styles in $STATE/styles/<name>/style.json: list, show [name], new <name> [--from <name>], confirm <name>, default <name>, export <name> [--out dir], import <file> [--as name]")
     a.add_argument("action", choices=["list", "show", "new", "confirm", "default", "export", "import"]); a.add_argument("name", nargs="?", help="style name (import: the .reelstyle.zip)"); a.add_argument("--from", dest="src")
@@ -100,7 +108,23 @@ def main(argv=None):
     sub.add_parser("doctor", help="JSON report of tools the kit needs (ffmpeg, Node, Chrome, Whisper...) with install commands")
     a = sub.add_parser("clip", help="copy a text file to the clipboard (macOS, Windows, Linux)"); a.add_argument("file")
     a = sub.add_parser("reveal", help="show a file in the file manager"); a.add_argument("path")
-    o = ap.parse_args(argv)
+    return ap.parse_args(argv)
+
+
+def paths_reel(root):
+    """reel.json of the video folder at root as a dict ({} outside one), for style lookups."""
+    from .core import load
+    return load(root / "reel.json") if root else {}
+
+
+def main(argv=None):
+    o = _parse(argv)
+    from . import timings
+    with timings.record(o.cmd, o.stage if o.cmd == "verify" else None):
+        _dispatch(o)
+
+
+def _dispatch(o):
     out = lambda d: print(json.dumps(d, indent=1, ensure_ascii=False))
 
     if o.cmd == "new":
@@ -134,7 +158,12 @@ def main(argv=None):
         write(o.json, o.pause)
     elif o.cmd == "paragraphs":
         from .acut import draft
-        segs = draft(o.words, o.gap, media=o.input, retranscribe=o.retranscribe)
+        from .core import find_root
+        from .style import KEYS, get
+        root = find_root()
+        cues = [x.strip() for x in o.cues.split(",") if x.strip()] if o.cues is not None else \
+            get(paths_reel(root), "cut_cues", KEYS["cut_cues"])
+        segs = draft(o.words, o.gap, media=o.input, retranscribe=o.retranscribe, cues=cues)
         if o.draft:
             p = pathlib.Path(o.draft)
             if p.exists():
@@ -277,10 +306,29 @@ def main(argv=None):
             out(tp.listing(o.category))
         elif o.action == "show":
             out(tp.get(o.target))
+        elif o.action == "coverage":
+            out(tp.coverage())
+        elif o.action == "add":
+            if not o.target:
+                die("template add <draft.json> [--name <name>] [--category <category>]")
+            out(tp.add(o.target, o.name, o.category, o.description))
+        elif o.action == "gallery":
+            from .scenes import Reel
+            from .sheet import gallery
+            out(gallery(Reel(video_root()), o.drafts, o.category))
         else:
             if not (o.target and o.name):
                 die("template save <plate id> --name <name> [--category <category>]")
             out(tp.save(video_root(), o.target, o.name, o.category, o.description))
+    elif o.cmd == "themeexplore":
+        from . import explore
+        if o.pick:
+            out(explore.write(o.options, o.pick, o.name or die("--pick needs --name <theme>"), o.about))
+        else:
+            out(explore.page(o.options, o.still, o.at, o.out))
+    elif o.cmd == "timings":
+        from . import timings
+        out(timings.report())
     elif o.cmd == "reference":
         from . import reference as RF
         if o.flow:
