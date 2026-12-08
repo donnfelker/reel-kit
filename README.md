@@ -12,7 +12,7 @@
 
 ## 30 different built-in motion graphics
 
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/gx.still.webp"><img src="docs/readme/gx.webp" width="100%" alt="Motion graphics drawing themselves: 7 out of 10, bars that grow, vertical timeline, line that climbs, funnel, loop, checklist that ticks, donut that fills, before and after number, do and don't, gauge, yes or no tree."></picture></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/gx.still.webp"><img src="docs/readme/gx.webp" width="100%" alt="A moving preview of all 30 built-in motion graphics, each with its name."></picture></p>
 <p align="center"><img src="docs/readme/gl.webp" width="100%" alt="All 30 built-in motion graphics: Bars that grow, Bar race, Line that climbs, Two lines that cross, Donut that fills, Progress ring, Stacked bars that shift, Funnel, 7 out of 10, Dots with a trend line, Gauge, Streak calendar, Bullets with focus, Checklist that ticks, Numbered cards, Top three countdown, Cross it out, swap it in, Dots that open into pills, Do and don't, Number that counts up, Rolling digits, Before and after number, Vertical timeline, Loop, Yes or no tree, Plan on a calendar, Pyramid, Scale that tips, Quote with a highlighter, Effort and payoff grid."></p>
 
 **It picks the graphic from what you said.** Each part lands on the word that names it, in your colors and fonts. The numbers are the ones you say or give it, never made up.
