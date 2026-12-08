@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.8.1 (2026-12-08)
+
+- README: how to add reel-kit in the Claude desktop app through a plugin marketplace, next to the terminal steps.
+
 ## 2.8.0 (2026-12-07)
 
 - New plate type `motion`: 30 ready-made motion graphics that take the reel's own words and numbers and draw in the user's theme. Charts (bars, a bar race, lines, donut, ring, funnel, gauge, streak and more), bullets and lists, numbers, steps and flows, comparisons and a quote. Each part lands on a spoken word, the graphic moves clear of the title and captions by itself, and the contact sheet frame is the rendered frame.
