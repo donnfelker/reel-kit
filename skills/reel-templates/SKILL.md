@@ -1,6 +1,6 @@
 ---
 name: reel-templates
-description: Build a motion graphics template library up front, so the first reels reuse finished graphics instead of making each one from scratch. Drafts 2 or 3 templates per plate category (listicle, quote, stat, progress, comparison, definition, process, code, cta, hook) in the user's theme, in parallel when subagents are available, draws them all on one gallery page over the user's own footage, and saves the ones they tick. Use when the user says "build my template library", "seed my templates", "make me a set of motion graphics", "show me my templates", or when a new look has no saved templates. Needs a video folder (any reel with an A-cut) to draw on.
+description: Build a motion graphics template library up front, so the first reels reuse finished graphics instead of making each one from scratch. Drafts 2 or 3 templates per plate category (listicle, quote, stat, chart, progress, comparison, definition, process, code, cta, hook) in the user's theme, in parallel when subagents are available, draws them all on one gallery page over the user's own footage, and saves the ones they tick. Use when the user says "build my template library", "seed my templates", "make me a set of motion graphics", "show me my templates", or when a new look has no saved templates. Needs a video folder (any reel with an A-cut) to draw on.
 ---
 
 # Reel templates
@@ -23,6 +23,8 @@ $K template coverage
 
 `empty` lists the categories with no saved template. Seed those first. Passing: you know how many drafts each category needs (default 2 or 3 each, 20 to 30 in all; ask only if the user named a number).
 
+The kit also has ready-made motion graphics that need no template (`$K motion gallery` draws them all in this look). Show that page first: the user may only want templates for what it doesn't cover.
+
 ## 2. Write the drafts
 
 One file per draft in `work/template-drafts/`. A draft is a plate exactly as in `scenes.json` (reel-kit skill, Plates) with no times, plus a name and a category:
@@ -33,7 +35,9 @@ One file per draft in `work/template-drafts/`. A draft is a plate exactly as in 
 ```
 
 Rules:
-- **Media-free types only:** `card`, `counter`, `board`, and `page` with `text`. A `phone`, `window` or `split` needs a picture from a real reel; save those from a reel at Stop 3 instead.
+- **Media-free types only:** `card`, `counter`, `motion`, `board`, and `page` with `text`. A `phone`, `window` or `split` needs a picture from a real reel; save those from a reel at Stop 3 instead.
+- **A `motion` draft** is for a graphic the user wants every time, at a set size or place. It keeps the graphic, `y`, `scale` and its few look fields; the words and numbers are only the example, and each reel brings its own. Start from `$K motion show <graphic>`.
+- **Boards are for what the ready-made graphics don't draw.** Don't rebuild one as a board.
 - **Example copy is generic** ("Example", "Step one", "2,300+"), short, and shaped like real copy. Nothing from the user's footage.
 - **Vary structure inside a category, not color.** Three listicle drafts differ in layout (one card per item, a stacked board, a checklist that ticks), never in hex values. Colors and fonts come only from the theme.
 - **Boards** place items by center in frame px. Stay inside x 60 to 1020. A board that fills the frame is drawn over a blurred frame; a board with `"canvas": "top"` keeps the speaker visible below.

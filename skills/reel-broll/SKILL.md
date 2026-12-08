@@ -14,7 +14,7 @@ B-roll is an option, not a default: some creators love it on one reel and reject
 1. **List the claims** in `work/transcripts/acut.transcript.md`. Every claim gets a picture:
    - the clip the user named;
    - else the closest clip in `raw/`;
-   - else a card or counter plate.
+   - else a plate: a motion graphic that fits the claim (reel-storyboard step 3), a card or a counter.
 
    Make a claim-to-clip table and show it to the user with the contact sheet.
 2. **Cadence:**

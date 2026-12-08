@@ -25,8 +25,12 @@ and its SFX. Zones and the x 60 to 1020 column: talking-head/references/layout.m
            shadow and a slow push; "fade": "bottom" softens an edge the source frame cut straight; make one with `npx hyperframes remove-background still.jpg -o still.png`)
            a clip or picture in a tilted card over the A-roll (which keeps playing). The build cuts the clip to
            assets/media/<plate>-win.mp4 (30 fps, -g 30). Place it over the top third or the center, on its word, for 1 to 2 s.
+  motion   {"graphic": "bars-grow", "title": "Views by day", "items": [{"label": "Mon", "value": 34, "at": "@monday"}], "land": "@friday"}
+           a ready-made animated chart, list, number, flow or comparison, drawn from its fields (motion.py, motion/catalog.json;
+           `reelkit motion list` says when to use each). Put a "blur" scene under it.
 """
 import html, json
+from . import motion as M
 
 CSS = """
 .card { position: absolute; top: 1290px; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 860px; padding: 22px 48px; border-radius: 14px;
@@ -112,6 +116,8 @@ CSS = """
 .board > svg { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
 .board > svg line { stroke: var(--paper); stroke-width: 6; stroke-linecap: round; opacity: .9; filter: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
 .board > svg line.dash { stroke-dasharray: .02 .03; }
+.motion { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.motion .stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
 #fshadow { position: absolute; left: 110px; top: 1220px; width: 860px; height: 640px; border-radius: 44px; box-shadow: 0 18px 40px var(--shadow); z-index: 0; opacity: 0; }
 """
 
@@ -322,6 +328,8 @@ def html_for(p, reel, static=False, t=None, assets=None, grab=None):
         return f'<div id="{p["id"]}" class="page"{hide}><h2>{esc(p.get("heading", ""))}</h2><pre>{esc(text)}</pre></div>'
     if p["type"] == "board":
         return _board_html(p, static, t)
+    if p["type"] == "motion":
+        return M.html_for(p, reel, static, t)
     if p["type"] == "split":
         slides = p["slides"]
         if static:
@@ -391,6 +399,8 @@ def js_for(p):
                 f'tl.to("#{i}", {{ y: 1920, duration: 0.4, ease: "power2.in" }}, {e - 0.4:.3f});']
     elif p["type"] == "board":
         out += _board_js(p)
+    elif p["type"] == "motion":
+        out += M.js_for(p)
     elif p["type"] == "window":
         r, how = p.get("r", 0), p.get("enter", "pop")
         if how == "cut":
@@ -440,6 +450,8 @@ def sfx_for(p):
         return []
     if t == "board":
         return _board_sfx(p)
+    if t == "motion":
+        return M.sfx_for(p)
     if t == "window":
         how = p.get("enter", "pop")
         return [] if how == "cut" else [(s - 0.03, "pop2" if how == "pop" else "w8")]

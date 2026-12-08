@@ -197,9 +197,9 @@ def graphics(reel, only=None):
             body = f'<div style="position:absolute;inset:0;background:url({still}) center/cover"></div>' + P.html_for(p, reel, static=True, t=t, grab=grab)
             (sb / f"_g_{p['id']}_{k}.html").write_text(page(body))
             cells.append((chrome_shot(sb / f"_g_{p['id']}_{k}.html", sb / f"stills/g_{p['id']}_{k}.png").name, t))
-        copy = " / ".join(str(x) for x in ([p.get(k) for k in ("big", "mid", "sub", "to")] + [it.get("text") for it in p.get("items", [])]) if x)
+        copy = " / ".join(str(x) for x in ([p.get(k) for k in ("big", "mid", "sub", "to")] + [p.get(k) for k in ("title", "value") if p["type"] == "motion"] + [it.get("text") or it.get("label") for it in p.get("items", [])]) if x)
         src = p.get("video") or p.get("image") or ""
-        label = (f'<b>{html.escape(p["id"])}</b> · {p["type"]}{" (" + p["category"] + ")" if p.get("category") else ""}'
+        label = (f'<b>{html.escape(p["id"])}</b> · {p["type"]}{" " + p.get("graphic", "") if p["type"] == "motion" else ""}{" (" + p["category"] + ")" if p.get("category") else ""}'
                  f'{" · template " + p["template"] if p.get("template") else ""} · {s:.1f} to {e:.1f} s'
                  f'{"<br>" + html.escape(copy) if copy else ""}{"<br>" + html.escape(src) if src else ""}')
         strip = "".join(f'<figure><img src="../../work/storyboard/stills/{c}"><figcaption>{t:.1f} s</figcaption></figure>' for c, t in cells)
@@ -237,12 +237,13 @@ document.getElementById("go").onclick = () => {{
     return {"graphics": str(png), "plates": len(rows)}
 
 
-def gallery(reel, drafts=None, category=None):
+def gallery(reel, drafts=None, category=None, bundled=False):
     """review/template-gallery.png + review/templates/gallery.html: every saved template (and every draft in the
     `drafts` folder) drawn once with its example copy over this reel's own frame, in the reel's theme. Drafts get a
-    "Keep" box; "Copy my picks" gives a `keep templates: ...` line to paste back (then `reelkit template add`)."""
+    "Keep" box; "Copy my picks" gives a `keep templates: ...` line to paste back (then `reelkit template add`).
+    bundled: the motion graphics that ship with the kit instead (review/motion-gallery.png, review/motion/gallery.html)."""
     from . import templates as TP
-    sb, out = reel.p.storyboard, reel.p.review / "templates"
+    sb, out = reel.p.storyboard, reel.p.review / ("motion" if bundled else "templates")
     out.mkdir(parents=True, exist_ok=True)
     (sb / "stills").mkdir(parents=True, exist_ok=True)
     theme(theme_name(reel.r), sb)
@@ -252,7 +253,7 @@ def gallery(reel, drafts=None, category=None):
     t0 = min(1.0, reel.duration / 2)
     ffmpeg("-ss", f"{t0:.3f}", "-i", reel.acut, "-frames:v", "1", "-q:v", "3", sb / "stills/gal_plain.jpg")
     ffmpeg("-ss", f"{t0:.3f}", "-i", reel.acut, "-frames:v", "1", "-vf", "gblur=sigma=30,colorchannelmixer=rr=.45:gg=.45:bb=.45", "-q:v", "3", sb / "stills/gal_blur.jpg")
-    recs = [dict(TP.get(t["name"]), _draft=False) for t in TP.listing()]
+    recs = TP.bundled() if bundled else [dict(TP.get(t["name"]), _draft=False) for t in TP.listing()]
     saved = {r["name"] for r in recs}
     for d in (TP.drafts(drafts) if drafts else []):
         if d["name"] not in saved:          # a draft that was kept shows once, as saved
@@ -264,7 +265,8 @@ def gallery(reel, drafts=None, category=None):
     order = list(TP.CATEGORIES)
     recs.sort(key=lambda r: (order.index(r["category"]), r["name"]))
     s, e = 0.5, min(reel.duration, 4.0)
-    figs, skipped = [], []
+    figs, skipped, tag = [], [], "mot" if bundled else "gal"
+    bar = "" if bundled else '<div class=bar><span>Tick the drafts to keep, then</span><button id=all>Tick all</button><button id=go>Copy my picks</button><textarea id=out readonly placeholder="paste this back in the chat"></textarea></div>'
     for k, rec in enumerate(recs):
         p = TP.preview_plate(rec, s, e)
         media = [p.get(f) for f in ("image", "file", "video", "cutout") if p.get(f)] + [sl.get(f) for sl in p.get("slides", []) for f in ("image", "video") if sl.get(f)]
@@ -278,12 +280,12 @@ def gallery(reel, drafts=None, category=None):
             name = f"stills/v_{pathlib.Path(rel).stem}_{at:.2f}.jpg"
             ffmpeg("-ss", f"{max(0, at):.3f}", "-i", reel.path(rel), "-frames:v", "1", "-q:v", "3", sb / name)
             return name
-        still = "stills/gal_blur.jpg" if p["type"] == "board" and p.get("canvas") != "top" else "stills/gal_plain.jpg"
+        still = "stills/gal_blur.jpg" if p["type"] in ("board", "motion") and p.get("canvas") != "top" else "stills/gal_plain.jpg"
         body = f'<div style="position:absolute;inset:0;background:url({still}) center/cover"></div>' + P.html_for(p, reel, static=True, t=t, grab=grab)
-        (sb / f"_gal_{k}.html").write_text(page(body))
-        png = chrome_shot(sb / f"_gal_{k}.html", sb / f"stills/gal_{k}.png").name
+        (sb / f"_{tag}_{k}.html").write_text(page(body))
+        png = chrome_shot(sb / f"_{tag}_{k}.html", sb / f"stills/{tag}_{k}.png").name
         nm = html.escape(rec["name"])
-        pick = f'<label class=pick><input type=checkbox data-id="{nm}"> Keep</label>' if rec["_draft"] else '<span class=sv>saved</span>'
+        pick = html.escape(rec["description"]) if bundled else f'<label class=pick><input type=checkbox data-id="{nm}"> Keep</label>' if rec["_draft"] else '<span class=sv>saved</span>'
         figs.append((rec["category"], f'<figure><img src="../../work/storyboard/stills/{png}"><figcaption><b>{nm}</b> · {rec["type"]}<br>{pick}</figcaption></figure>'))
     secs = "".join(f'<h2>{c} ({sum(1 for x, _ in figs if x == c)})</h2><div class=g>{"".join(f for x, f in figs if x == c)}</div>'
                    for c in order if any(x == c for x, _ in figs))
@@ -296,12 +298,12 @@ figure{{margin:0}} img{{width:100%;display:block;border-radius:6px}} figcaption{
 .bar{{position:sticky;top:0;z-index:5;background:#fff;border:1px solid #ddd;border-radius:10px;padding:12px 16px;margin:0 0 20px;display:flex;gap:12px;align-items:center;font-size:16px}}
 .bar button{{font-size:16px;font-weight:700;padding:8px 16px;border-radius:8px;border:0;background:#111;color:#fff;cursor:pointer}}
 .bar textarea{{flex:1;height:40px;font:14px Menlo,monospace}}</style>
-<h1>Template gallery ({len(figs)})</h1>
-<div class=bar><span>Tick the drafts to keep, then</span><button id=all>Tick all</button><button id=go>Copy my picks</button><textarea id=out readonly placeholder="paste this back in the chat"></textarea></div>
+<h1>{"Motion graphics" if bundled else "Template gallery"} ({len(figs)})</h1>
+{bar}
 {secs}
 <script>
-document.getElementById("all").onclick = () => document.querySelectorAll(".pick input").forEach(c => c.checked = true);
-document.getElementById("go").onclick = () => {{
+if (document.getElementById("all")) document.getElementById("all").onclick = () => document.querySelectorAll(".pick input").forEach(c => c.checked = true);
+if (document.getElementById("go")) document.getElementById("go").onclick = () => {{
   const picks = [...document.querySelectorAll(".pick input:checked")].map(c => c.dataset.id);
   const out = document.getElementById("out");
   out.value = "keep templates: " + (picks.length ? picks.join(", ") : "none");
@@ -312,6 +314,6 @@ document.getElementById("go").onclick = () => {{
     cw = (1600 - 56 - 60) / 6
     rows_n = sum(-(-sum(1 for x, _ in figs if x == c) // 6) for c in order)
     cats = sum(1 for c in order if any(x == c for x, _ in figs))
-    png = chrome_shot(doc, reel.p.review / "template-gallery.png", w=1600, h=int(130 + cats * 60 + rows_n * (cw * 16 / 9 + 70)))
+    png = chrome_shot(doc, reel.p.review / ("motion-gallery.png" if bundled else "template-gallery.png"), w=1600, h=int(130 + cats * 60 + rows_n * (cw * 16 / 9 + (190 if bundled else 70))))
     return {"gallery": str(png), "page": str(doc), "shown": len(figs), "drafts": sum(1 for r in recs if r["_draft"]),
             "skipped": skipped, "coverage": TP.coverage()}

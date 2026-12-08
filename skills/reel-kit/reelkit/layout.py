@@ -204,6 +204,9 @@ def elements(reel):
             size = 150 if p["type"] == "counter" or p.get("big") else 76
             w = max(_width([txt], size, 48), _width([p.get("sub", "")], 38, 48))
             out.append({"name": f"plate {p['id']} ({p['type']})", "x": (W - w) // 2, "y": card_top(reel, p), "w": w, "h": card_h(p), "s": p["s"], "e": p["e"]})
+        elif p["type"] == "motion":
+            from . import motion
+            out.append({"name": f"plate {p['id']} (motion)", **motion.box(reel, p), "s": p["s"], "e": p["e"]})
     out += caption_elements(reel)
     return out
 

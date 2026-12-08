@@ -85,6 +85,9 @@ def _parse(argv=None):
     a.add_argument("target", nargs="?", help="plate id (save), draft file (add) or template name (show)")
     a.add_argument("--name"); a.add_argument("--category"); a.add_argument("--description")
     a.add_argument("--drafts", help="gallery: a folder of draft templates to show beside the saved ones")
+    a = sub.add_parser("motion", help="the ready-made motion graphics: list (when to use each), show <graphic> (fields and an example plate), gallery (all of them in this reel's look)")
+    a.add_argument("action", choices=["list", "show", "gallery"]); a.add_argument("target", nargs="?", help="graphic name (show)")
+    a.add_argument("--group", help="Charts, Bullets and lists, Numbers, Steps and flows, Compare and words"); a.add_argument("--category")
     a = sub.add_parser("themeexplore", help="a page to try palettes, font pairings and card styles on your own frame; --pick writes the chosen theme")
     a.add_argument("options", help="options JSON: palettes, fonts, cards, caption_case"); a.add_argument("--still"); a.add_argument("--at", type=float, default=1.0)
     a.add_argument("--out", help="folder for the page (default: the state folder's previews/explore)")
@@ -320,6 +323,18 @@ def _dispatch(o):
             if not (o.target and o.name):
                 die("template save <plate id> --name <name> [--category <category>]")
             out(tp.save(video_root(), o.target, o.name, o.category, o.description))
+    elif o.cmd == "motion":
+        from . import motion
+        if o.action == "list":
+            out(motion.listing(o.group, o.category))
+        elif o.action == "show":
+            if o.target not in motion.catalog():
+                die(f"no motion graphic {o.target!r}; `reelkit motion list` names them")
+            out(motion.show(o.target))
+        else:
+            from .scenes import Reel
+            from .sheet import gallery
+            out(gallery(Reel(video_root()), category=o.category, bundled=True))
     elif o.cmd == "themeexplore":
         from . import explore
         if o.pick:

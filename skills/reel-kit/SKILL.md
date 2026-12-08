@@ -65,6 +65,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
 | Screens | `$K termshot <lines.txt> --out <png> [--title] [--prompt] [--width]` | a text file drawn as a terminal window PNG for a `window` plate when there's no real screenshot (`$ ` prompt, `! ` red, `+ ` green, `~ ` dim, `* ` accent) |
 | SFX | `$K sfxlist`, `$K sfxadd <file> <name> [--ss --to] [--role ding] [--trim -3] --source "<url> (<license>)"` | every usable SFX name; add a downloaded sound, trimmed and normalized to -15.7 dBFS (talking-head `references/sfx.md`) |
 | Review | `$K graphics [--only id,id]` | `review/graphics.png`: each plate alone over its own frame, entrance to exit; shown before any template save question |
+| Motion | `$K motion list [--group g] [--category c]`, `$K motion show <graphic>`, `$K motion gallery [--category c]` | the ready-made motion graphics: when to use each, its fields and an example plate, and all of them drawn in this reel's look (`review/motion-gallery.png`, `review/motion/gallery.html`) |
 | Templates | `$K template categories`, `$K template list [--category c]`, `$K template show <name>`, `$K template save <plate id> --name <n> [--category <c>]`, `$K template coverage`, `$K template gallery [--drafts <folder>] [--category c]`, `$K template add <draft.json>` | reusable plates in the state folder's `templates/`; category defaults to the plate's `category`; a plate with `"template": "<name>"` expands to the saved look with its own times and copy. `coverage` counts saved templates per category; `gallery` draws every saved template and every draft over this reel's frame (`review/template-gallery.png`, `review/templates/gallery.html` with a Keep box per draft); `add` saves a draft file (reel-templates) |
 | Time | `$K timings` | seconds per stage for this reel, the slowest stage, and the total against the reel's length. Every stage command appends a line to `work/timings.jsonl` as it runs |
 | State | `$K state` | state folder, workspace, profile, design system, themes, SFX folders |
@@ -132,6 +133,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
   - `split`: the cutout split window, described in reel-cutout.
   - `board`: motion graphics from items placed by center (chips, rows, a typed search box, wiki nodes and lines, chat bubbles, a gather box), each popping in on its own anchor; `gather_at` flies items into a box, `drift_at` scatters them, `sheet_at` adds contact-sheet frames per step. Full-frame boards go over a `blur` scene; chest boards sit below the captions. Spec in `plates.py`.
   - `window`: a clip (`video`, `in`) or `image` in a tilted card (`x`, `y` center, `w`, `h`, `r`, `enter`: pop, slide or cut) over A-roll that keeps playing; the build cuts the clip to its own 30 fps, `-g 30` file. The reference look for B-roll that never leaves the speaker. A board with `"canvas": "top"` (and `canvas_h`) draws on a paper panel over the top: the split explainer.
+  - `motion`: a ready-made animated graphic picked by `graphic`: charts, bullets and lists, big numbers, steps and flows, comparisons. Takes `items` and `land`, each on its own word, and goes over a `blur` scene. Choose one by what the line means, with `references/motion.md`; fields with `$K motion show <graphic>`. Numbers come from the speaker or the user, never made up.
 - **Templates:** any plate can be `{"template": "<name>", "s": ..., "e": ..., <copy>}`. The saved plate is laid under it; fields on the plate win. Templates never hold times. `category` on a plate is a label for the storyboard and template saving; the build ignores it.
 - **Plate categories.** Each plate gets a `category`; it picks the usual `type` (`templates.TYPES`, `$K template categories`):
 
@@ -140,26 +142,30 @@ Ground rules (from talking-head, enforced by the kit where it can):
   | `listicle` | `card` | numbered tips, one card per item |
   | `quote` | `card` | a line said on camera, set big |
   | `stat` | `counter` | a number that counts up or lands big |
-  | `progress` | `board` | steps, a checklist, bars, a before/after |
-  | `comparison` | `board` | X vs Y, do/don't |
+  | `chart` | `motion` | amounts, trends, shares, a funnel |
+  | `progress` | `motion` | a goal, a checklist, a streak |
+  | `comparison` | `motion` | X vs Y, do/don't, before/after |
   | `definition` | `card` | a term and what it means |
-  | `process` | `board` | nodes and arrows, a pipeline, a loop |
+  | `process` | `motion` | steps, a loop, a decision, a plan |
   | `screenshot` | `phone` | an app, site or message in a phone frame |
   | `code` | `page` | a prompt, command or code to copy |
   | `cta` | `card` | comment a keyword, follow, link in bio |
   | `hook` | `card` | an opening card that names the topic |
   | `other` | any | anything else |
+
+  The type is the usual one, not a rule: a listicle, quote or stat that should fill the frame is a `motion` plate, and a picture no ready-made graphic draws is a `board`.
 - **Times** are seconds or word anchors: `"@streak"`, `"@never#2-0.15"` (2nd "never", 0.15 s early). Anchors survive A-cut changes.
 - **SFX** are automatic:
   - A whoosh on every plate enter and exit, and on every cut into or out of B-roll, photo or blur that no plate covers.
   - w6 on a phone zoom or slide change.
-  - Pops on counters, montage cuts and labels, rising a semitone each.
+  - Pops on counters, motion graphic items and landings, montage cuts and labels, rising a semitone each.
   - Typing under typed text.
   - Add extras in `sfx`; turn the automatic ones off with `sfx_auto: false`, or per plate or scene with `"sfx": false`.
 
 ## Adding to the kit
 
 - **A new plate type:** add its CSS, `html_for` (live and static), `js_for` and `sfx_for` in `reelkit/plates.py`, plus the type in `scenes.PLATES`. The sheet and the build both pick it up.
+- **A new motion graphic:** add `G['<id>']` in `motion/motion.js` (draws any moment from `seek(t)`; theme variables only), its entry in `motion/catalog.json` (name, group, category, `use_when`, `listen_for`, `not_when`, fields, example), any data rule in `motion._rules`, and its row in `references/motion.md`. Passing: `$K motion gallery` draws it with no overflow.
 - **A new caption style:** add it to `STYLES`, `PER_STYLE`, `CLS` and `CSS` in `captions.py`, and its word animation to `templates/captions.html` (one template for every style, keyed on `CFG.mode`).
 - **A new file or folder in the video folder:** add its key to `core.LAYOUT` and read it as `paths(root).<key>`.
 - **A rule that every video needs** (a check, a default): put it in the kit, not in a per-video script. Note it in talking-head's learnings if it came from a correction.
@@ -173,7 +179,10 @@ Ground rules (from talking-head, enforced by the kit where it can):
   - `ingest.py`: `new`, `migrate` (video folder), `deliver`. `workspace.py`: `workspace init/list`, `migrate --profile`.
   - `style.py`: named styles, the one resolver for style keys (`get`, `value`), `style` and `stops`.
   - `transcript.py`: words, anchors. `timings.py`: `work/timings.jsonl` and `timings`. `explore.py`: `themeexplore`. `templates.py`: templates, drafts, coverage.
+  - `motion.py`: the motion graphics (catalog, checks, placement, cues).
   - `acut.py`, `audio.py`, `scenes.py`, `picture.py`, `plates.py`, `captions.py`, `title.py`, `layout.py` (safe zones, positions, the zone check), `build.py`, `sheet.py`, `render.py`, `qa.py`, `publish.py`.
+- `motion/`: `motion.js` draws every motion graphic, for the sheet and the build alike; `catalog.json` says what each is for.
+- `references/motion.md`: how to choose a motion graphic.
 - `templates/captions.html`: the captions composition for every style (filled from captions.json).
 - `scripts/clean_person.py`: MediaPipe person-mask cleanup for cutouts.
 - `reelkit/preview.py`: `themepreview`.

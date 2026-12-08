@@ -12,6 +12,7 @@ CATEGORIES = {
     "quote": "a line said on camera, set big as a pull quote",
     "stat": "a number that counts up or lands big (years, dollars, percent)",
     "progress": "steps, a checklist, bars or a before/after that fills in",
+    "chart": "amounts, shares or a trend drawn from real numbers (motion)",
     "comparison": "X vs Y, old way vs new way, do/don't",
     "definition": "a term and what it means",
     "process": "a flow of nodes and arrows, a pipeline, a loop",
@@ -23,8 +24,8 @@ CATEGORIES = {
 }
 # The plate type each category is usually built with (reel-kit SKILL.md, "Plate categories").
 TYPES = {
-    "listicle": "card", "quote": "card", "stat": "counter", "progress": "board", "comparison": "board",
-    "definition": "card", "process": "board", "screenshot": "phone", "code": "page", "cta": "card",
+    "listicle": "card", "quote": "card", "stat": "counter", "progress": "motion", "chart": "motion", "comparison": "motion",
+    "definition": "card", "process": "motion", "screenshot": "phone", "code": "page", "cta": "card",
     "hook": "card", "other": None,
 }
 
@@ -78,7 +79,9 @@ def _record(raw, name, category, description, src=None, theme=None):
     if raw.get("type") not in PLATES:
         die(f"template {name}: type {raw.get('type')!r} is not one of {', '.join(sorted(PLATES))}")
     plate = _strip_times({k: v for k, v in raw.items() if k not in ("id", "template", "category", "name", "description")})
-    example = {k: plate.pop(k) for k in list(plate) if k in COPY_FIELDS}
+    # a motion graphic's words and numbers belong to the reel that said them: only which graphic, and how it sits, is kept
+    copy = set(plate) - MOTION_LOOK if plate.get("type") == "motion" else COPY_FIELDS
+    example = {k: plate.pop(k) for k in list(plate) if k in copy}
     return {"name": name, "category": category, "description": description or CATEGORIES[category],
             "type": plate.get("type"), "copy_fields": sorted(example), "example": example,
             "plate": plate, "from": src, "theme": theme, "created": time.strftime("%Y-%m-%d")}
@@ -128,6 +131,9 @@ def preview_plate(rec, s, e):
     p = {**rec["plate"], **rec.get("example", {}), "id": rec["name"], "category": rec["category"], "s": s, "e": e}
     if p.get("type") == "counter":
         p["land"] = s + (e - s) * 0.5
+    if p.get("type") == "motion":
+        from . import motion
+        return motion.resolve(p)
     n = max(1, len(p.get("items", [])))
     step = min(0.3, (e - s) * 0.6 / n)
     p["items"] = [dict(it, at=round(s + k * step, 3)) for k, it in enumerate(p.get("items", []))] if "items" in p else p.get("items")
@@ -142,6 +148,16 @@ def preview_plate(rec, s, e):
 # Per-reel copy and media: saved as "example", never laid under a new reel's plate. Board items and lines are
 # structure (positions, kinds) as well as copy, so they stay in the plate; a reel replaces them whole.
 COPY_FIELDS = {"big", "mid", "sub", "to", "suffix", "prefix", "image", "file", "label", "text", "origin"}
+
+
+MOTION_LOOK = {"type", "graphic", "y", "scale", "good", "lead", "burst"}
+
+
+def bundled():
+    """The motion graphics that ship with the kit, shaped like templates so the gallery can draw them."""
+    from . import motion
+    return [{"name": k, "category": g["category"], "description": f'{g["name"]}. {g["use_when"]}', "type": "motion",
+             "example": g["example"], "plate": {"type": "motion", "graphic": k}, "_draft": False} for k, g in motion.catalog().items()]
 
 
 def coverage():

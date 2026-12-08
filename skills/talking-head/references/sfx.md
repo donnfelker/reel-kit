@@ -21,7 +21,7 @@ Roles with no bundled sound yet: `impact`, `riser`, `ding`, `ambience`. Growing 
 
 ## Where the events come from
 
-- **Automatic** (`auto: true`): plate in and out, swaps, pops, typing, counter landings, B-roll cuts, the title's exit. `$K sheet` writes them into `scenes.json` → `sfx` with a `why`, lists them in `storyboard.md` (time, sound, why) and draws them as a track on the contact sheet. The user approves them at Stop 2 and the build uses that list as written. `$K sheet` rewrites the automatic entries each run and keeps manual ones.
+- **Automatic** (`auto: true`): plate in and out, swaps, pops, typing, counter and motion graphic landings, B-roll cuts, the title's exit. `$K sheet` writes them into `scenes.json` → `sfx` with a `why`, lists them in `storyboard.md` (time, sound, why) and draws them as a track on the contact sheet. The user approves them at Stop 2 and the build uses that list as written. `$K sheet` rewrites the automatic entries each run and keeps manual ones.
 - **Manual:** `{"t": "@done-0.05", "name": "ding"}` or `{"t": 12.4, "cue": "ding"}`, optional `"gain_db"`. Never dropped by the budget.
 - **Turning one off:** `"sfx": false` on its plate, board item or scene, or `"title_sfx": false`, then `$K sheet` again. An edit to an automatic entry lasts only until the next `$K sheet`; to keep a changed sound, remove `"auto"` from it and turn its source off.
 - **Budget:** at most `sfx_budget` (default 3) sounds in any 10 s; the pops and typing of one plate count once. Over budget, `$K build` drops plate and title exits first, then B-roll cut whooshes, and lists what it dropped. If it is still over, `$K verify build` fails with the time: turn a sound off there.

@@ -5,7 +5,7 @@ from .core import die, load, paths, probe
 from . import transcript as tx
 
 KINDS = {"aroll", "broll", "blur", "photo"}
-PLATES = {"card", "counter", "phone", "page", "split", "board", "window"}
+PLATES = {"card", "counter", "phone", "page", "split", "board", "window", "motion"}
 
 
 class Reel:
@@ -76,6 +76,10 @@ class Reel:
                         p[f] = self.t(p[f])
                 if "sheet_at" in p:
                     p["sheet_at"] = [self.t(x) for x in p["sheet_at"]]
+            if p["type"] == "motion":
+                from . import motion
+                p["land"] = self.sc["plates"][k].get("land", p.get("land"))     # resolve() reads the anchors itself
+                motion.resolve(p, self.t)
             self.plates.append(p)
 
     def path(self, rel):
@@ -126,6 +130,13 @@ class Reel:
             for f in ("image", "cutout"):
                 if f in p and not self.path(p[f]).exists():
                     errs.append(f"plate {p['id']}: {f} missing {p[f]}")
+            if p["type"] == "motion":
+                from . import motion
+                me, mw = motion.validate(p)
+                errs += me; warns += mw
+                over = [s for s in S if s["s"] < p["e"] - 0.05 and s["e"] > p["s"] + 0.05 and s["kind"] != "blur"]
+                if over:
+                    warns.append(f"plate {p['id']}: a motion graphic covers the middle of the frame; put a blur scene under all of it (scene {over[0]['s']:.2f} is {over[0]['kind']})")
         # a blur with nothing on it reads as a broken frame: each blur stretch needs something visible
         shown = []
         for p in self.plates:
