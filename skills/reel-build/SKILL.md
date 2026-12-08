@@ -1,6 +1,6 @@
 ---
 name: reel-build
-description: Turn an approved reel storyboard into a HyperFrames project and render it: motion plates (cards, counters, phone frames, prompt pages, cutout split windows), the title card, word-pop or one-word captions, and SFX on every plate in and out - then render, master and QA it. Use after the storyboard is approved, or when the user asks to re-render, change a plate, caption style or title, or fix something in a rendered reel. Not for a new reel: /reel-kit:talking-head runs this stage as part of the whole flow.
+description: Turn an approved reel storyboard into a HyperFrames project and render it: motion plates (animated charts, lists, steps and comparisons, cards, counters, phone frames, prompt pages, cutout split windows), the title card, word-pop or one-word captions, and SFX on every plate in and out - then render, master and QA it. Use after the storyboard is approved, or when the user asks to re-render, change a plate, caption style or title, or fix something in a rendered reel. Not for a new reel: /reel-kit:talking-head runs this stage as part of the whole flow.
 ---
 
 # Reel build and render

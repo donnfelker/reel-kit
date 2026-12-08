@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.8.0 (2026-12-07)
+
+- New plate type `motion`: 30 ready-made motion graphics that take the reel's own words and numbers and draw in the user's theme. Charts (bars, a bar race, lines, donut, ring, funnel, gauge, streak and more), bullets and lists, numbers, steps and flows, comparisons and a quote. Each part lands on a spoken word, the graphic moves clear of the title and captions by itself, and the contact sheet frame is the rendered frame.
+- `reelkit motion list`, `motion show <graphic>` and `motion gallery`: every graphic has a name, when to use it, phrases to listen for and when not to. `skills/reel-kit/references/motion.md` maps what the speaker is doing to a graphic, and reel-storyboard picks from it after saved templates.
+- `reelkit validate` stops on data a graphic can't show honestly (a funnel that grows, progress past its goal, a highlighted phrase that isn't in the quote) and warns on labels that are too long or no blur scene underneath.
+- New plate category `chart`. The usual type for `progress`, `comparison` and `process` is now `motion`; `board` is for custom pictures. A motion plate saves as a template like any other: the look is kept, the data comes from each reel.
+- New README: what reel-kit does in plain words, with moving examples (`docs/readme/`), all 30 built-in motion graphics listed, and the technical detail in a Reference section.
+
 ## 2.7.0 (2026-12-07)
 
 - New skill `reel-templates`: build the motion graphics library up front. Drafts 2 or 3 templates per category in the user's theme (in parallel with subagents), `reelkit template gallery --drafts <folder>` draws every saved template and draft over the reel's own frame (`review/template-gallery.png`, `review/templates/gallery.html` with a Keep box per draft), and `reelkit template add <draft.json>` saves the picks. `reelkit template coverage` counts templates per category. talking-head offers it once on an early reel.

@@ -156,7 +156,7 @@ Per frame, a pixel is a speck when it is more than 14 levels above its 9 px medi
 1. Design system loaded (or set up on the first run) and its theme applied.
 2. A-cut: transcribe (word-level `words.json` and readable `transcript.md`, for the raw clip and again for the A-cut), drop retakes, keep pauses at 0.6 s, level the dialogue to -14 LUFS, check framing and report it (move the video only after the user approves).
 3. The style is loaded, or the brief runs once (motion graphics or talking head only, and the rest) and is saved as a style.
-4. Storyboard: one scene per beat, each plate classified (listicle, quote, stat, progress, comparison, definition, process, screenshot, code, cta, hook), saved templates reused, title placement checked, contact sheet made and shown.
+4. Storyboard: one scene per beat, each plate classified (listicle, quote, stat, chart, progress, comparison, definition, process, screenshot, code, cta, hook), saved templates reused, then a ready-made motion graphic picked by what the line means (`$K motion list`), title placement checked, contact sheet made and shown.
 5. Build: motion plates (Full), SFX on every plate in and out (Full), captions, the title in the chosen style (and its exit whoosh if it leaves early).
 6. Voice chain, render, mix of voice + SFX + music, two-sided SFX check, a master per platform (-14 LUFS, -1.0 dBTP), QA and frame grid.
 7. Offer to save the plates the user liked as templates.

@@ -35,9 +35,15 @@ No build or render before the user approves this. The sheet is mocked with the b
    - Use word anchors (`"@streak-0.1"`) for anything that lands on a word.
    - Punch-ins (`"zoom"` on an `aroll` scene) move the subject: use them only when the user approved punch-ins for this reel, and list them on the storyboard.
    - B-roll cadence and clip choice: reel-broll.
-   - Plates: cards and counters for numbers and rules, a phone for screenshots, a page for a prompt to copy, split windows for a cutout layout (reel-cutout).
-   - **Classify every plate** before writing it: give it a `category` (`$K template categories`: listicle, quote, stat, progress, comparison, definition, process, screenshot, code, cta, hook, other). Write it on the plate (`"category": "listicle"`); `$K template save` uses it at Stop 3, and storyboard.md should list it per plate.
+   - Plates: motion graphics for charts, lists, numbers, steps and comparisons, a card or counter when the speaker stays in view, a phone for screenshots, a page for a prompt to copy, split windows for a cutout layout (reel-cutout).
+   - **Classify every plate** before writing it: give it a `category` (`$K template categories`: listicle, quote, stat, chart, progress, comparison, definition, process, screenshot, code, cta, hook, other). Write it on the plate (`"category": "listicle"`); `$K template save` uses it at Stop 3, and storyboard.md should list it per plate.
    - **Reuse saved templates first:** run `$K template list`. When a plate's category matches a saved template, use it: `{"id": "h2", "template": "<name>", "s": ..., "e": ..., "mid": "...", "sub": "..."}`. The template gives the look and structure; the reel gives the times and copy. Say on the storyboard which plates came from templates ("h1 to h3: tip-card template").
+   - **Then pick a motion graphic by meaning.** When no saved template fits the beat, read `${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/references/motion.md` and run `$K motion list`. Match what the speaker is doing to a graphic's `use_when` and `listen_for`, and rule out near-misses with `not_when`. Then:
+     - `$K motion show <graphic>` gives the fields and an example plate to copy.
+     - Anchor each item's `at` and the `land` to the words that name them, and put a `blur` scene under it.
+     - Use only numbers, labels and steps the speaker said or the user gave. With less data, use the simpler graphic the guide names; never fill a gap.
+     - Build a `board` when no graphic shows the idea.
+     - On the storyboard, list each one with its name and the reason in one line ("wk: Bars that grow, because Friday being double is the point").
    - Use the saved design system for plate copy and look: load `design_system.skill`, or read `design_system.path` (DESIGN.md). Colors and fonts come only from the theme.
 4. **Validate and mock:**
    ```sh

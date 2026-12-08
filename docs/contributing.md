@@ -40,6 +40,15 @@ No sample clip ships with the repo. For a quick one: `ffmpeg -f lavfi -i testsrc
 3. Colors and fonts only from the theme: `var(--paper|ink|accent|line|muted|dark|shadow)` and the families `Display`, `Body`, `Mono`.
 4. Positions from `layout.py` so `validate` and the zone check see it. Passing: `reelkit validate` and `reelkit verify storyboard` show 0 errors on a reel that uses it, and the contact sheet matches the render frame for frame.
 
+## A motion graphic
+
+A new chart, list or diagram that any reel can fill with its own data. One-off pictures stay a `board` in that reel.
+
+1. In `skills/reel-kit/motion/motion.js`: add `G['<id>']`. It draws the frame for any `seek(t)`, so the contact sheet and the render match. Colors and fonts come only from the theme variables.
+2. In `skills/reel-kit/motion/catalog.json`: its name, group, category, `use_when`, `listen_for`, `not_when` (naming the closer fit), fields, item limits and an example. The agent chooses from this text.
+3. In `reelkit/motion.py` → `_rules`: stop on data it can't draw honestly.
+4. Add its row to `skills/reel-kit/references/motion.md`. Passing: `reelkit motion gallery` draws it with the fewest and the most items, and nothing is cut off.
+
 ## A caption style
 
 In `skills/reel-kit/reelkit/captions.py`: add the style to `STYLES`, its defaults to `PER_STYLE`, its class to `CLS` and its rules to `CSS`. Its word animation goes in `skills/reel-kit/templates/captions.html`, keyed on `CFG.mode` (one template serves every style). Passing: `reelkit captions --preview` draws a strip for it and `reelkit verify captions` shows `0 failed`.

@@ -9,7 +9,7 @@ Simple preset = no scenes.json (A-roll + title + captions). Re-running rewrites 
 """
 import hashlib, json, pathlib, shutil
 from .core import die, dump, ffmpeg, load, probe, profile, theme, theme_name
-from . import audio as A, captions, plates as P, sfx as S, title as T
+from . import audio as A, captions, motion as M, plates as P, sfx as S, title as T
 
 def build(reel, project=None, video=None):
     out = reel.path(project) if project else reel.p.project
@@ -97,6 +97,7 @@ def build(reel, project=None, video=None):
                   f'data-duration="{reel.title_end:.3f}" data-track-index="4" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index: 3"></div>') if has_title else ""
     bg = "var(--paper)" if split else "var(--dark)"
     roll = "roll" if split else ""
+    motion = f"<script>{M.runtime()}</script>" if any(p["type"] == "motion" for p in reel.plates) else ""
     setup = f'tl.set("#a-roll", {{ x: 0, y: 0, scale: 1, clipPath: "{P.SPLIT["full"]}" }}, 0);' if split else ""
     (out / "index.html").write_text(f"""<!doctype html>
 <html lang="en" data-resolution="portrait">
@@ -122,6 +123,7 @@ def build(reel, project=None, video=None):
       <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html" data-start="0" data-duration="{D}" data-track-index="5" data-track-kind="captions" data-width="1080" data-height="1920" style="z-index: 4"></div>
 {chr(10).join(audio)}
     </div>
+    {motion}
     <script>
       const tl = gsap.timeline({{ paused: true }});
       const IN = (sel, t) => tl.fromTo(sel, {{ opacity: 0, y: 60 }}, {{ opacity: 1, y: 0, duration: 0.4, ease: "power4.out" }}, t);
