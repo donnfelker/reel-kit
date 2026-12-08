@@ -32,14 +32,26 @@
 
 ## Install
 
-In Claude Code, type these two lines:
+### In the Claude desktop app
+
+1. Click **Customize** in the sidebar (some versions call it **Plugins**) and open your plugins.
+2. Click **Add**, then **Add marketplace**.
+3. Enter `donnfelker/reel-kit`.
+4. Select **reel-kit** from the list and click **Add**.
+5. Open the **Code** tab and start a new session on your computer (a local session, not a cloud one). Type `/reel-kit` and you'll see its commands.
+
+### In the terminal
+
+Start Claude Code and type these two lines:
 
 ```
 /plugin marketplace add donnfelker/reel-kit
 /plugin install reel-kit@reel-kit
 ```
 
-Then have Claude check your machine. It tells you what is missing and the command that installs it.
+### Then check your computer
+
+Paste this into Claude Code. It tells you what is missing and the command that installs it.
 
 ```
 Run reelkit doctor and help me install anything missing
