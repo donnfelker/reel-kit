@@ -122,7 +122,11 @@ Options come from the style (`$K style show`); the brief asks them when there is
 
 **Despeck** (`$SKILL/scripts/despeck.py`):
 ```sh
-work/.venv/bin/python $SKILL/scripts/despeck.py work/acut-norm.mp4 work/acut-clean.mp4
+[ -d work/.venv ] || if command -v uv >/dev/null; then uv venv --python 3.12 work/.venv; else python3 -m venv work/.venv; fi
+PY=work/.venv/bin/python; [ -e "$PY" ] || PY=work/.venv/Scripts/python.exe    # Windows
+if command -v uv >/dev/null; then uv pip install --python "$PY" "opencv-python-headless<5" numpy
+else "$PY" -m pip install "opencv-python-headless<5" numpy; fi
+"$PY" $SKILL/scripts/despeck.py work/acut-norm.mp4 work/acut-clean.mp4
 ```
 Per frame, a pixel is a speck when it is more than 14 levels above its 9 px median, on dark fabric (median < 60), low saturation (excludes LEDs), in a blob ≤ 12 px with nothing else nearby in a 25 px window, and on flat fabric (std of the median over 21 px < 5) **or** more than 40 levels above the fabric (catches specks beside a seam). It's replaced with the median. Before the full run, draw the mask on 3 frames and look: loose settings flag seam stitching, collar edges and a lav mic. After, compare zoomed before/after crops at the times the user pointed to. Then set `"video": "assets/acut-clean.mp4"` in `reel.json` and re-render.
 

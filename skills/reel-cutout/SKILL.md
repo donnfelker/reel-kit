@@ -21,9 +21,10 @@ npx --yes hyperframes@<version> remove-background work/cutout/seg1.mp4 -o work/c
 
 The matting grabs objects near the head (a ceiling fan, a lamp). Largest-blob and color cleanups eat hair at the edges and inside a hat, so use the person mask instead:
 ```sh
-python3 -m venv work/.venv
+[ -d work/.venv ] || if command -v uv >/dev/null; then uv venv --python 3.12 work/.venv; else python3 -m venv work/.venv; fi
 PY=work/.venv/bin/python; [ -e "$PY" ] || PY=work/.venv/Scripts/python.exe    # Windows
-"$PY" -m pip install mediapipe "opencv-python-headless<5" "opencv-contrib-python<5" numpy
+if command -v uv >/dev/null; then uv pip install --python "$PY" mediapipe "opencv-python-headless<5" "opencv-contrib-python<5" numpy
+else "$PY" -m pip install mediapipe "opencv-python-headless<5" "opencv-contrib-python<5" numpy; fi
 curl -sSLo work/cutout/selfie_multiclass.tflite https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
 "$PY" ${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/scripts/clean_person.py work/cutout/seg1-cutout.webm work/cutout/seg1.mp4 \
   work/cutout/seg1-clean-g30.webm work/cutout/seg1-report.json --line 725 --model work/cutout/selfie_multiclass.tflite

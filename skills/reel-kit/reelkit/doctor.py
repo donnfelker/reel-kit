@@ -104,6 +104,8 @@ def report():
     optional = {
         "fonttools": {"ok": importlib.util.find_spec("fontTools") is not None, "for": "title glyph check (skipped without it)"},
         "opencv_mediapipe": {"ok": None, "for": "cutouts and title placement; the skills make a per-video work/.venv when needed"},
+        "uv": {"ok": bool(shutil.which("uv")), "found": _ver(["uv", "--version"]) if shutil.which("uv") else None,
+               "for": "recommended: the skills make work/.venv with it on Python 3.12 (without it, python3 -m venv)"},
         "yt-dlp": {"ok": bool(shutil.which("yt-dlp")), "found": _ver(["yt-dlp", "--version"]) if shutil.which("yt-dlp") else None,
                    "for": "reel-reference: download a reference reel and its captions (without it, pass a file the user saved)"},
         "AUPHONIC_API_KEY": {"ok": bool(key), "found": f"found in {key}" if key else None,

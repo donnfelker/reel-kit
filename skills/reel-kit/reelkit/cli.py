@@ -247,7 +247,9 @@ def _dispatch(o):
     elif o.cmd == "titlecheck":
         py = video_root() / "work/.venv/bin/python"
         if not py.exists():
-            die('no work/.venv: python3 -m venv work/.venv && work/.venv/bin/pip install "opencv-python-headless<5" numpy fonttools')
+            py = video_root() / "work/.venv/Scripts/python.exe"
+        if not py.exists():
+            die("no work/.venv with OpenCV: reel-storyboard step 2 makes it")
         args = list(o.args)
         if "--title-h" not in args:   # size the card from reel.json: the style, text and size the build will use
             from .scenes import Reel

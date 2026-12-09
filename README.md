@@ -165,7 +165,7 @@ Run `reelkit motion gallery` to see them all in your own style.
 | Chrome or Chromium | contact sheets, previews, covers (headless) | `brew install --cask google-chrome` | `winget install Google.Chrome` | `sudo apt install chromium` |
 | Whisper | word-level transcripts | `pip install mlx-whisper` (Apple Silicon) | `pip install faster-whisper` | `pip install faster-whisper` |
 
-Optional: `yt-dlp` (download a reference reel), `fonttools` (title glyph check), an Auphonic API key. Set `CHROME=/path/to/chrome` if Chrome is somewhere else. The title placement check, cover scoring and cutouts make a per-video `work/.venv` with OpenCV, NumPy and MediaPipe; the skills give the exact command when it's needed.
+Optional: `uv` (recommended), `yt-dlp` (download a reference reel), `fonttools` (title glyph check), an Auphonic API key. Set `CHROME=/path/to/chrome` if Chrome is somewhere else. The title placement check, cover scoring, despeck and cutouts make a per-video `work/.venv` with OpenCV, NumPy and MediaPipe; the skills give the exact command when it's needed. With `uv` installed (`brew install uv`, `winget install astral-sh.uv` or `pipx install uv`) that venv gets Python 3.12, which every one of those packages has wheels for; without it the skills use `python3 -m venv`.
 
 </details>
 <details>
