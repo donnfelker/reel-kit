@@ -1,7 +1,11 @@
 """`reelkit doctor`: one JSON report of what the kit needs on this machine, with an install command per missing item."""
 import importlib.util, os, pathlib, platform, re, shutil, subprocess, sys
 from . import core
-from .transcript import backend
+from .transcript import MODEL, backend
+
+# Hugging Face repo and weights file each backend fetches on the first transcript (faster-whisper's "large-v3-turbo")
+HF_WHISPER = {"mlx-whisper": (MODEL, "weights.safetensors"),
+              "faster-whisper": ("mobiuslabsgmbh/faster-whisper-large-v3-turbo", "model.bin")}
 
 # ffmpeg filters and encoders the kit's commands use (cuts, mixes, masters, checks, cutouts)
 FILTERS = ["ebur128", "alimiter", "highpass", "lowpass", "equalizer", "deesser", "highshelf", "acompressor", "aresample",
@@ -64,6 +68,17 @@ def _node():
     return r
 
 
+def _whisper_model(wb):
+    """Is the Whisper model already in the Hugging Face cache? Looks on disk only; never downloads."""
+    key = wb or ("mlx-whisper" if sys.platform == "darwin" and platform.machine() == "arm64" else "faster-whisper")
+    if key not in HF_WHISPER:
+        return None                                  # openai-whisper fetches its own model, not from Hugging Face
+    repo, weights = HF_WHISPER[key]
+    hub = pathlib.Path(os.environ.get("HF_HUB_CACHE") or pathlib.Path(os.environ.get("HF_HOME", "~/.cache/huggingface")) / "hub").expanduser()
+    return {"repo": repo, "downloaded": any((hub / f"models--{repo.replace('/', '--')}").glob(f"snapshots/*/{weights}")),
+            "cache": str(hub), "note": "the first transcript downloads it from Hugging Face (about 1.6 GB, no token needed)"}
+
+
 def _clip_tool():
     for c in ("pbcopy", "clip.exe", "clip", "wl-copy", "xclip", "xsel"):
         if shutil.which(c):
@@ -83,12 +98,14 @@ def report():
         "chrome": {"ok": bool(core.CHROME and (pathlib.Path(core.CHROME).is_file() or shutil.which(core.CHROME))),
                    "found": core.CHROME, "env": "CHROME wins when set"},
         "whisper": {"ok": bool(wb), "found": wb, "order": "mlx-whisper (Apple Silicon), faster-whisper, openai-whisper",
-                    "note": "a hosted transcription service only with the user's consent"},
+                    "note": "a hosted transcription service only with the user's consent", "model": _whisper_model(wb)},
         "clipboard": {"ok": bool(clip), "found": clip},
     }
     optional = {
         "fonttools": {"ok": importlib.util.find_spec("fontTools") is not None, "for": "title glyph check (skipped without it)"},
         "opencv_mediapipe": {"ok": None, "for": "cutouts and title placement; the skills make a per-video work/.venv when needed"},
+        "uv": {"ok": bool(shutil.which("uv")), "found": _ver(["uv", "--version"]) if shutil.which("uv") else None,
+               "for": "recommended: the skills make work/.venv with it on Python 3.12 (without it, python3 -m venv)"},
         "yt-dlp": {"ok": bool(shutil.which("yt-dlp")), "found": _ver(["yt-dlp", "--version"]) if shutil.which("yt-dlp") else None,
                    "for": "reel-reference: download a reference reel and its captions (without it, pass a file the user saved)"},
         "AUPHONIC_API_KEY": {"ok": bool(key), "found": f"found in {key}" if key else None,
