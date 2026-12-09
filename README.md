@@ -57,6 +57,8 @@ Paste this into Claude Code. It tells you what is missing and the command that i
 Run reelkit doctor and help me install anything missing
 ```
 
+Your first transcript downloads about 1.6 GB of Whisper weights from Hugging Face (`mlx-community/whisper-large-v3-turbo` on Apple Silicon, faster-whisper's `large-v3-turbo` elsewhere) into `~/.cache/huggingface/hub`. No token or account is needed, and later reels reuse it. `reelkit doctor` tells you whether it's already there.
+
 ## Make your first reel
 
 Give it a vertical video of you talking.
