@@ -1,11 +1,20 @@
 # Changelog
 
-## 2.8.2 (2026-12-09)
+## 2.9.1 (2026-12-15)
 
 - The README setup and `reelkit doctor` say that the first transcript downloads about 1.6 GB of Whisper weights from Hugging Face (no token needed). `doctor` reports the model and whether it's already in the cache, without downloading it.
 - reel-cutout: the matte cleanup step makes `work/.venv` when it's missing, finds its Python on Windows (`Scripts/`), and always installs mediapipe, with OpenCV kept below 5.
 - `work/.venv` (reel-storyboard, reel-cutout, despeck) is made with `uv venv --python 3.12` and filled with `uv pip install` when uv is on PATH, so the packages always have wheels; without uv, `python3 -m venv` and pip. `doctor` reports whether uv is installed, and the README recommends it.
 - `titlecheck` and despeck find the venv's Python on Windows (`Scripts/python.exe`). Despeck makes the venv when it's missing.
+
+## 2.9.0 (2026-12-15)
+
+- New skill `reel-motion-library`: use your own motion graphics in every reel, or make a set. It copies 3 or 4 graphics from a video you like and plays each copy beside the original, then helps you change them into your own style (or keeps the exact look), offers 30 font pairings plus colors and backgrounds on your own graphics, builds 50 graphics with 5 subagents in parallel, and saves them under a name you choose.
+- A library is a folder in the workspace (`motion/<name>/`): two files per graphic, one that draws it and one that says when to use it. With one in use, `reelkit motion list` and the storyboard pick from it by what is said. The ready-made set stays for everyone else, and older reels and templates still draw.
+- New commands: `reelkit motion new`, `frames`, `compare`, `check`, `page`, `save`, `use`. `check` runs every graphic in Chrome and exits 1 on one that draws differently when the video jumps to a time, leaves its area or breaks a data rule.
+- Style key `motion_library`. talking-head asks once per style where the motion graphics come from, in place of the offer to build templates. `reelkit state` lists the libraries.
+- Motion graphics can use phones, laptops and app screens made with HTML, their own way of leaving, and a background (`background` on the plate). Themes can carry extra colors.
+- `reelkit style export` leaves a motion graphics library out of the pack and says how to send it.
 
 ## 2.8.1 (2026-12-08)
 

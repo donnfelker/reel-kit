@@ -85,9 +85,21 @@ def _parse(argv=None):
     a.add_argument("target", nargs="?", help="plate id (save), draft file (add) or template name (show)")
     a.add_argument("--name"); a.add_argument("--category"); a.add_argument("--description")
     a.add_argument("--drafts", help="gallery: a folder of draft templates to show beside the saved ones")
-    a = sub.add_parser("motion", help="the ready-made motion graphics: list (when to use each), show <graphic> (fields and an example plate), gallery (all of them in this reel's look)")
-    a.add_argument("action", choices=["list", "show", "gallery"]); a.add_argument("target", nargs="?", help="graphic name (show)")
-    a.add_argument("--group", help="Charts, Bullets and lists, Numbers, Steps and flows, Compare and words"); a.add_argument("--category")
+    a = sub.add_parser("motion", help="the motion graphics in use (the user's library, else the ready-made set): list (when to use each), show <graphic> (fields and an example plate), gallery (all of them in this reel's look); "
+                       "making a library (reel-motion-library): new <name>, frames <video>, compare <graphic>, check, page, save <draft> --name <name>, use <name>")
+    a.add_argument("action", choices=["list", "show", "gallery", "new", "frames", "compare", "check", "page", "save", "use"])
+    a.add_argument("target", nargs="?", help="a graphic (show, compare), a library (new, save, use) or a video (frames)")
+    a.add_argument("--group", help="list: one group, like Charts or Numbers"); a.add_argument("--category")
+    a.add_argument("--library", help="a library in the state folder's motion/, a folder, or builtin (default: the one the reel uses)")
+    a.add_argument("--only", help="check, page: graphic names, comma separated"); a.add_argument("--theme", help="new, check, page, save: a theme name (default: the library's)")
+    a.add_argument("--from", dest="start", type=float, help="frames: the second the graphic starts"); a.add_argument("--to", dest="end", type=float, help="frames: the second it ends")
+    a.add_argument("--crop", help="frames: w:h:x:y, the part of the video to keep, in its own pixels"); a.add_argument("--n", type=int, help="how many frames (frames 12, compare 6)")
+    a.add_argument("--looks", help="page: an options JSON (fonts, palettes, backgrounds): a tile per look instead of per graphic")
+    a.add_argument("--still", help="page: a clip or image to blur behind the graphics"); a.add_argument("--at", type=float, default=1.0, help="page: the second of --still to use")
+    a.add_argument("--title", help="page: its heading"); a.add_argument("--no-reference", action="store_true", help="page: leave the reference clips out (for a page that gets published)")
+    a.add_argument("--out", help="frames, page: the folder to write to"); a.add_argument("--reference", help="new: the reference link or file, kept in library.json")
+    a.add_argument("--name", help="save: the final name (the style and the font pairing)"); a.add_argument("--fonts", help='save: the font pairing, like "Syne + Inter"')
+    a.add_argument("--background", help="save: the usual background, or none"); a.add_argument("--style", help="use: the style to set it on (default: the default style, else the profile)")
     a = sub.add_parser("themeexplore", help="a page to try palettes, font pairings and card styles on your own frame; --pick writes the chosen theme")
     a.add_argument("options", help="options JSON: palettes, fonts, cards, caption_case"); a.add_argument("--still"); a.add_argument("--at", type=float, default=1.0)
     a.add_argument("--out", help="folder for the page (default: the state folder's previews/explore)")
@@ -326,13 +338,35 @@ def _dispatch(o):
                 die("template save <plate id> --name <name> [--category <category>]")
             out(tp.save(video_root(), o.target, o.name, o.category, o.description))
     elif o.cmd == "motion":
-        from . import motion
+        from . import library as LB, motion
+        if o.library:
+            motion.pick(o.library)
+        wants = {"show": "graphic", "compare": "graphic", "frames": "video"}.get(o.action, "library name" if o.action in ("new", "save", "use") else None)
+        if wants and not o.target:
+            die(f"motion {o.action} <{wants}>")
         if o.action == "list":
             out(motion.listing(o.group, o.category))
         elif o.action == "show":
-            if o.target not in motion.catalog():
+            if not motion.find(o.target):
                 die(f"no motion graphic {o.target!r}; `reelkit motion list` names them")
             out(motion.show(o.target))
+        elif o.action == "new":
+            out(LB.new(o.target, o.reference, o.theme))
+        elif o.action == "frames":
+            out(LB.frames(o.target, o.start, o.end, o.n or 12, o.crop, o.out))
+        elif o.action == "compare":
+            out(LB.compare(o.target, o.n or 6))
+        elif o.action == "check":
+            r = LB.check(o.only, o.theme)
+            out(r)
+            if r["failed"]:
+                sys.exit(1)
+        elif o.action == "page":
+            out(LB.page(o.only, o.looks, o.still, o.at, o.theme, o.title, not o.no_reference, o.out))
+        elif o.action == "save":
+            out(LB.save(o.target, o.name or die("motion save <draft> --name <style and font pairing>"), o.theme, o.fonts, o.background))
+        elif o.action == "use":
+            out(LB.use(o.target, o.style))
         else:
             from .scenes import Reel
             from .sheet import gallery
@@ -390,9 +424,11 @@ def _dispatch(o):
         out(S.set_stops(o.spec) if o.spec else S.stops_report())
     elif o.cmd == "state":
         from .core import HOME, STATE, WORKSPACE, profile, sfx_dirs
+        from .library import listing as libraries
         out({"state": str(STATE), "workspace": str(WORKSPACE) if WORKSPACE else None, "home": str(HOME), "profile": profile() or None, "design_system": (profile() or {}).get("design_system"),
              "themes": sorted(p.stem for p in (STATE / "themes").glob("*.json")) + ["clean (bundled)"],
              "templates": sorted(p.stem for p in (STATE / "templates").glob("*.json")),
+             "motion_libraries": libraries(),
              "learnings": (STATE / "learnings.md").exists(), "projects": sum(1 for _ in open(STATE / "projects.jsonl")) if (STATE / "projects.jsonl").exists() else 0,
              "sfx_dirs": [str(d) for d in sfx_dirs()]})
     else:

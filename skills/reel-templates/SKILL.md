@@ -5,7 +5,7 @@ description: Build a motion graphics template library up front, so the first ree
 
 # Reel templates
 
-> Optional stage. `/reel-kit:talking-head` offers it once, after Stop 1 of a reel whose style has fewer than 6 saved templates. It also runs alone in any video folder that has an A-cut.
+> Optional. Runs when the user asks for templates, in any video folder that has an A-cut. A template is a saved plate: one layout in the current theme. For a full set of graphics in a style of their own, or like a video they like, use `/reel-kit:reel-motion-library`.
 
 `K=${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/bin/reelkit`. `$STATE` is the active state folder (`$K state` prints it). Run from the video folder.
 

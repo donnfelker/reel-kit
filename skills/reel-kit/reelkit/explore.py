@@ -78,7 +78,8 @@ def options(file):
         names = [x["name"] for x in xs]
         if len(set(names)) != len(names) or any(not re.fullmatch(r"[a-z0-9][a-z0-9-]*", n) for n in names):
             die(f"{key} names must be unique: lowercase letters, digits and -")
-    return {"palettes": pals, "fonts": fonts, "cards": cards, "caption_case": o.get("caption_case") or ["uppercase", "none"]}
+    return {"palettes": pals, "fonts": fonts, "cards": cards, "caption_case": o.get("caption_case") or ["uppercase", "none"],
+            "backgrounds": o.get("backgrounds") or []}      # a motion graphics library's backgrounds (library.py)
 
 
 def page(file, still=None, at=1.0, out=None):
@@ -181,14 +182,14 @@ def write(file, pick, name, about=None):
         src = _expand(f[k])
         if not (fd / src.name).exists():
             shutil.copy(src, fd / src.name)
-        for lic in src.parent.glob("OFL*.txt"):          # keep the license next to the font
+        for lic in [*src.parent.glob("OFL*.txt"), *src.parent.glob("LICENSE*.txt")]:          # keep the license next to the font
             if not (fd / lic.name).exists():
                 shutil.copy(lic, fd / lic.name)
         faces.append({"family": fam, "file": f"$STATE/themes/{name}-fonts/{src.name}", "weight": "100 700" if fam == "Mono" else f.get("weight", "100 900")})
     base = load(THR / "themes/clean.json")
     t = {"name": name, "about": about or f"Picked in the look explorer: palette {pal['name']}, fonts {f['name']}, {card} cards.",
          "fonts": faces, "display_weight": f.get("display_weight", 900), "caption_case": kv.get("case", "uppercase"),
-         "card": card, "layout": base["layout"], "colors": {r: pal["colors"][r] for r in ROLES}}
+         "card": card, "layout": base["layout"], "colors": {**{r: pal["colors"][r] for r in ROLES}, **pal["colors"]}}      # extra colors (accent2) stay
     dump(tf, t)
     return {"theme": name, "file": str(tf), "fonts": str(fd), "contrast": checks(t["colors"]),
             "next": f"reelkit themepreview {name} --still <clip>"}

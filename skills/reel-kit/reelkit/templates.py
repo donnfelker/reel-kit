@@ -150,11 +150,11 @@ def preview_plate(rec, s, e):
 COPY_FIELDS = {"big", "mid", "sub", "to", "suffix", "prefix", "image", "file", "label", "text", "origin"}
 
 
-MOTION_LOOK = {"type", "graphic", "y", "scale", "good", "lead", "burst"}
+MOTION_LOOK = {"type", "graphic", "y", "scale", "good", "lead", "burst", "background"}
 
 
 def bundled():
-    """The motion graphics that ship with the kit, shaped like templates so the gallery can draw them."""
+    """The motion graphics in use (the kit's, or the user's library), shaped like templates so the gallery can draw them."""
     from . import motion
     return [{"name": k, "category": g["category"], "description": f'{g["name"]}. {g["use_when"]}', "type": "motion",
              "example": g["example"], "plate": {"type": "motion", "graphic": k}, "_draft": False} for k, g in motion.catalog().items()]

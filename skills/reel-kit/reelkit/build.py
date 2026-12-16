@@ -97,7 +97,7 @@ def build(reel, project=None, video=None):
                   f'data-duration="{reel.title_end:.3f}" data-track-index="4" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index: 3"></div>') if has_title else ""
     bg = "var(--paper)" if split else "var(--dark)"
     roll = "roll" if split else ""
-    motion = f"<script>{M.runtime()}</script>" if any(p["type"] == "motion" for p in reel.plates) else ""
+    motion = M.scripts([p["graphic"] for p in reel.plates if p["type"] == "motion"]) if any(p["type"] == "motion" for p in reel.plates) else ""
     setup = f'tl.set("#a-roll", {{ x: 0, y: 0, scale: 1, clipPath: "{P.SPLIT["full"]}" }}, 0);' if split else ""
     (out / "index.html").write_text(f"""<!doctype html>
 <html lang="en" data-resolution="portrait">

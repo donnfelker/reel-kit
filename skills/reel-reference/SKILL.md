@@ -15,6 +15,8 @@ description: Build a reel style from a reference reel the user wants to match ("
 
 Outside a video folder everything goes in `--out` (default `./reference-<ref>/`), sheets included.
 
+**This sets the style around the graphics** (captions, title, pace, colors). When what the user likes is the motion graphics themselves ("I want graphics like these"), run `/reel-kit:reel-motion-library` too: it redraws them and builds a set to use in every reel. Its step 2 uses the measurement from step 1 here, so don't measure twice.
+
 **The rule: take the style, never the footage, logos or fonts.** Nothing from the reference is copied into the reel. Colors become theme tokens, fonts become the closest bundled OFL font, layout becomes numbers.
 
 ## 1. Measure
