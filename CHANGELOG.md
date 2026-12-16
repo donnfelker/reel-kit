@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.9.0 (2026-12-15)
+
+- New skill `reel-motion-library`: use your own motion graphics in every reel, or make a set. It copies 3 or 4 graphics from a video you like and plays each copy beside the original, then helps you change them into your own style (or keeps the exact look), offers 30 font pairings plus colors and backgrounds on your own graphics, builds 50 graphics with 5 subagents in parallel, and saves them under a name you choose.
+- A library is a folder in the workspace (`motion/<name>/`): two files per graphic, one that draws it and one that says when to use it. With one in use, `reelkit motion list` and the storyboard pick from it by what is said. The ready-made set stays for everyone else, and older reels and templates still draw.
+- New commands: `reelkit motion new`, `frames`, `compare`, `check`, `page`, `save`, `use`. `check` runs every graphic in Chrome and exits 1 on one that draws differently when the video jumps to a time, leaves its area or breaks a data rule.
+- Style key `motion_library`. talking-head asks once per style where the motion graphics come from, in place of the offer to build templates. `reelkit state` lists the libraries.
+- Motion graphics can use phones, laptops and app screens made with HTML, their own way of leaving, and a background (`background` on the plate). Themes can carry extra colors.
+- `reelkit style export` leaves a motion graphics library out of the pack and says how to send it.
+
 ## 2.8.1 (2026-12-08)
 
 - README: how to add reel-kit in the Claude desktop app through a plugin marketplace, next to the terminal steps.

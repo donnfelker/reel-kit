@@ -28,6 +28,17 @@
 
 30 graphics come ready-made. When none of them fits, Claude builds one for your reel, and you can save it as a template.
 
+### Or make your own set of 50
+
+Show Claude Code a video whose graphics you like, or give it the graphics you already have.
+
+1. **It copies 3 or 4 of them** and plays each copy next to the original, so you can check the match.
+2. **You make them yours.** Change how they look and move, then pick from 30 font pairings, plus colors and backgrounds, all shown on your own graphics. Or keep the exact look.
+3. **It builds 50** in that style: charts, diagrams, app screens, demos, devices, illustrations, text and lists. You keep the ones you like and say what to change.
+4. **It saves them under a name you choose.** Your next reels pick from your set by what you say.
+
+Type `/reel-kit:reel-motion-library` to start.
+
 <p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/mg.still.webp"><img src="docs/readme/mg.webp" width="100%" alt="Four motion graphics playing: files fly into a folder, a map draws itself, documents pop in, and notes land one by one."></picture></p>
 
 ## Install
@@ -185,7 +196,8 @@ Update with `claude plugin update reel-kit`. For local development, point the ma
 | Match a reel's look from a link or file | `reel-reference` |
 | Set up, change, import or export my look | `reel-design-system` |
 | See the ready-made motion graphics in my look (`reelkit motion gallery`) | `reel-kit` |
-| Build a library of motion graphics templates to reuse | `reel-templates` |
+| Make my own set of motion graphics, from a video I like or my own files | `reel-motion-library` |
+| Save plate layouts to reuse, one at a time | `reel-templates` |
 | Trim a raw clip, drop retakes, level the voice | `reel-acut` |
 | Caption style, position, SRT, caption previews | `reel-captions` |
 | See the plan as a contact sheet before anything renders | `reel-storyboard` |
@@ -232,6 +244,7 @@ reelkit state                                          # the state folder in use
   themes/             colors, fonts and layout
   design-system/      DESIGN.md and reference screenshots
   templates/          saved motion-graphic templates
+  motion/<name>/      your own motion graphics libraries
   thumbnails/         cover layouts from reference images
   sfx/                sound effects you added, library.json, SOURCES.md (where each came from, its license)
   eq/                 your own voice EQ presets
@@ -279,6 +292,7 @@ Every stage reads named files and writes named files, so any stage runs alone on
 |---|---|---|---|
 | ingest | talking-head | `reelkit new <clip>` | the video folder, `raw/`, `reel.json` |
 | reference (optional) | `reel-reference` | `reelkit reference <url or file>` | `work/reference/<name>/`, a reference sheet in `review/` |
+| your own graphics (optional) | `reel-motion-library` | `reelkit motion frames`, `compare`, `check`, `page`, `save`, `use` | `motion/<name>/` in the workspace |
 | templates (optional) | `reel-templates` | `reelkit template coverage`, `template gallery`, `template add` | `review/template-gallery.png`, templates in the workspace |
 | A-cut | `reel-acut` | `transcribe`, `paragraphs`, `acut` | `work/acut-norm.mp4`, `work/transcripts/acut.words.json` |
 | audio | `reel-audio` | `voice` | `work/audio/voice.wav` |
@@ -345,7 +359,7 @@ reelkit style export main --author "Your Name"     # writes main.reelstyle.zip
 reelkit style import main.reelstyle.zip --as client-main
 ```
 
-A pack holds the style, its theme and fonts, DESIGN.md, plate templates, added SFX with their sources, the thumbnail style, a custom EQ preset, music, and a manifest with a SHA-256 per file. Fonts, SFX and music go in only with a shareable license or after you confirm you own them (`--confirm-owned <file>`). Learnings, the profile, keys and history never go in. Import never overwrites and refuses a pack that is unsafe or changed.
+A pack holds the style, its theme and fonts, DESIGN.md, plate templates, added SFX with their sources, the thumbnail style, a custom EQ preset, music, and a manifest with a SHA-256 per file. Fonts, SFX and music go in only with a shareable license or after you confirm you own them (`--confirm-owned <file>`). Learnings, the profile, keys and history never go in. Your own motion graphics library doesn't either, because it is code: send its folder separately. Import never overwrites and refuses a pack that is unsafe or changed.
 
 </details>
 <details>
@@ -379,6 +393,7 @@ reel-kit/
   skills/
     talking-head/       the orchestrator; themes/, assets/ (fonts, SFX), scripts/, templates/, references/
     reel-kit/           the reelkit CLI (bin/reelkit, reelkit/*.py), motion/ (the graphics), platforms/, templates/
+    reel-motion-library/ the user's own graphics: how to make them, font pairings, the plan of 50
     reel-design-system/ reel-templates/ reel-reference/ reel-acut/ reel-audio/ reel-captions/ reel-storyboard/
     reel-build/ reel-broll/ reel-cutout/ reel-thumbnail/ reel-publish/
   docs/                 configuration, audio, stages, extending the kit

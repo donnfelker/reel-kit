@@ -20,6 +20,7 @@ KEYS = {     # every style key with its bundled default (None: the stage's own d
     "audience": None,
     "cta": None,                # the same call to action every reel ("Comment GUIDE and I'll send it")
     "motion": "full",           # full (motion graphics) | talking-head (A-roll, title, captions only)
+    "motion_library": None,     # the user's own motion graphics: a name in $STATE/motion/, or a folder; None: the ready-made set
     "broll": "offer",           # offer | none | always
     "hooks": "offer",           # offer | none; hooks come from a hooks recording, else cut from the body
     "title_style": "pinned",    # pinned | intro | none

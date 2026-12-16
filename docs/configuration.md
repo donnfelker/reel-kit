@@ -56,6 +56,7 @@ Any style key below also works in the profile, for profiles made before styles e
 | `audience` | `null` | who they are for |
 | `cta` | `null` | the same call to action on every reel |
 | `motion` | `"full"` | `full` (motion graphics) or `talking-head` (A-roll, title and captions only) |
+| `motion_library` | `null` | your own motion graphics library: a name in the workspace's `motion/`, or a folder. `builtin` or `null` uses the 30 ready-made ones. `reelkit motion use <name>` sets it |
 | `broll` | `"offer"` | `offer`, `none`, `always` |
 | `hooks` | `"offer"` | `offer` or `none`; from a hooks recording, else cut from the body |
 | `title_style` | `"pinned"` | `pinned`, `intro`, `none` |

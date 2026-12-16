@@ -3,10 +3,12 @@
 //   const g = RKMotion.mount(el, spec); g.seek(t)        t in seconds from the plate's start
 // spec: the plate's fields plus "dur", "land" and one "at" per item, all in seconds from the plate's start (motion.py fills them).
 // Colors and fonts come only from the theme: --paper --ink --accent --muted, "Display", "Body". Catalog: catalog.json.
+// A user's own library adds graphics with RKMotion.add(id, make) and draws with the helpers in RKMotion.h (reelkit/library.py).
 // Animation attributes: data-p="at" pop | data-u slide up | data-l slide from the left | data-o fade | data-d="from,to" draw a path
 (function (root) {
 if (root.RKMotion) return;
-const G = {};
+const G = {}, X = [];      // X: CSS added by a library
+let nid = 0;
 const c1 = k => Math.max(0, Math.min(1, k)), lin = c1, eo = k => 1 - Math.pow(1 - c1(k), 3), eio = k => { k = c1(k); return k * k * (3 - 2 * k) },
       bk = k => { k = c1(k) - 1; return 1 + 2.4 * k * k * k + 1.4 * k * k };
 const at = (t, a, b, e = eo) => e((t - a) / Math.max(.001, b - a)), lerp = (a, b, k) => a + (b - a) * k, TAU = Math.PI * 2;
@@ -213,7 +215,8 @@ G['matrix-place'] = p => { const [x0, x1] = p.x || [], [y0, y1] = p.y_axis || []
 /* ---------- engine ---------- */
 
 const CSS = `.rkm{position:absolute;inset:0;width:100%;height:100%;overflow:visible;--rk-soft:color-mix(in srgb,var(--ink) 17%,var(--paper));--rk-tint:color-mix(in srgb,var(--accent) 45%,var(--paper))}
-.rkm .fd{font-family:var(--rk-display,"Display");font-weight:var(--display-weight,800);letter-spacing:-.02em}.rkm .fb{font-family:var(--rk-body,"Body");font-weight:700}
+.rkm .fd{font-family:var(--rk-display,"Display");font-weight:var(--display-weight,800);letter-spacing:-.02em}.rkm .fb{font-family:var(--rk-body,"Body");font-weight:700}.rkm .fm{font-family:var(--rk-mono,"Mono");font-weight:500}
+.rkm .dom{position:relative;width:1080px;height:1920px;box-sizing:border-box}.rkm .dom *{box-sizing:border-box}
 ${['paper', 'ink', 'accent', 'muted'].map(c => [c, `var(--${c})`]).concat([['soft', 'var(--rk-soft)'], ['tint', 'var(--rk-tint)'], ['on', 'var(--rk-on,var(--paper))'], ['w', '#fff'], ['line', 'color-mix(in srgb,var(--ink) 16%,transparent)']]).map(([c, v]) => `.rkm .f-${c},.rkm .c-${c}{fill:${v}}.rkm .s-${c}{fill:none;stroke:${v};stroke-linecap:round}`).join('')}
 .rkm .c-w{filter:drop-shadow(0 3px 10px rgba(0,0,0,.45))}
 .rkm [data-p],.rkm .b,.rkm .bg0,.rkm .cd,.rkm .n3,.rkm .pi{transform-box:fill-box;transform-origin:50% 50%}.rkm .py{transform-box:fill-box;transform-origin:50% 100%}`;
@@ -237,7 +240,7 @@ function fitText(e) {
 
 function mount(el, spec) {
   const make = G[spec.graphic]; if (!make) throw new Error('no motion graphic ' + spec.graphic);
-  const g = make(spec); el.innerHTML = `<svg class="rkm" viewBox="0 0 1080 1920"><style>${CSS}</style><g class="all">${g.html}</g><g opacity="0"><text class="fd pr" font-size="60">Hamburgefonstiv 0123</text><text class="fb pr" font-size="60">Hamburgefonstiv 0123</text></g></svg>`;
+  const g = make(spec); el.innerHTML = `<svg class="rkm" viewBox="0 0 1080 1920"><style>${CSS}${X.join('\n')}</style><g class="all">${g.html}</g><g opacity="0"><text class="fd pr" font-size="60">Hamburgefonstiv 0123</text><text class="fb pr" font-size="60">Hamburgefonstiv 0123</text></g></svg>`;
   const svg = el.firstChild, all = svg.querySelector('.all'), q = {}, $ = s => q[s] || (q[s] = [...all.querySelectorAll(s)]);
   const A = ['p', 'u', 'l', 'o', 'd'].map(k => [k, [...all.querySelectorAll('[data-' + k + ']')].map(e => [e, e.dataset[k].split(',').map(Number)])]);
   // fonts can finish loading after the first layout: when the probe text changes width, measure everything again
@@ -251,7 +254,7 @@ function mount(el, spec) {
       else if (k === 'u' || k === 'l') { const x = at(t, a, a + .45); e.style.transform = k === 'u' ? `translateY(${70 * (1 - x)}px)` : `translateX(${-110 * (1 - x)}px)`; e.style.opacity = x }
       else if (k === 'o') e.style.opacity = at(t, a, a + .3);
       else { const l = e._l || (e._l = e.getTotalLength()), x = at(t, a, v[1], eio); e.style.strokeDasharray = `${l * x} ${l + 99}`; e.style.opacity = x > 0 ? 1 : 0 } }
-    g.seek && g.seek(t, $); const o = at(t, spec.dur - .3, spec.dur - .02, eio); all.style.opacity = t < 0 ? 0 : 1 - o; all.style.transformOrigin = '540px 805px'; all.style.transform = `scale(${1 - .06 * o})` };
+    g.seek && g.seek(t, $); const out = at(t, spec.dur - .3, spec.dur - .02, g.exit ? lin : eio), o = g.exit ? 0 : out; if (g.exit) g.exit(out, $); all.style.opacity = t < 0 ? 0 : 1 - o; all.style.transformOrigin = '540px 805px'; all.style.transform = `scale(${1 - .06 * o})` };
   fit(); seek(0);
   if (document.fonts) document.fonts.ready.then(() => { fit(); seek(last) });
   return { seek, fit: () => { fit(); seek(last) }, svg } }
@@ -260,5 +263,11 @@ function mount(el, spec) {
 function bind(tl, sel, stage, spec, s, e) { const g = mount(document.querySelector(stage), spec), clock = { _t: 0, get t() { return this._t }, set t(v) { this._t = v; g.seek(v) } };
   tl.set(sel, { opacity: 1 }, s); tl.fromTo(clock, { t: 0 }, { t: e - s, duration: e - s, ease: 'none', immediateRender: false }, s); tl.set(sel, { opacity: 0 }, e) }
 
-root.RKMotion = { mount, bind, names: Object.keys(G) };
+// HTML inside a graphic (device frames, app screens): wrap it once. #root of the page is untouched
+const dom = html => `<foreignObject x="0" y="0" width="1080" height="1920" style="overflow:visible"><div class="dom">${html}</div></foreignObject>`;
+const uid = () => 'rk' + (++nid);      // an id for a gradient, mask or clip-path, never the same twice on a page
+
+root.RKMotion = { mount, bind, get names() { return Object.keys(G) }, has: id => id in G,
+  add: (id, make) => { G[id] = make }, css: s => { if (!X.includes(s)) X.push(s) },
+  h: { c1, lin, eo, eio, bk, at, lerp, TAU, esc, dec, num, tx, pan, head, headW, pill, tick, line, hotIndex, maxIndex, along, partial, pop, tones, dom, uid } };
 })(typeof window === 'undefined' ? globalThis : window);
