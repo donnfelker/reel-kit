@@ -61,6 +61,7 @@ The stages below are done with the `reelkit` CLI (`$K`, below) and the focused r
 | 5 (storyboard, title placement, contact sheet) | reel-storyboard | `titlecheck`, `validate`, `sheet` |
 | B-roll | reel-broll | `picture` |
 | Cutouts, split windows | reel-cutout | `scripts/clean_person.py`, `mattecheck` |
+| The user's own motion graphics library (from a video they like, or their own files) | reel-motion-library | `motion frames`, `motion compare`, `motion check`, `motion page`, `motion save`, `motion use` |
 | Template library (drafts, gallery, picks) | reel-templates | `template coverage`, `template gallery`, `template add` |
 | 6 to 9 (build, SFX, captions, render, master) | reel-build | `build`, `render` |
 | Voice chain, levels, broadcast EQ, Auphonic, music, retake matching | reel-audio | `voice`, `loud`, `bands`, `master`, `sfxcheck` |
@@ -141,7 +142,7 @@ Per frame, a pixel is a speck when it is more than 14 levels above its 9 px medi
 | `setup` (first run only): profile, then the design system (use theirs or build one) | Stage 0, reel-design-system | goes straight on once saved |
 | `brief` (only without a confirmed style): the brief questions, saved as a new style | `references/questions.md`, Brief | goes straight on once saved |
 | `acut`: transcribe, cut, level, framing check (report only) | reel-acut | **Stop 1** |
-| `templates` (Full preset, fewer than 6 saved templates, not offered before in this workspace): offer once to build the template library now; on yes, run it | reel-templates | goes straight on (the offer and its answer are recorded in learnings, so it is asked once) |
+| `templates` (Full preset, and `$K style show` has no `motion_library`): ask once where the motion graphics come from (`references/questions.md`, Motion graphics library). The answer is saved as the style's `motion_library`, so it is never asked again | reel-motion-library (reel-templates only when the user asks for templates) | goes straight on; with "make my own set", after the library is saved, or right away when the user wants this reel first |
 | `audio`: voice chain to `work/audio/voice.wav` with the Stop 1 choice, `$K verify audio` | reel-audio | goes straight on |
 | `captions`: group and time the A-cut words in the chosen style, write captions.json and the SRT | reel-captions | goes straight on |
 | `hooks` (style `hooks` is `offer`): cut from the hooks recording, else from the body, and rank | `references/stages.md` Stage 10 | goes straight on |
@@ -156,7 +157,7 @@ Per frame, a pixel is a speck when it is more than 14 levels above its 9 px medi
 1. Design system loaded (or set up on the first run) and its theme applied.
 2. A-cut: transcribe (word-level `words.json` and readable `transcript.md`, for the raw clip and again for the A-cut), drop retakes, keep pauses at 0.6 s, level the dialogue to -14 LUFS, check framing and report it (move the video only after the user approves).
 3. The style is loaded, or the brief runs once (motion graphics or talking head only, and the rest) and is saved as a style.
-4. Storyboard: one scene per beat, each plate classified (listicle, quote, stat, chart, progress, comparison, definition, process, screenshot, code, cta, hook), saved templates reused, then a ready-made motion graphic picked by what the line means (`$K motion list`), title placement checked, contact sheet made and shown.
+4. Storyboard: one scene per beat, each plate classified (listicle, quote, stat, chart, progress, comparison, definition, process, screenshot, code, cta, hook), then a motion graphic picked by what the line means (`$K motion list`: the user's own library when they have one, else the ready-made set) or a saved template reused, title placement checked, contact sheet made and shown.
 5. Build: motion plates (Full), SFX on every plate in and out (Full), captions, the title in the chosen style (and its exit whoosh if it leaves early).
 6. Voice chain, render, mix of voice + SFX + music, two-sided SFX check, a master per platform (-14 LUFS, -1.0 dBTP), QA and frame grid.
 7. Offer to save the plates the user liked as templates.
@@ -193,6 +194,7 @@ Everything a later run reuses is in `$STATE` (`$K state` lists it). Write to it 
 | Corrections and confirmed choices | `learnings.md` | the moment the user corrects something | every stage |
 | One line per finished reel (options, templates used and saved, what changed) | `projects.jsonl` | the `record` stage | Stage 0 (last 5), retro |
 | Styles: the brief answers (platforms, captions, layout, title style, SFX level, music, thumbnail, audio, CTA, hooks, B-roll), `confirmed` | `styles/<name>/style.json`; `default_style` and `stops` in `profile.json` | the brief; confirmed after the first approved reel | Stage 0, every stage |
+| Motion graphics library (the graphics, when to use each, their theme) | `motion/<name>/`; the style's `motion_library` | reel-motion-library, after the user approves the set | storyboard, build |
 | Plate templates (listicle, quote, stat, progress...) | `templates/<name>.json` | reel-templates (the library, built once), and Stop 3 after the user says yes | storyboard |
 | Added sound effects and their licenses | `sfx/`, `sfx/SOURCES.md` | when a new sound is added | build |
 

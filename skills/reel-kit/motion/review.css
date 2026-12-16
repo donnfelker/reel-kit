@@ -1,0 +1,31 @@
+/* The motion graphics review page (library.py page). --h: frame height kept on a tile; --w: smallest tile width. */
+:root { color-scheme: light }
+body { margin: 0; background: #f4f4f2; color: #111; font: 16px/1.45 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; padding: 28px 28px 120px }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px }
+h2 { font-size: 20px; margin: 34px 0 10px }
+.lead { margin: 0 0 18px; max-width: 70ch }
+.g { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--w)), 1fr)); gap: 22px 18px }
+.t { margin: 0; min-width: 0 }
+.pair { display: flex; gap: 8px }
+.pair > * { flex: 1 1 0; min-width: 0 }
+.pair > :only-child { max-width: 420px }
+.f { position: relative; overflow: hidden; border-radius: 10px; background: var(--dark) center/cover; aspect-ratio: 1080 / var(--h) }
+.f video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover }
+.stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0 }
+.tag { position: absolute; left: 8px; top: 8px; z-index: 9; background: #111; color: #fff; font-size: 13px; font-weight: 700; padding: 3px 8px; border-radius: 6px }
+.n { font-weight: 700; margin-top: 8px; overflow-wrap: anywhere }
+.d { color: #4d4d4d; font-size: 14px }
+.keep { display: flex; gap: 8px; align-items: center; margin-top: 8px; min-height: 32px; font-weight: 600 }
+.keep input { width: 20px; height: 20px }
+.note { width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid #8d8d88; border-radius: 8px; background: #fff; color: #111 }
+button { font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; padding: 8px 14px; border-radius: 8px; border: 2px solid #c9c9c4; background: #fff; color: #111; cursor: pointer }
+button.on, #go { border-color: #111; background: #111; color: #fff }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #1a66ff; outline-offset: 2px }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px }
+.pick { width: 100%; margin-top: 8px }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #fff; border-top: 1px solid #ccc; padding: 12px 28px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+.bar textarea { flex: 1 1 240px; min-width: 0; height: 44px; box-sizing: border-box; font: 14px Menlo, monospace; padding: 10px }
+.sheet { padding: 20px }
+.sheet .g { grid-template-columns: repeat(2, 1fr); gap: 14px }
+.sheet .f { border-radius: 0 }
+@media (max-width: 600px) { body { padding: 18px 14px 150px } .bar { padding: 10px 14px } }

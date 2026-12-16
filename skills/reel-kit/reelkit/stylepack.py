@@ -215,6 +215,13 @@ def export(name, out=None, author=None, owned=()):
         if f.is_file():
             pk.add(f"thumbnails/{f.name}", _strip_secrets(load(f)))
 
+    # a motion graphics library is code, so it isn't packed: the pack falls back to the ready-made set and says so
+    lib = st.pop("motion_library", None)
+    if lib and lib != "builtin":
+        from .motion import lib_path
+        pk.left_out.append({"file": str(lib_path(lib)), "what": "motion graphics library", "license": "-",
+                            "fix": f"send that folder too; they put it in motion/ in their state folder and run `reelkit motion use {pathlib.Path(lib).name}`"})
+
     # voice preset (a custom $STATE/eq/<name>.txt)
     pre = (st.get("audio") or {}).get("preset")
     if pre and (core.STATE / "eq" / f"{pre}.txt").is_file():

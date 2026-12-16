@@ -189,14 +189,14 @@ def probe(path):
     return out
 
 
-def chrome_shot(html, png, w=W, h=H, budget=3000):
+def chrome_shot(html, png, w=W, h=H, budget=3000, flags=()):
     """Screenshot a local HTML file with headless Chrome. Fonts need the budget to load."""
     if not CHROME:
         die("no Chrome or Chromium found; install one or set CHROME=/path/to/chrome (`reelkit doctor` checks)")
     html = pathlib.Path(html).resolve()
     png = pathlib.Path(png).resolve()
     sh([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
-        f"--virtual-time-budget={budget}", f"--window-size={w},{h}", f"--screenshot={png}", html.as_uri()],
+        *flags, f"--virtual-time-budget={budget}", f"--window-size={w},{h}", f"--screenshot={png}", html.as_uri()],
        quiet=True, capture_output=True)
     return png
 

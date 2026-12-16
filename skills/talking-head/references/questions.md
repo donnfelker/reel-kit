@@ -58,6 +58,16 @@ Stop 1 is: approve the cut, pick the take, hear the voice chain. Ask only these,
 
 Approval of the cut itself is the first line of the stop message ("Approve the cut, or tell me what to change"), not a question in the bank.
 
+## Motion graphics library (the `templates` stage, after Stop 1)
+
+Ask once per style, only with the Full preset and no `motion_library` in the style. Skip it when the user already named a library or a video they like. First look at `motion_libraries` in `$K state`: each saved one becomes an option ("Use <name>: <n> graphics, <fonts>").
+
+| Header | Question (with context) | Options (label: description) | Writes |
+|---|---|---|---|
+| Graphics set | "Where should your motion graphics come from? (the charts, lists and numbers that come in while you talk)" | **Use the ready-made ones**: 30 graphics in your fonts and colors. Nothing to set up. / **Make my own set**: show me a video whose graphics you like. I copy a few, we change them into your style, then I build 50 you can use in every reel. You can finish this reel with the ready-made ones first. / **I already have my own**: tell me where the files are. | `motion_library`: `builtin` or the library's name (`$K motion use <name> --style <style>`) |
+
+"Make my own set" and "I already have my own" run `/reel-kit:reel-motion-library`. When the user wants this reel first, build it with the ready-made set, leave `motion_library` unset, and ask again on the next reel.
+
 ## Other stops
 
 - **Stop 2 (Storyboard):** the title text and the hook are proposed from the transcript and approved here, with the storyboard. "What should the title say? (exact words and capitalization)": the proposed title first, then 1 or 2 more from the transcript; "Other" to type it (skip when the title style is none). "Which hook opens the reel?": the proposed hook first, the others, and **No hook** (only when the style's `hooks` is `offer`). Then "Approve the storyboard?" (**Approve and build** / **Change something**: say which frame). Open questions from `reel.json` → `questions` each become their own question with options.

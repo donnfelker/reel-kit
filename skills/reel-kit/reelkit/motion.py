@@ -5,11 +5,16 @@
 
 motion/catalog.json names every graphic with when to use it, its fields and an example; motion/motion.js draws them.
 The contact sheet and the build run the same motion.js, so the approved frame is the rendered one.
-Cues: each item's "at" is the word it lands on, "land" is the payoff. Both default to an even spread over the plate."""
-import functools, json
-from .core import KIT, H, load
+Cues: each item's "at" is the word it lands on, "land" is the payoff. Both default to an even spread over the plate.
+
+A user's own library ($STATE/motion/<name>/, library.py) replaces the ready-made set when the reel, its style or the
+profile names one in "motion_library": `motion list` shows only the library's graphics. A plate can still name a
+ready-made graphic, so reels and templates made before the library keep working."""
+import functools, json, pathlib, re
+from .core import KIT, STATE, H, die, find_root, load
 
 DIR = KIT / "motion"
+LIBS = STATE / "motion"
 BOX = (60, 395, 960, 825)     # x, y, w, h every graphic is drawn inside, in frame px
 ENTER, EXIT = 0.35, 0.3
 CELLS = {"top-left", "top-right", "bottom-left", "bottom-right"}
@@ -17,13 +22,94 @@ NUMBERS = {"value", "from", "to", "of", "min", "max", "lead"}
 
 
 @functools.lru_cache(None)
-def catalog():
+def builtin():
     return load(DIR / "catalog.json")
 
 
+_PICKED = []          # --library on the command line
+
+
+def lib_path(name):
+    """A library by name in $STATE/motion/, or a folder anywhere when name is a path."""
+    p = pathlib.Path(name).expanduser()
+    return p.resolve() if len(p.parts) > 1 else LIBS / name
+
+
+def pick(name):
+    """Use this library for the rest of the command, whatever the reel says. "builtin" is the ready-made set."""
+    _PICKED[:] = [name]
+    for f in (library, catalog, graphics):
+        f.cache_clear()
+
+
 @functools.lru_cache(None)
-def runtime():
-    return (DIR / "motion.js").read_text()
+def library():
+    """library.json of the library in use plus its "dir", or None for the ready-made set."""
+    from .style import get
+    root = find_root()
+    name = _PICKED[0] if _PICKED else get(load(root / "reel.json") if root else {}, "motion_library")
+    if name in (None, "", "builtin"):
+        return None
+    d = lib_path(name)
+    if not (d / "library.json").exists():
+        die(f"no motion graphics library {name!r} ({d / 'library.json'} is missing); `reelkit state` lists them")
+    return {**load(d / "library.json"), "dir": d}
+
+
+DEFAULTS = {"group": "Library", "category": "other", "shows": "", "use_when": "", "listen_for": [], "not_when": "", "fields": {}, "example": {}}
+
+
+def entry(file):
+    """One library graphic's <id>.json with the keys every reader expects."""
+    from .templates import CATEGORIES
+    g = {"name": file.stem, **DEFAULTS, **load(file)}
+    if g["category"] not in CATEGORIES:
+        g["category"] = "other"
+    if g.get("items"):
+        g["items"] = {"min": 1, "max": 12, "requires": [], "label_max": 24, "fields": {}, **g["items"]}
+    return g
+
+
+@functools.lru_cache(None)
+def graphics():
+    """The library's own graphics, {} when the ready-made set is in use."""
+    lib = library()
+    return {f.stem: entry(f) for f in sorted((lib["dir"] / "graphics").glob("*.json"))} if lib else {}
+
+
+@functools.lru_cache(None)
+def catalog():
+    """What the storyboard picks from: the library's graphics when one is in use (plus the ready-made ones when its
+    library.json says "builtin": true), else the ready-made set."""
+    lib = library()
+    return {**(builtin() if not lib or lib.get("builtin") else {}), **graphics()}
+
+
+def find(name):
+    """A graphic by id: the library's, else the ready-made one. None when neither has it."""
+    return graphics().get(name) or builtin().get(name)
+
+
+def kind(name):
+    """The ready-made graphic whose data rules and sounds apply: its own id, or a library graphic's "like"."""
+    return graphics()[name].get("like") if name in graphics() else name
+
+
+def js(file):
+    return re.sub(r"</(?=script)", r"<\\/", pathlib.Path(file).read_text(), flags=re.I)
+
+
+def scripts(names=()):
+    """The <script> tags that draw these graphics: the engine, then the library's base.js and one file per graphic.
+    Each file gets its own tag, so a mistake in one can't stop the rest."""
+    lib, files = library(), [DIR / "motion.js"]
+    mine = [n for n in dict.fromkeys(names) if n in graphics()]
+    if mine:
+        files += [f for f in [lib["dir"] / "base.js"] if f.exists()] + [lib["dir"] / "graphics" / f"{n}.js" for n in mine]
+    for f in files:
+        if not f.exists():
+            die(f"motion graphics library: {f} is missing")
+    return "".join(f"<script>{js(f)}</script>" for f in files)
 
 
 def listing(group=None, category=None):
@@ -34,8 +120,8 @@ def listing(group=None, category=None):
 
 
 def show(name):
-    g = catalog()[name]
-    return {"graphic": name, **g, "plate": {"id": "...", "type": "motion", "graphic": name, "category": g["category"], "s": "@word", "e": "@word+1", **g["example"]}}
+    g = find(name)
+    return {"graphic": name, **{k: v for k, v in g.items() if k not in ("source", "timing")}, "plate": {"id": "...", "type": "motion", "graphic": name, "category": g["category"], "s": "@word", "e": "@word+1", **g["example"]}}
 
 
 # ---------- times ----------
@@ -80,7 +166,7 @@ def validate(p):
     """(errors, warnings) for one motion plate. Errors: it can't be drawn, or it would show something wrong."""
     errs, warns, me = [], [], f"plate {p['id']}"
     name = p.get("graphic")
-    g = catalog().get(name)
+    g = find(name)
     if not g:
         return [f"{me}: graphic {name!r} is not in the catalog (`reelkit motion list`)"], []
     me += f" ({name})"
@@ -93,7 +179,7 @@ def validate(p):
         if p[f] is not None and not _num(p[f]):
             errs.append(f"{me}: {f} must be a number, not {p[f]!r} (units go in prefix or suffix)")
     spec, items = g.get("items"), p.get("items") or []
-    known = {"id", "type", "graphic", "template", "category", "s", "e", "land", "items", "slides", "sheet_at", "sfx", "y", "scale", "name", "description", "_auto"}
+    known = {"id", "type", "graphic", "template", "category", "s", "e", "land", "items", "slides", "sheet_at", "sfx", "y", "scale", "name", "description", "background", "_auto"}
     for f in sorted(set(p) - known - set(g.get("fields", {}))):
         warns.append(f"{me}: {f!r} is not a field of this graphic and is ignored (`reelkit motion show {name}`)")
     if spec:
@@ -103,7 +189,7 @@ def validate(p):
             want = spec["min"] if spec["min"] == spec["max"] else f"{spec['min']} to {spec['max']}"
             errs.append(f"{me}: has {len(items)} items, needs {want}")
         longest = spec["label_max"]
-        if name in ("bars-grow", "line-climb") and len(items) > 1:      # one label per column: more columns, shorter labels
+        if kind(name) in ("bars-grow", "line-climb") and len(items) > 1:      # one label per column: more columns, shorter labels
             longest = min(longest, int((832 / len(items) - 10) / 17))
         for k, it in enumerate(items):
             for f in spec["requires"]:
@@ -119,7 +205,7 @@ def validate(p):
                     warns.append(f"{me}: item {k + 1} {f} is {len(str(it[f]))} characters; over {cap} it shrinks and gets hard to read on a phone")
             if not p["s"] - 0.01 <= it["at"] <= p["e"] - EXIT + 0.01:
                 errs.append(f"{me}: item {k + 1} lands at {it['at']:.2f} s, outside the plate ({p['s']:.2f} to {p['e'] - EXIT:.2f} s)")
-        if name == "bars-grow" and all(_num(it.get("value")) for it in items):
+        if kind(name) == "bars-grow" and all(_num(it.get("value")) for it in items):
             wide = max(len(f"{p.get('prefix') or ''}{it['value']:,}{p.get('suffix') or ''}") for it in items)
             if items and wide > 832 / len(items) / 22:
                 warns.append(f"{me}: the values are too wide for {len(items)} bars; use round numbers with a suffix (124 and k, not 123,456)")
@@ -136,7 +222,10 @@ def validate(p):
     if p["e"] - p["s"] < need:
         warns.append(f"{me}: on screen {p['e'] - p['s']:.2f} s; {need:.1f} s or more reads better with {len(items) or 'this'} {'items' if items else 'value'}")
     if not errs:
-        errs += [f"{me}: {m}" for m in _rules(name, p, items)]
+        try:
+            errs += [f"{me}: {m}" for m in _rules(kind(name), p, items)]
+        except (KeyError, TypeError) as e:      # only a library graphic can get here
+            errs.append(f"{me}: is marked like {kind(name)} but its data has no {e}; use that graphic's field names, or drop \"like\"")
     return errs, warns
 
 
@@ -198,10 +287,15 @@ def _rules(name, p, I):
 
 # ---------- place ----------
 
+def area(p):
+    """The box a graphic is drawn in: BOX, or a library graphic's own "box"."""
+    return tuple((find(p.get("graphic")) or {}).get("box") or BOX)
+
+
 def place(reel, p):
-    """(shift, scale) that puts BOX clear of the title and the captions. "y" (top px) and "scale" on the plate win."""
+    """(shift, scale) that puts the graphic's box clear of the title and the captions. "y" (top px) and "scale" on the plate win."""
     from . import layout as L, title as T
-    x, y, w, h = BOX
+    x, y, w, h = area(p)
     lay = L.resolve(reel)
     z = lay["zones"]
     top, bot = z["top"]["hard"], H - z["bottom"]["hard"]
@@ -224,7 +318,7 @@ def place(reel, p):
 
 def box(reel, p):
     ny, k = place(reel, p)
-    x, _, w, h = BOX
+    x, _, w, h = area(p)
     return {"x": round(x + w * (1 - k) / 2), "y": ny, "w": round(w * k), "h": round(h * k)}
 
 
@@ -237,6 +331,8 @@ def spec(p):
     """The plate as motion.js reads it: times in seconds from the plate's start."""
     d = {k: v for k, v in p.items() if k not in SKIP and not k.startswith("_")}
     d["dur"], d["land"], d["auto"] = round(p["e"] - p["s"], 3), round(p["land"] - p["s"], 3), p.get("_auto", True)
+    if p["graphic"] in graphics() and library().get("background"):      # the library's usual background, unless the plate names one
+        d.setdefault("background", library()["background"])
     if "items" in d:
         d["items"] = [dict(it, at=round(it["at"] - p["s"], 3)) for it in d["items"]]
     return json.dumps(d, ensure_ascii=False).replace("</", "<\\/")
@@ -244,13 +340,13 @@ def spec(p):
 
 def html_for(p, reel, static=False, t=None):
     ny, k = place(reel, p)
-    x, y, w, _ = BOX
+    x, y, w, _ = area(p)
     tf = f"transform: translate({540 * (1 - k):.1f}px, {ny - y * k:.1f}px) scale({k:.4f}); transform-origin: 0 0"
     div = (f'<div id="{p["id"]}" class="motion" data-layout-allow-overflow data-layout-allow-overlap{"" if static else " style=" + chr(34) + "opacity: 0" + chr(34)}>'
            f'<div class="stage" style="{tf}"></div></div>')
     if not static:
         return div
-    return div + f'<script>{runtime()}</script><script>RKMotion.mount(document.querySelector("#{p["id"]} .stage"), {spec(p)}).seek({t - p["s"]:.3f});</script>'
+    return div + scripts([p["graphic"]]) + f'<script>RKMotion.mount(document.querySelector("#{p["id"]} .stage"), {spec(p)}).seek({t - p["s"]:.3f});</script>'
 
 
 def js_for(p):
@@ -260,8 +356,8 @@ def js_for(p):
 def sfx_for(p):
     """In, out, a pop per item that lands after the entrance, and one on the payoff."""
     ev = [(p["s"] - 0.08, "w8"), (p["e"] - 0.15, "w1")]
-    g, n = catalog()[p["graphic"]], 0
-    if p["graphic"] not in ("bars-race", "stack-shift", "line-climb", "lines-cross"):     # their items move together
+    g, n = find(p["graphic"]), 0
+    if kind(p["graphic"]) not in ("bars-race", "stack-shift", "line-climb", "lines-cross"):     # their items move together
         for it in p.get("items", []):
             if it.get("sfx") is not False and it["at"] - p["s"] > 0.3:
                 ev.append((it["at"], f"pop{min(n, 4)}")); n += 1

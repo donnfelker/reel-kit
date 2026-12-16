@@ -2,6 +2,8 @@
 
 The kit has ready-made motion graphics: charts, lists, numbers, steps and comparisons. Each takes the reel's own words and numbers, lands each part on a spoken word, and draws in the user's theme. They are a starting set, not a limit: saved templates come first, and a `board` covers anything no graphic fits.
 
+**When the user has their own library** (`motion_library` in the style, the profile or `reel.json`), `$K motion list` shows that library's graphics and the table below doesn't apply. Choose the same way, from its `use_when`, `listen_for` and `not_when`. Everything else on this page (thin data, timing, how many, checks) holds for both. Making or changing a library: `/reel-kit:reel-motion-library`.
+
 `K=${CLAUDE_PLUGIN_ROOT}/skills/reel-kit/bin/reelkit`. Run from the video folder.
 
 ```sh
