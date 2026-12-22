@@ -25,7 +25,9 @@ skills/<skill>/scripts/         executable helpers
 skills/talking-head/themes/     the bundled `clean` theme (schema for every theme)
 skills/talking-head/assets/     bundled OFL fonts and SFX
 skills/reel-kit/reelkit/        the CLI: core.py (paths, state, SFX lookup), cli.py (commands), one module per stage
+skills/reel-kit/schemas/        JSON Schemas for the files the kit writes; keep them no stricter than the code
 scripts/validate.py             run before every commit
+tests/                          pytest; the media tests need ffmpeg and ffprobe
 ```
 
 ## Paths inside skills
@@ -39,6 +41,7 @@ scripts/validate.py             run before every commit
 ```sh
 python3 scripts/validate.py                     # frontmatter, manifests, portability, private terms, Python syntax
 python3 skills/reel-kit/bin/reelkit --help      # CLI loads
+python3 -m pytest tests                         # needs pytest and jsonschema; skips the media tests without ffmpeg and ffprobe
 REEL_KIT_HOME=$(mktemp -d) python3 skills/reel-kit/bin/reelkit themepreview clean   # render check with a clean state
 ```
 

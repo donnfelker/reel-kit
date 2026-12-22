@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "work/<acut>.keep.json",
+  "description": "The ranges an A-cut was made from, in play order. Written by `reelkit acut`.",
+  "type": "object",
+  "required": ["inputs", "keep"],
+  "properties": {
+    "inputs": {"type": "array", "items": {"type": "string"}, "description": "The raw clips."},
+    "mode": {"type": "string", "description": "silence or paragraph."},
+    "keep": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["in", "start", "end"],
+        "properties": {
+          "in": {"type": "integer", "minimum": 0, "description": "Index into inputs."},
+          "start": {"type": "number", "description": "Seconds in that clip."},
+          "end": {"type": "number"},
+          "gain_db": {"type": "number"}
+        }
+      }
+    }
+  }
+}

@@ -29,14 +29,14 @@ description: Turn an approved reel storyboard into a HyperFrames project and ren
    ```
    This runs, in order:
    1. `hyperframes check` (stops on errors, prints warnings).
-   2. The picture render to `work/renders/picture_<TS>.mp4`.
+   2. The picture render to `work/renders/picture_<TS>.mp4`, and `picture_<TS>.json` with the hash of every file it was drawn from.
    3. The mix (reel-audio): `work/audio/voice.wav` + the SFX stem + the music stem, summed into `work/renders/mix_<TS>.wav`.
    4. The two-sided SFX check on that mix: every sound audible, and under the voice by its placed margin ± 3 dB.
    5. A master per platform: `work/renders/<name>_ig-master_<TS>.mp4` and `.wav` (and `_yt-` when YouTube is a platform).
    6. QA: length, audio not longer than video, last frame not black.
    7. A frame grid in `review/`.
 
-   Only the SFX level, music or voice changed? `$K build`, then `$K render --name <name> --picture work/renders/picture_<TS>.mp4` skips the picture render.
+   Only the SFX level, music or voice changed? `$K build`, then `$K render --name <name> --picture work/renders/picture_<TS>.mp4` skips the picture render. It stops and lists what changed when the picture no longer matches the build, or when the render has no `picture_<TS>.json` (made before 2.9.2): render once without `--picture`.
 
    A 48 s reel with 18 SFX takes under a minute end to end.
 4. **Run the checks:** `$K verify build` after `$K build` (assets, plates, HyperFrames check), then `$K verify master` and `$K verify render` after the render (loudness, true peak, length, 1080x1920 at 30 fps, frame count, black and frozen frames, SFX audible). Passing is `0 failed` on each; Stop 3 is never shown with a failure. Then check the report and the grid yourself:

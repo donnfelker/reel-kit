@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "reel.json",
+  "description": "One reel's settings and state, at the top of the video folder. A null counts as not set. Keys not listed here are allowed.",
+  "type": "object",
+  "properties": {
+    "slug": {"type": "string"},
+    "folder_layout": {"enum": [1, 2], "description": "2: the current layout. 1: a folder from before 2.0 (see paths)."},
+    "created": {"type": "string"},
+    "raw": {"type": "array", "items": {"type": "string"}},
+    "ingest": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file"],
+        "properties": {
+          "file": {"type": "string"},
+          "from": {"type": "string"},
+          "size": {"type": "integer"},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "how": {"enum": ["moved", "copied"]}
+        }
+      }
+    },
+    "workspace": {"type": ["string", "null"]},
+    "paths": {
+      "type": ["object", "null"],
+      "description": "Folder names that differ from the current layout, written by `reelkit migrate`.",
+      "additionalProperties": {"type": "string"}
+    },
+    "status": {
+      "type": ["object", "null"],
+      "properties": {
+        "stage": {"type": "string"},
+        "waiting_on": {"type": ["string", "null"]},
+        "updated": {"type": "string"},
+        "end": {"type": ["string", "null"]}
+      }
+    },
+    "style": {"type": ["string", "null"]},
+    "theme": {"type": ["string", "null"]},
+    "title": {"type": ["string", "null"]},
+    "title_html": {"type": ["string", "null"]},
+    "title_style": {"enum": ["pinned", "intro", "none", null]},
+    "title_y": {"type": ["number", "string", "null"]},
+    "title_size": {"type": ["number", "string", "null"]},
+    "title_end": {"type": ["number", "string", "null"], "description": "Seconds or a word anchor. null keeps the title for the whole reel."},
+    "title_sfx": {"type": ["boolean", "null"]},
+    "acut": {"type": ["string", "null"]},
+    "scenes": {"type": ["string", "null"]},
+    "transcript": {"type": ["string", "null"]},
+    "duration": {"type": ["number", "string", "null"]},
+    "captions": {"type": ["string", "object", "null"], "description": "A caption style, or the caption settings."},
+    "caption_words": {"type": ["number", "string", "null"]},
+    "caption_y": {"type": ["number", "string", "null"]},
+    "captions_during_title": {"type": ["boolean", "null"]},
+    "card_y": {"type": ["number", "string", "null"]},
+    "keys": {"type": "array", "items": {"type": "string"}},
+    "word_fixes": {"type": ["object", "null"], "additionalProperties": {"type": "string"}},
+    "band": {"type": ["object", "null"]},
+    "layout": {"type": ["object", "null"]},
+    "platforms": {"type": ["array", "null"], "items": {"type": "string"}},
+    "safe_zone": {"type": ["string", "null"]},
+    "audio": {"type": ["object", "null"], "description": "Audio settings for this reel: provider, preset, sfx_level, sfx_budget, music and the loudness targets."},
+    "sfx_roles": {"type": ["object", "null"]},
+    "checks": {"enum": ["full", "essential", "off", null]},
+    "questions": {"type": ["array", "null"]},
+    "posted": {"type": ["object", "null"]}
+  }
+}

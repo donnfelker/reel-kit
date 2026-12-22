@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "work/renders/picture_<timestamp>.json",
+  "description": "What picture_<timestamp>.mp4 was rendered from. Written by `reelkit render`. --picture reuses the video only while this matches the build.",
+  "type": "object",
+  "required": ["version", "sha256", "hyperframes", "index_sha256", "picture_hash", "video", "duration", "theme", "title_end", "files"],
+  "properties": {
+    "version": {"const": 1},
+    "sha256": {"$ref": "#/$defs/sha256", "description": "The rendered video."},
+    "hyperframes": {"type": "string"},
+    "index_sha256": {"$ref": "#/$defs/sha256", "description": "index.html as built."},
+    "picture_hash": {"type": ["string", "null"]},
+    "video": {"type": "string"},
+    "duration": {"type": "number"},
+    "theme": {"type": "string"},
+    "title_end": {"type": ["number", "null"]},
+    "files": {
+      "type": "object",
+      "description": "SHA-256 of each project file the picture is drawn from. index.html is hashed without its SFX and music tags.",
+      "required": ["index.html"],
+      "additionalProperties": {"$ref": "#/$defs/sha256"}
+    }
+  },
+  "$defs": {"sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+}

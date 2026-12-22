@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "work/project/build.json",
+  "description": "What `reelkit build` made. render, verify and sfxcheck read it. Older builds have no picture_hash, and none of the audio keys from voice on.",
+  "type": "object",
+  "required": ["video", "duration", "theme", "caption_groups", "plates", "title_end", "sfx"],
+  "properties": {
+    "video": {"type": "string", "description": "The A-roll or the baked picture track, relative to the project."},
+    "duration": {"type": "number"},
+    "theme": {"type": "string"},
+    "picture_hash": {"type": ["string", "null"], "description": "What work/picture.mp4 was baked from. null when the A-cut is used as it is."},
+    "caption_groups": {"type": "integer"},
+    "plates": {"type": "array", "items": {"type": ["string", "integer"]}},
+    "title_end": {"type": ["number", "null"]},
+    "sfx": {"type": "array", "items": {"$ref": "#/$defs/sound"}},
+    "voice": {"type": "string", "description": "The voice track, relative to the video folder."},
+    "voice_lufs": {"type": "number"},
+    "sfx_level": {"type": ["string", "number"]},
+    "sfx_under_db": {"type": ["number", "null"]},
+    "sfx_budget": {"type": "integer"},
+    "sfx_stem": {"type": ["string", "null"]},
+    "music_stem": {"type": ["string", "null"]},
+    "sfx_dropped": {"type": "array", "items": {"$ref": "#/$defs/sound"}},
+    "sfx_over_budget": {"type": ["array", "null"], "items": {"type": "number"}},
+    "index_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "index.html as built. Another hash means it was edited by hand."}
+  },
+  "$defs": {
+    "sound": {
+      "type": "object",
+      "required": ["t", "name"],
+      "properties": {
+        "t": {"type": "number"},
+        "name": {"type": "string"},
+        "kind": {"type": "string"},
+        "why": {"type": "string"},
+        "auto": {"type": "boolean"},
+        "gain_db_applied": {"type": "number"},
+        "under_db": {"type": "number"},
+        "dropped": {"type": "string"}
+      }
+    }
+  }
+}

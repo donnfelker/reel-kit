@@ -72,7 +72,7 @@ def build(reel, project=None, video=None):
     voice = reel.p.audio / "voice.wav"
     if not voice.exists():
         print(f"warn: no {voice.relative_to(reel.root)} (run `reelkit voice`); placing SFX against the A-cut audio")
-        voice = reel.acut
+        voice = A.acut_audio(reel.p)
     voice_i = A.stereo_i(voice)
     ev = S.events(reel) if under is not None else []
     kept, dropped, over = S.budget(ev, int(st["sfx_budget"]))

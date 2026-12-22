@@ -1,5 +1,6 @@
 """A-cut: paragraph finder + retake draft, then keep list -> concat filter -> acut.mp4 -> acut-norm.mp4 -> transcript,
 with the word diff, tail and stream-length checks. Never overwrites: a second build becomes acut-v2.mp4.
+Each MP4 has a WAV beside it (acut.wav, acut-norm.wav): the same audio before AAC, which the voice chain reads.
 
 keep_config.json:
 {
@@ -225,7 +226,7 @@ def _filter(keep, fade):
         a.append(f"[{i}:a:0]atrim=start={s}:end={e},asetpts=PTS-STARTPTS,aresample=48000,{vol}"
                  f"afade=t=in:d={f},afade=t=out:st={max(0, d - f):.3f}:d={f}[a{n}]")
         cat.append(f"[v{n}][a{n}]")
-    return ";".join(v + a) + ";" + "".join(cat) + f"concat=n={len(keep)}:v=1:a=1[v][a]"
+    return ";".join(v + a) + ";" + "".join(cat) + f"concat=n={len(keep)}:v=1:a=1[v][c];[c]asplit[a][pcm]"
 
 
 def _next_name(work, base="acut"):
@@ -242,8 +243,9 @@ def build(cfg_path, name=None, transcribe=True):
     work = root / "work"
     keep = keep_list(c, work)
     name = name or _next_name(work)
-    if (work / f"{name}.mp4").exists():
-        die(f"work/{name}.mp4 exists; pick another --name")
+    for f in (f"{name}.mp4", f"{name}.wav", f"{name}-norm.wav"):
+        if (work / f).exists():
+            die(f"work/{f} exists; pick another --name")
     dump(work / f"{name}.keep.json", {"inputs": c["inputs"], "mode": c["mode"],
                                       "keep": [{"in": i, "start": s, "end": e, "gain_db": g} for i, s, e, g in keep]})
     flt = work / f"{name}_filter.txt"
@@ -252,7 +254,8 @@ def build(cfg_path, name=None, transcribe=True):
     total = sum(e - s for _, s, e, _ in keep)
     print(f"{len(keep)} ranges, {total:.2f} s ({c['mode']} mode)")
     ffmpeg(*ins, "-/filter_complex", flt, "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "18", "-g", "30", "-r", "30",
-           "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", work / f"{name}.mp4")
+           "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", work / f"{name}.mp4",
+           "-map", "[pcm]", "-c:a", "pcm_f32le", work / f"{name}.wav")     # one graph: the concat pads audio at the joins
     gains = len(c["inputs"]) > 1 or any(g for *_, g in keep)
     out = audio.dialogue_norm(work / f"{name}.mp4", work / f"{name}-norm.mp4", fixed=gains)
     rep = {"acut": str(out.relative_to(root)), "ranges": len(keep), "length": probe(out)["duration"], "loudness": audio.loudness(out)}

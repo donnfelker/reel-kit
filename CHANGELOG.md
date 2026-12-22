@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.9.2 (2026-12-22)
+
+- `reelkit render --picture` checks that the picture still matches the build. Each picture render now has a `picture_<ts>.json` beside it with the hash of every file it was drawn from. A changed title, caption, plate, font or video stops the command and is named. A new SFX level, music or voice still reuses the picture. Renders made before this version have no such file: render once without `--picture`.
+- The voice is AAC-compressed once, in the master. `reelkit acut` writes the A-cut audio as 48 kHz PCM beside each MP4 (`acut.wav`, `acut-norm.wav`), from the same cut, and `reelkit voice` reads it. Older A-cuts still work from the MP4, with a note.
+- Fixed: leveling the A-cut cut up to 0.1 s off the end of its audio.
+- JSON Schemas for `reel.json`, `acut.keep.json`, `scenes.json`, `build.json` and `picture_<ts>.json` in `skills/reel-kit/schemas/`.
+
 ## 2.9.0 (2026-12-15)
 
 - New skill `reel-motion-library`: use your own motion graphics in every reel, or make a set. It copies 3 or 4 graphics from a video you like and plays each copy beside the original, then helps you change them into your own style (or keeps the exact look), offers 30 font pairings plus colors and backgrounds on your own graphics, builds 50 graphics with 5 subagents in parallel, and saves them under a name you choose.
