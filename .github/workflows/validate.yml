@@ -17,3 +17,8 @@ jobs:
         run: python3 scripts/validate.py
       - name: CLI loads
         run: python3 skills/reel-kit/bin/reelkit --help
+      - name: Tests
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+          pip install -q pytest jsonschema
+          python3 -m pytest tests -q -rs

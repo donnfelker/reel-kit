@@ -11,16 +11,18 @@ Each stage ends with `reelkit verify <stage>`. It writes `review/checks-<stage>.
 | ingest | talking-head | `reelkit new <clip>` | a clip | `<videos_root>/<YYYYMMDD-slug>/`, `raw/<clip>`, `reel.json` | `ingest` |
 | reference (optional) | reel-reference | `reelkit reference <url or file>` | a reel to match | `work/reference/<name>/reference.json`, `review/reference-<name>-<n>.png`, a style's `pacing` | |
 | brief (new style only) | talking-head | `reelkit style new <name>` | profile | `$STATE/styles/<name>/style.json` | |
-| acut | reel-acut | `reelkit transcribe`, `reelkit paragraphs --retranscribe --draft`, `reelkit acut` | `raw/*`, `work/keep_config.json` | `work/acut.mp4`, `work/acut-norm.mp4`, `work/acut.keep.json`, `work/transcripts/acut.words.json` | `acut` |
-| audio | reel-audio | `reelkit voice` | `work/acut-norm.mp4`, `audio` settings | `work/audio/voice.wav` | `audio` |
+| acut | reel-acut | `reelkit transcribe`, `reelkit paragraphs --retranscribe --draft`, `reelkit acut` | `raw/*`, `work/keep_config.json` | `work/acut.mp4` and `.wav`, `work/acut-norm.mp4` and `.wav`, `work/acut.keep.json`, `work/transcripts/acut.words.json` | `acut` |
+| audio | reel-audio | `reelkit voice` | `work/acut-norm.wav`, `audio` settings | `work/audio/voice.wav` | `audio` |
 | captions | reel-captions | `reelkit captions` | `work/transcripts/acut.words.json`, `word_fixes`, caption settings, layout | `work/captions/captions.json`, `work/captions/<slug>.srt`, `final/<slug>.srt` (until the first delivery) | `captions` |
 | storyboard | reel-storyboard | `reelkit titlecheck`, `reelkit sfx --write`, `reelkit validate`, `reelkit sheet` | `reel.json`, A-cut, transcript, style | `work/scenes.json`, `review/contact-sheet.png`, `review/storyboard.md` | `storyboard` |
 | build | reel-build | `reelkit picture`, `reelkit build` | `work/scenes.json`, `work/audio/voice.wav`, `work/captions/captions.json` | `work/picture.mp4`, `work/project/` (with `build.json`), `work/audio/sfx.wav`, `work/audio/music.wav` | `build` |
-| render, mix, master | reel-build, reel-audio | `reelkit render --name <slug>_<theme>` | `work/project/`, the stems | `work/renders/picture_<ts>.mp4`, `mix_<ts>.wav`, `<name>_ig-master_<ts>.mp4` and `.wav` (plus `_yt-master_`), `review/<name>_grid_<ts>.png` | `master`, `render` |
+| render, mix, master | reel-build, reel-audio | `reelkit render --name <slug>_<theme>` | `work/project/`, the stems | `work/renders/picture_<ts>.mp4` and `.json`, `mix_<ts>.wav`, `<name>_ig-master_<ts>.mp4` and `.wav` (plus `_yt-master_`), `review/<name>_grid_<ts>.png` | `master`, `render` |
 | thumbnail | reel-thumbnail | `reelkit thumbnail candidates`, `reelkit thumbnail make --frame <s>` | A-cut, `thumbnail` option, theme | `review/thumbnail-candidates.png`, `work/thumbnail/`, `final/<slug>-cover.jpg`, `final/<slug>-thumb.jpg` (YouTube) | `thumbnail` |
 | copy | reel-publish | `reelkit lint <file>` | transcript, storyboard, `writing_rules` | `final/<slug>-instagram.txt`, `final/<slug>-youtube.txt` | |
 | deliver | reel-publish | `reelkit deliver` | masters, copy, SRT, thumbnails | `final/` (below), earlier delivery in `final/versions/v<n>/` | `deliver` |
 | record | reel-publish | | `reel.json` | `$STATE/projects.jsonl`, `DECISIONS.md` in the videos folder, `$STATE/learnings.md` | |
+
+`skills/reel-kit/schemas/` has a JSON Schema for `reel.json`, `acut.keep.json`, `scenes.json`, `build.json` and `picture_<ts>.json`.
 
 `reel.json` `status` holds where the run is (`{"stage", "waiting_on", "updated"}`), so any stage can resume. A run ends with `{"stage": "done", "end": "final"}`.
 
@@ -31,7 +33,7 @@ Each stage ends with `reelkit verify <stage>`. It writes `review/checks-<stage>.
   reel.json          state, brief, status
   raw/               the original clip(s)
   work/              transcripts/ audio/ cutout/ captions/ project/ renders/ storyboard/ reference/ thumbnail/
-                     keep_config.json, acut.mp4, acut-norm.mp4, picture.mp4, scenes.json
+                     keep_config.json, acut.mp4 + .wav, acut-norm.mp4 + .wav, picture.mp4, scenes.json
   review/            what the stops show: contact sheet, storyboard.md, frame grids, previews, checks-<stage>.json
   final/             <slug>-instagram.mp4 + .txt, <slug>-youtube.mp4 + .txt, <slug>.srt,
                      <slug>-cover.jpg, <slug>-thumb.jpg, README.md, versions/

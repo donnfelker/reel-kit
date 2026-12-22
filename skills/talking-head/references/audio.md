@@ -17,6 +17,8 @@ Every audio step from raw clip to the platform masters, in order, with the targe
 
 `$K acut` levels the A-cut to -14 LUFS as a working level for review and captions. It is not the voice chain. It also trims the audio just under the video length: audio that outlasts the video shows a black last frame.
 
+The cut writes its audio twice from one ffmpeg graph: AAC in the MP4 (for preview, transcription and checks) and 48 kHz float WAV beside it (`acut.wav`, `acut-norm.wav`). Both have the same timing, including the silence the concat adds where a segment's audio is shorter than its video, so never cut the WAV on its own from the keep list.
+
 ## 2. Matching takes from different clips
 
 When a retake comes from another file, the levels differ (mic distance, delivery).
@@ -32,7 +34,7 @@ Example: a retake from a second clip was -35.2 LUFS against -32 for the first, s
 
 ## 3. Voice chain (`$K voice`)
 
-On the A-cut audio only (downmixed to mono, written as stereo 24-bit).
+On the A-cut audio only (downmixed to mono, written as stereo 24-bit). It reads the WAV beside `reel.json` `acut` (default `work/acut-norm.wav`), so the voice hasn't been through AAC before the master. With no WAV (an A-cut from before 2.9.2, or a video made from one) it says so and reads the video's AAC audio. A WAV that isn't 48 kHz, or is more than 1 frame longer or shorter than the video's audio, stops the run. The report's `source` is the file it read.
 
 | Provider | Chain |
 |---|---|

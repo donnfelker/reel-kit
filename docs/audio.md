@@ -20,15 +20,15 @@ The audio targets, the order the kit processes sound in, and why. Filter chains,
 
 | # | Step | Command | Writes | Why here |
 |---|---|---|---|---|
-| 1 | Dialogue level on the A-cut | `reelkit acut` | `work/acut-norm.mp4` | a -14 LUFS working level for review and captions. Retakes from other clips get a measured `gain_db`, then one fixed gain and a limiter keep their matched levels |
-| 2 | Voice chain | `reelkit voice` | `work/audio/voice.wav` | cleanup and EQ on the voice only, so SFX and music are never colored by it |
+| 1 | Dialogue level on the A-cut | `reelkit acut` | `work/acut-norm.mp4`, `work/acut-norm.wav` | a -14 LUFS working level for review and captions. The WAV is the same audio before AAC. Retakes from other clips get a measured `gain_db`, then one fixed gain and a limiter keep their matched levels |
+| 2 | Voice chain | `reelkit voice` | `work/audio/voice.wav` | reads the WAV, so the voice is AAC-compressed once, in the master. Cleanup and EQ on the voice only, so SFX and music are never colored by it |
 | 3 | SFX stem | `reelkit build` | `work/audio/sfx.wav` | each sound placed at the voice level minus `sfx_level` plus its trim, so the level is set against the real voice, not a guess |
 | 4 | Music stem (only when `music` is a file) | `reelkit build` | `work/audio/music.wav` | looped to length, faded, ducked under the voice with a sidechain compressor |
 | 5 | Mix | `reelkit render` | `work/renders/mix_<ts>.wav` | voice, SFX and music summed with nothing on the sum, so each stem keeps the level it was placed at |
 | 6 | SFX check | `reelkit render`, `reelkit verify master` | report rows | runs on the summed mix, where the voice can be subtracted exactly |
 | 7 | Master per platform | `reelkit render` (or `reelkit master` for one mix) | `work/renders/<name>_ig-master_<ts>.wav` and `.mp4`, `_yt-master_` when YouTube is a platform | one fixed gain to the target, then a true-peak limiter |
 
-Only the SFX level, music or voice changed? `reelkit build`, then `reelkit render --name <name> --picture work/renders/picture_<ts>.mp4` remixes and remasters without rendering the picture again.
+Only the SFX level, music or voice changed? `reelkit build`, then `reelkit render --name <name> --picture work/renders/picture_<ts>.mp4` remixes and remasters without rendering the picture again. `picture_<ts>.json` holds the hashes of what the picture was drawn from; when they no longer match the build, the command stops and says what changed.
 
 ## Voice chain
 

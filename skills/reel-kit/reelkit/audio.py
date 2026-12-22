@@ -1,5 +1,5 @@
 """Audio as a DSP stage, in this order:
-  1. voice chain on the A-cut audio only -> work/audio/voice.wav (provider local, auphonic or none)
+  1. voice chain on the A-cut audio only (the lossless WAV beside it) -> work/audio/voice.wav (provider local, auphonic or none)
   2. SFX stem: each sound at the voice level minus sfx_level, plus its trim (never through the voice EQ)
   3. music stem (only when a music file is set): its level under the voice, ducked under speech
   4. mix: voice + SFX + music summed, nothing on the sum
@@ -7,7 +7,7 @@
 Settings: DEFAULTS, then profile "audio", then the style's "audio", "sfx_level" and "music", then reel.json "audio". Targets and reasons: talking-head/references/audio.md
 """
 import array, json, math, os, pathlib, re, shutil, subprocess, tempfile, time, urllib.error, urllib.request, uuid, wave
-from .core import STATE, THR, die, env_file, ffmpeg, ffmpeg_stderr, paths, probe, profile, secret
+from .core import FPS, STATE, THR, die, env_file, ffmpeg, ffmpeg_stderr, paths, probe, profile, secret
 
 DEFAULTS = {
     "provider": "local",        # local | auphonic | none
@@ -136,19 +136,38 @@ def bands(path, ss=None, to=None):
 def dialogue_norm(src, dst, fixed=False, target=-14.0):
     """Working level for the A-cut. fixed=True (retakes from other clips, per-segment gains): one gain + limiter,
     so matched segments keep their relative levels. Otherwise loudnorm. Always trims audio under the video length
-    (audio longer than video leaves a black last frame)."""
+    (audio longer than video leaves a black last frame). Reads the WAV beside src and writes one beside dst: the
+    MP4's audio before AAC."""
+    src, dst = pathlib.Path(src), pathlib.Path(dst)
+    pcm = src.with_suffix(".wav")
     vd = probe(src)["video"]["duration"]
     if fixed:
-        af = f"volume={round(target - loudness(src)['I'], 2)}dB,{LIMIT_48K}"
+        af = f"volume={round(target - loudness(pcm)['I'], 2)}dB,{LIMIT_48K}"
     else:
-        af = f"loudnorm=I={target}:TP=-1.5:LRA=11"
+        # loudnorm stamps its last 3 s up to 0.1 s late: renumber, or the trim below cuts that much off the end
+        af = f"loudnorm=I={target}:TP=-1.5:LRA=11,asetpts=N/SR/TB"
     # always trim: loudnorm can pad the audio past the video even when the source was shorter
     af += f",atrim=end={vd - 0.01:.3f},afade=t=out:st={vd - 0.06:.3f}:d=0.05"
-    ffmpeg("-i", src, "-c:v", "copy", "-af", af, "-ar", "48000", "-c:a", "aac", "-b:a", "192k", dst)
+    ffmpeg("-i", src, "-i", pcm, "-filter_complex", f"[1:a]{af},aresample=48000,asplit[a][pcm]",
+           "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", dst,
+           "-map", "[pcm]", "-c:a", "pcm_f32le", dst.with_suffix(".wav"))
     q = probe(dst)
     if q["audio"]["duration"] > q["video"]["duration"] + 0.001:
         die(f"{dst}: audio still longer than video ({q['audio']['duration']} > {q['video']['duration']})")
-    return pathlib.Path(dst)
+    return dst
+
+
+def acut_audio(p):
+    """The A-cut's lossless audio: the WAV beside the video, or the video's own AAC when there is none."""
+    wav = p.acut.with_suffix(".wav")
+    if not wav.exists():
+        print(f"no {wav.name} beside {p.acut.name} (an A-cut from before 2.9.2, or a video made from one): using its AAC audio")
+        return p.acut
+    a, v = probe(wav)["audio"], probe(p.acut)["audio"]
+    if a["sample_rate"] != 48000 or abs(a["duration"] - v["duration"]) > 1 / FPS:
+        die(f"{wav.name} ({a['sample_rate']} Hz, {a['duration']:.2f} s) is not the audio of {p.acut.name} "
+            f"({v['duration']:.2f} s; the WAV has to be 48000 Hz): rename it to use the video's own audio, or run `reelkit acut` again")
+    return wav
 
 
 # ---------- 1. voice chain ----------
@@ -304,11 +323,12 @@ def voice(root=None, provider=None, preset=None):
         eq_chain(preset)          # an unknown preset stops here, before anything is written
     p.audio.mkdir(parents=True, exist_ok=True)
     out = p.audio / "voice.wav"
-    length = probe(p.acut)["audio"]["duration"]
+    acut = acut_audio(p)
+    length = probe(acut)["audio"]["duration"]
     t0 = time.time()
     with tempfile.TemporaryDirectory() as tmp:
         src, new = pathlib.Path(tmp) / "acut.wav", pathlib.Path(tmp) / "voice.wav"
-        _extract(p.acut, src)
+        _extract(acut, src)
         gain = _process(src, new, provider, preset, s["voice_lufs"], length)
         if out.exists():
             old = p.audio / f"voice_{time.strftime('%Y-%m-%d_%H-%M-%S', time.localtime(out.stat().st_mtime))}.wav"
@@ -316,7 +336,7 @@ def voice(root=None, provider=None, preset=None):
             print(f"kept the previous voice as {old.name}")
         shutil.move(new, out)
     m = loudness(out)
-    return {"voice": str(out), "provider": provider, "preset": preset if provider == "local" else None, "gain_db": gain,
+    return {"voice": str(out), "source": str(acut), "provider": provider, "preset": preset if provider == "local" else None, "gain_db": gain,
             "I": m["I"], "TP": m["TP"], "length_change_s": round(probe(out)["duration"] - length, 4),
             "seconds": round(time.time() - t0, 1), "next": "reelkit verify audio"}
 
@@ -326,7 +346,8 @@ def preview(root=None, seconds=10.0):
     (natural, broadcast), 1 s of silence between, all at the voice target. For Stop 1, before the user picks."""
     p = paths(root)
     s = settings(p.reel)
-    D = probe(p.acut)["audio"]["duration"]
+    acut = acut_audio(p)
+    D = probe(acut)["audio"]["duration"]
     ss = 0.0 if D <= seconds * 2 else round(D / 3, 2)
     dur = min(seconds, D - ss)
     order = [("as recorded", "none", None), ("natural", "local", "natural"), ("broadcast", "local", "broadcast")]
@@ -335,7 +356,7 @@ def preview(root=None, seconds=10.0):
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
         src = tmp / "src.wav"
-        _extract(p.acut, src, ss, dur)
+        _extract(acut, src, ss, dur)
         parts = []
         for k, (label, prov, pre) in enumerate(order):
             f = tmp / f"{k}.wav"

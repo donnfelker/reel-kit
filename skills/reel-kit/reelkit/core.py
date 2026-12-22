@@ -171,9 +171,9 @@ def ffmpeg_stderr(*args):
 
 
 def probe(path):
-    """Duration of the file and of each stream, plus video size and fps."""
+    """Duration of the file and of each stream, plus video size and fps and the audio sample rate."""
     r = subprocess.run(["ffprobe", "-v", "error", "-show_entries",
-                        "format=duration:stream=codec_type,duration,width,height,r_frame_rate,nb_frames",
+                        "format=duration:stream=codec_type,duration,width,height,r_frame_rate,nb_frames,sample_rate",
                         "-of", "json", str(path)], capture_output=True, text=True, check=True)
     d = json.loads(r.stdout)
     out = {"duration": float(d["format"].get("duration", 0))}
@@ -185,6 +185,8 @@ def probe(path):
         if k == "video":
             n, m = s["r_frame_rate"].split("/")
             e.update(width=s["width"], height=s["height"], fps=round(int(n) / int(m), 3), frames=int(s.get("nb_frames") or 0))
+        elif k == "audio":
+            e["sample_rate"] = int(s["sample_rate"])
         out[k] = e
     return out
 

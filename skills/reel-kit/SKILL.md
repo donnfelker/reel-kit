@@ -20,7 +20,7 @@ If `CLAUDE_PLUGIN_ROOT` isn't set (the skills were copied into another agent), `
 <videos_root>/<YYYYMMDD-slug>/
   reel.json      state, brief, status, ingest hashes
   raw/           the clip(s)
-  work/          transcripts/ audio/ cutout/ captions/ project/ renders/ storyboard/, keep_config.json, acut-norm.mp4, picture.mp4, scenes.json
+  work/          transcripts/ audio/ cutout/ captions/ project/ renders/ storyboard/, keep_config.json, acut-norm.mp4 + .wav, picture.mp4, scenes.json
   review/        what the stops show: contact-sheet.png, storyboard.md, frame grids, checks-*.json
   final/         <slug>-<platform>.mp4 and .txt, <slug>.srt, <slug>-cover.jpg, <slug>-thumb.jpg, README.md, versions/v<n>/
 ```
@@ -43,10 +43,10 @@ Ground rules (from talking-head, enforced by the kit where it can):
 | Transcribe | `$K transcribe raw/IMG_1.mov` | Whisper (mlx-whisper on Apple Silicon, else faster-whisper, else openai-whisper; `REELKIT_WHISPER` picks one), then `work/transcripts/<name>.words.json` (word-level, for the agent) and `<name>.transcript.md` (readable, pauses ≥ 0.6 s marked) |
 | | `$K words work/transcripts/x.json` | the two files from an existing Whisper JSON |
 | A-cut | `$K paragraphs work/transcripts/IMG_1.words.json --input raw/IMG_1.mov --gap 1.5 --retranscribe --draft work/keep_config.json [--cues "a,b"]` | paragraphs from real silences, retakes, stalls, noise and spoken cue phrases (the style's `cut_cues`, such as "scratch that") flagged, a keep_config draft keeping the last take |
-| | `$K acut [work/keep_config.json] [--name acut-v2]` | concat with 12 ms fades, normalize, stream-length fix, transcript, word diff, tail check |
+| | `$K acut [work/keep_config.json] [--name acut-v2]` | concat with 12 ms fades, normalize, stream-length fix, transcript, word diff, tail check; writes `acut-norm.mp4` and the same audio as 48 kHz PCM in `acut-norm.wav` |
 | | `$K colormatch <ref clip> <other clip> [--out] [--at 1.0]` | shift the other clip's mean Y/U/V (signalstats) to the reference; writes `<clip>-matched.mp4` and `review/colormatch-<clip>.png` (reference, before, after) |
 | Audio | `$K loud <file> [--ss --to]`, `$K bands <file>` | I / LRA / true peak; band RMS for tone matching |
-| | `$K voice [--provider local\|auphonic\|none] [--preset natural\|broadcast] [--preview]` | the voice chain on the A-cut audio: `work/audio/voice.wav`; `--preview` writes `review/voice-preview.wav` (as recorded, natural, broadcast) |
+| | `$K voice [--provider local\|auphonic\|none] [--preset natural\|broadcast] [--preview]` | the voice chain on the A-cut audio (the WAV beside it): `work/audio/voice.wav`; `--preview` writes `review/voice-preview.wav` (as recorded, natural, broadcast) |
 | | `$K master <mix> <outbase> [--video f] [--target -14] [--tp -1.0]` | master any mix (WAV + MP4) |
 | | `$K sfx [--write]` | the reel's SFX: time, sound, why, kept or dropped by the budget; `--write` puts the automatic ones in scenes.json (`$K sheet` does this) |
 | | `$K sfxcheck <mix_TS.wav>` | every SFX in build.json: audible over the residue, and under the voice by its margin |
@@ -55,7 +55,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
 | | `$K sheet [--plain 5] [--no-zones]` | `review/contact-sheet.png` + `review/storyboard.md`, mocked with the build's own HTML, with the safe zone and its legend |
 | Build | `$K picture` | bake `work/picture.mp4` when scenes need it; a second run with nothing changed prints `up to date` |
 | | `$K build [--project work/project]` | the HyperFrames project |
-| Render | `$K render --name <slug>_<theme>[_variant] [--picture <earlier picture_TS.mp4>]` | check, picture render, mix of the stems, two-sided SFX check, a master per platform, stream/black-frame QA into `work/renders/`; frame grid in `review/` |
+| Render | `$K render --name <slug>_<theme>[_variant] [--picture <earlier picture_TS.mp4>]` | check, picture render, mix of the stems, two-sided SFX check, a master per platform, stream/black-frame QA into `work/renders/`; frame grid in `review/`. `--picture` needs the `picture_TS.json` beside the video and stops with the list of changes when the picture would look different now |
 | QA | `$K probe`, `$K qa`, `$K grid <video> [--no-zones]`, `$K mattecheck <webm> --line 725` | |
 | Checks | `$K verify <stage> [--checks full\|essential\|off] [--file f]` | stage is ingest, acut, audio, storyboard, build, master, render or deliver; writes `review/checks-<stage>.json` (name, value, target, pass, or skipped with the reason), prints the table, exits 1 on a failure |
 | Publish | `$K lint final/<slug>-instagram.txt --limit 2200` | the profile's `writing_rules` (dashes, banned words) + length |
@@ -165,7 +165,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
 
 ## Adding to the kit
 
-- **A new plate type:** add its CSS, `html_for` (live and static), `js_for` and `sfx_for` in `reelkit/plates.py`, plus the type in `scenes.PLATES`. The sheet and the build both pick it up.
+- **A new plate type:** add its CSS, `html_for` (live and static), `js_for` and `sfx_for` in `reelkit/plates.py`, plus the type in `scenes.PLATES` and `schemas/scenes.schema.json`. The sheet and the build both pick it up.
 - **A new motion graphic for one user:** it goes in their library (reel-motion-library), never in the plugin.
 - **A new motion graphic for everyone:** add `G['<id>']` in `motion/motion.js` (draws any moment from `seek(t)`; theme variables only), its entry in `motion/catalog.json` (name, group, category, `use_when`, `listen_for`, `not_when`, fields, example), any data rule in `motion._rules`, and its row in `references/motion.md`. Passing: `$K motion gallery` draws it with no overflow.
 - **A new caption style:** add it to `STYLES`, `PER_STYLE`, `CLS` and `CSS` in `captions.py`, and its word animation to `templates/captions.html` (one template for every style, keyed on `CFG.mode`).
@@ -185,6 +185,7 @@ Ground rules (from talking-head, enforced by the kit where it can):
   - `acut.py`, `audio.py`, `scenes.py`, `picture.py`, `plates.py`, `captions.py`, `title.py`, `layout.py` (safe zones, positions, the zone check), `build.py`, `sheet.py`, `render.py`, `qa.py`, `publish.py`.
 - `motion/`: `motion.js` draws every motion graphic, for the sheet and the build alike; `catalog.json` says what each is for. `library-base.js` is the start of a new library's `base.js`; `check.js`, `review.js` and `review.css` run the library test and the review pages.
 - `references/motion.md`: how to choose a motion graphic.
+- `schemas/`: a JSON Schema each for `reel.json`, `<acut>.keep.json`, `scenes.json`, `build.json` and `picture_<TS>.json`, for editors and tests. They describe shape only and allow extra keys; `$K validate` checks times, files and word anchors.
 - `templates/captions.html`: the captions composition for every style (filled from captions.json).
 - `scripts/clean_person.py`: MediaPipe person-mask cleanup for cutouts.
 - `reelkit/preview.py`: `themepreview`.

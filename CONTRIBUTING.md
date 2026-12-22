@@ -5,7 +5,7 @@
    ```sh
    export REEL_KIT_HOME=$(mktemp -d)
    ```
-3. Run `python3 scripts/validate.py`. It must pass.
+3. Run `python3 scripts/validate.py` and `python3 -m pytest tests` (needs `pytest`, `jsonschema`, ffmpeg and ffprobe). Both must pass, with no skipped tests.
 4. Bump the version in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` (see AGENTS.md, Versioning) and add a line to `CHANGELOG.md`.
 5. Open a PR that says what changed, why, and which reel you tested it on (length, preset, what you checked).
 

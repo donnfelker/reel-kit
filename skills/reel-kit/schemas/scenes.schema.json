@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "work/scenes.json",
+  "description": "The storyboard: what is on screen and when. The contact sheet and the build both read it. `reelkit validate` checks the times and files.",
+  "type": "object",
+  "required": ["scenes"],
+  "properties": {
+    "version": {"description": "1."},
+    "sources": {
+      "type": "object",
+      "description": "B-roll clips by name, for a scene's src.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["file"],
+        "properties": {"file": {"type": "string"}, "vf": {"type": ["string", "null"]}}
+      }
+    },
+    "scenes": {"type": "array", "items": {"$ref": "#/$defs/scene"}},
+    "plates": {"type": "array", "items": {"$ref": "#/$defs/plate"}},
+    "sfx": {"type": "array", "items": {"$ref": "#/$defs/sound"}},
+    "sfx_auto": {"type": ["boolean", "null"]}
+  },
+  "$defs": {
+    "when": {"type": ["number", "string"], "description": "Seconds in the A-cut, or a word anchor: @word, @word#2, @word+0.3."},
+    "scene": {
+      "type": "object",
+      "required": ["s", "e", "kind"],
+      "properties": {
+        "s": {"$ref": "#/$defs/when"},
+        "e": {"$ref": "#/$defs/when"},
+        "kind": {"enum": ["aroll", "broll", "blur", "photo"]},
+        "zoom": {"type": ["number", "array"], "items": {"type": "number"}, "description": "A punch-in, or [from, to] on a photo."},
+        "src": {"type": "string"},
+        "in": {"type": "number"},
+        "pan": {"type": "array", "items": {"type": "number"}, "minItems": 2},
+        "image": {"type": "string"},
+        "sfx": {"description": "false: no sound on the cut into this scene."}
+      }
+    },
+    "plate": {
+      "type": "object",
+      "required": ["s", "e"],
+      "anyOf": [{"required": ["type"]}, {"required": ["template"]}],
+      "properties": {
+        "id": {"type": ["string", "integer"]},
+        "s": {"$ref": "#/$defs/when"},
+        "e": {"$ref": "#/$defs/when"},
+        "type": {"enum": ["card", "counter", "phone", "page", "split", "board", "window", "motion"]},
+        "template": {"type": "string", "description": "A saved template. The plate's own fields win over it."}
+      }
+    },
+    "sound": {
+      "type": "object",
+      "required": ["t"],
+      "properties": {
+        "t": {"$ref": "#/$defs/when"},
+        "name": {"type": "string"},
+        "cue": {"type": ["string", "null"]},
+        "role": {"type": ["string", "null"]},
+        "kind": {"type": "string"},
+        "why": {"type": "string"},
+        "group": {"type": ["string", "null"]},
+        "auto": {"type": "boolean"},
+        "gain_db": {"type": ["number", "string"]}
+      }
+    }
+  }
+}
